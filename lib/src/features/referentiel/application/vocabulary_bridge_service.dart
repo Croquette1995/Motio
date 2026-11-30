@@ -67,7 +67,7 @@ class VocabularyBridgeService {
     required String langCode,
     required String lemma,
   }) async {
-    final allWords = await wordRepo.getAllWords();
+    final allWords = await wordRepo.getAllWords(language: langCode);
     final lookupKey = TextNormalizer.normalizeVocabularyLookupKey(langCode, lemma);
     for (final word in allWords) {
       if (word.language.toLowerCase() != langCode.toLowerCase()) continue;

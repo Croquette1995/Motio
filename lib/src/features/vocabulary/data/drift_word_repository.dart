@@ -10,8 +10,12 @@ class DriftWordRepository implements IWordRepository {
   DriftWordRepository(this.db);
 
   @override
-  Future<List<Word>> getAllWords() async {
-    final entries = await db.select(db.wordsTable).get();
+  Future<List<Word>> getAllWords({String? language}) async {
+    final query = db.select(db.wordsTable);
+    if (language != null) {
+      query.where((tbl) => tbl.language.equals(language));
+    }
+    final entries = await query.get();
     return entries.map((e) => e.toDomain()).toList();
   }
 
@@ -23,25 +27,34 @@ class DriftWordRepository implements IWordRepository {
   }
 
   @override
-  Future<List<Word>> getWordsByCategory(String category) async {
+  Future<List<Word>> getWordsByCategory(String category, {String? language}) async {
     final query = db.select(db.wordsTable)
       ..where((tbl) => tbl.category.equals(category));
+    if (language != null) {
+      query.where((tbl) => tbl.language.equals(language));
+    }
     final entries = await query.get();
     return entries.map((e) => e.toDomain()).toList();
   }
 
   @override
-  Future<List<Word>> getWordsByLevel(String level) async {
+  Future<List<Word>> getWordsByLevel(String level, {String? language}) async {
     final query = db.select(db.wordsTable)
       ..where((tbl) => tbl.level.equals(level));
+    if (language != null) {
+      query.where((tbl) => tbl.language.equals(language));
+    }
     final entries = await query.get();
     return entries.map((e) => e.toDomain()).toList();
   }
 
   @override
-  Future<List<String>> getCategories() async {
+  Future<List<String>> getCategories({String? language}) async {
     final query = db.selectOnly(db.wordsTable, distinct: true)
       ..addColumns([db.wordsTable.category]);
+    if (language != null) {
+      query.where(db.wordsTable.language.equals(language));
+    }
     final rows = await query.get();
     return rows
         .map((row) => row.read(db.wordsTable.category))

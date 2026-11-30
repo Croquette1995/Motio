@@ -1,11 +1,11 @@
 import 'word.dart';
 
 abstract class IWordRepository {
-  Future<List<Word>> getAllWords();
+  Future<List<Word>> getAllWords({String? language});
   Future<Word?> getWordById(int id);
-  Future<List<Word>> getWordsByCategory(String category);
-  Future<List<Word>> getWordsByLevel(String level);
-  Future<List<String>> getCategories();
+  Future<List<Word>> getWordsByCategory(String category, {String? language});
+  Future<List<Word>> getWordsByLevel(String level, {String? language});
+  Future<List<String>> getCategories({String? language});
   Future<bool> wordExists(String term, {String language = 'en'});
   Future<Word> addWord({
     required String term,

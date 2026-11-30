@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/bauhaus_theme.dart';
 import '../application/interface_language_controller.dart';
+import '../application/learned_language_controller.dart';
 import '../application/level_unlock_controller.dart';
 import '../application/level_up_suggestion_controller.dart';
 import '../application/user_level_controller.dart';
@@ -100,6 +101,74 @@ class SettingsScreen extends ConsumerWidget {
       await levelNotifier.restartOnboarding();
     }
 
+    Future<void> confirmChangeLearnedLanguage() async {
+      LearningLanguage selected = s.language;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: BorderSide(color: b.slate, width: 1.5),
+            ),
+            title: Text(l10n.settingsLearnedLanguage),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.settingsChangeLanguageWarning,
+                  style: const TextStyle(height: 1.4),
+                ),
+                const SizedBox(height: 12),
+                RadioGroup<LearningLanguage>(
+                  groupValue: selected,
+                  onChanged: (val) {
+                    if (val == null) return;
+                    setDialogState(() => selected = val);
+                  },
+                  child: Column(
+                    children: [
+                      for (final lang in LearningLanguage.all)
+                        RadioListTile<LearningLanguage>(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(learningLanguageName(l10n, lang.code)),
+                          value: lang,
+                        ),
+                      RadioListTile<LearningLanguage>(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l10n.onboardingLanguageComingSoon(
+                            l10n.onboardingOtherLanguage)),
+                        value: const LearningLanguage('xx', '', ''),
+                        onChanged: null,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(l10n.commonCancel),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: b.slate,
+                  foregroundColor: b.cardSurface,
+                ),
+                onPressed: selected.code == s.language.code
+                    ? null
+                    : () => Navigator.of(dialogContext).pop(true),
+                child: Text(l10n.settingsChangeLanguageConfirm),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (confirmed != true) return;
+      changeLearnedLanguage(ref, selected.code);
+    }
+
     Future<void> onLevelSelected(CefrLevel val) async {
       if (val == currentLevel) return;
       if (!unlockState.isUnlocked(val)) {
@@ -191,6 +260,7 @@ class SettingsScreen extends ConsumerWidget {
                 child: Column(
                   children: [
                     ListTile(
+                      onTap: confirmChangeLearnedLanguage,
                       leading:
                           Icon(Icons.language, size: 22, color: b.pastelBlue),
                       title: Text(

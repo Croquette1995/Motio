@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/bauhaus_theme.dart';
+import '../../settings/application/learned_language_controller.dart';
+import '../../settings/presentation/cefr_l10n.dart';
 import '../application/referentiel_controllers.dart';
 import '../domain/declension.dart';
 import '../domain/grammar_profile.dart';
@@ -82,7 +84,8 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
       ),
       body: Column(
         children: [
-          // Language selector bar
+          // Langue : imposée (langue apprise) côté apprenant,
+          // sélectionnable uniquement en mode STUDIO.
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -90,30 +93,47 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
               color: b.cardSurface,
               border: Border(bottom: BorderSide(color: b.slate, width: 1.5)),
             ),
-            child: langsAsync.when(
-              loading: () => const SizedBox(height: 32),
-              error: (_, __) => const SizedBox.shrink(),
-              data: (langs) => SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: langs.map((lang) {
-                    final selected = activeLang?.code == lang.code;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text(
-                            '${lang.code.toUpperCase()} · ${lang.displayName()}'),
-                        selected: selected,
-                        selectedColor: b.pastelBlue,
-                        onSelected: (_) {
-                          ref.read(activeReferentielLangProvider.notifier).select(lang.code);
-                        },
+            child: !isStudio
+                ? Text(
+                    l10n.referentielLearnedLanguageBanner(
+                      learningLanguageName(
+                          l10n, ref.watch(learnedLanguageProvider).code),
+                    ),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
+                      color: b.slate,
+                    ),
+                  )
+                : langsAsync.when(
+                    loading: () => const SizedBox(height: 32),
+                    error: (_, __) => const SizedBox.shrink(),
+                    data: (langs) => SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: langs.map((lang) {
+                          final studioLang =
+                              ref.watch(studioReferentielLangProvider);
+                          final selected = studioLang == lang.code;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(
+                                  '${lang.code.toUpperCase()} · ${lang.displayName()}'),
+                              selected: selected,
+                              selectedColor: b.pastelBlue,
+                              onSelected: (_) {
+                                ref
+                                    .read(studioReferentielLangProvider.notifier)
+                                    .select(lang.code);
+                              },
+                            ),
+                          );
+                        }).toList(),
                       ),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ),
+                    ),
+                  ),
           ),
 
           // Sub-tabs (Leçons / Conjugaisons / Déclinaisons si has_declensions)

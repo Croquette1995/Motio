@@ -644,6 +644,12 @@ abstract class AppLocalizations {
   /// **'RÉFÉRENTIEL'**
   String get referentielTitle;
 
+  /// No description provided for @referentielLearnedLanguageBanner.
+  ///
+  /// In fr, this message translates to:
+  /// **'Langue apprise · {lang}'**
+  String referentielLearnedLanguageBanner(String lang);
+
   /// No description provided for @referentielStudioMode.
   ///
   /// In fr, this message translates to:
@@ -1576,6 +1582,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{lang} · source de vérité pour la voix de synthèse et le contenu.'**
   String settingsLearnedLanguageSubtitle(String lang);
+
+  /// No description provided for @settingsChangeLanguageWarning.
+  ///
+  /// In fr, this message translates to:
+  /// **'La progression SRS et les leçons sont enregistrées par langue. Changer de langue apprise bascule le vocabulaire, les leçons et les révisions sur la nouvelle langue.'**
+  String get settingsChangeLanguageWarning;
+
+  /// No description provided for @settingsChangeLanguageConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer de langue'**
+  String get settingsChangeLanguageConfirm;
 
   /// No description provided for @settingsRechooseOnboarding.
   ///

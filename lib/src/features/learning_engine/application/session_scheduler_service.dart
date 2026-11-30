@@ -16,12 +16,13 @@ class SessionSchedulerService {
     required this.progressRepository,
   });
 
-  /// Builds a StudySession based on DUE priority + NEW word limit + targetLevel filter.
+  /// Builds a StudySession based on DUE priority + NEW word limit + targetLevel/language filters.
   Future<StudySession> createSession({
     int maxSessionCards = defaultMaxSessionCards,
     int maxNewCards = defaultMaxNewCards,
     DateTime? asOf,
     String? targetLevel,
+    String? language,
   }) async {
     final now = asOf ?? DateTime.now();
 
@@ -37,6 +38,7 @@ class SessionSchedulerService {
       if (sessionCards.length >= maxSessionCards) break;
       final word = await wordRepository.getWordById(prog.wordId);
       if (word != null) {
+        if (language != null && word.language != language) continue;
         if (targetLevel == null || word.level.toUpperCase() == targetLevel.toUpperCase()) {
           sessionCards.add(SessionCard(word: word, progress: prog));
         }
@@ -56,6 +58,7 @@ class SessionSchedulerService {
 
         final word = await wordRepository.getWordById(prog.wordId);
         if (word != null) {
+          if (language != null && word.language != language) continue;
           if (targetLevel == null || word.level.toUpperCase() == targetLevel.toUpperCase()) {
             sessionCards.add(SessionCard(word: word, progress: prog));
             newAdded++;
@@ -74,16 +77,21 @@ class SessionSchedulerService {
     int maxSessionCards = defaultMaxSessionCards,
     int maxNewCards = defaultMaxNewCards,
     String? targetLevel,
+    String? language,
   }) {
     final List<SessionCard> cards = [];
 
-    final filteredDue = targetLevel == null
-        ? dueItems
-        : dueItems.where((i) => i.$1.level.toUpperCase() == targetLevel.toUpperCase()).toList();
+    final filteredDue = dueItems
+        .where((i) => language == null || i.$1.language == language)
+        .where((i) =>
+            targetLevel == null || i.$1.level.toUpperCase() == targetLevel.toUpperCase())
+        .toList();
 
-    final filteredNew = targetLevel == null
-        ? newItems
-        : newItems.where((i) => i.$1.level.toUpperCase() == targetLevel.toUpperCase()).toList();
+    final filteredNew = newItems
+        .where((i) => language == null || i.$1.language == language)
+        .where((i) =>
+            targetLevel == null || i.$1.level.toUpperCase() == targetLevel.toUpperCase())
+        .toList();
 
     // Priority 1: DUE words
     for (final item in filteredDue) {

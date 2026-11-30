@@ -130,7 +130,8 @@ class VocabEnrichmentService {
     // (Issue 31) ; no-op si déjà en cache. Non bloquant : la lecture d'asset
     // se termine bien avant la première analyse de phrase (fetch réseau).
     unawaited(WordFrequencyService.preloadLanguage(language));
-    final existing = await wordRepository.getWordsByLevel(level.code);
+    final existing =
+        await wordRepository.getWordsByLevel(level.code, language: language);
     final remaining = quota - existing.length;
 
     void report(int addedWords, int sentencesAnalyzed) {
@@ -280,7 +281,7 @@ class VocabEnrichmentService {
     required String language,
   }) async {
     final knownForms = <String>{};
-    for (final word in await wordRepository.getAllWords()) {
+    for (final word in await wordRepository.getAllWords(language: language)) {
       final term = word.term.trim().toLowerCase();
       if (term.isEmpty) continue;
       knownForms.add(term);

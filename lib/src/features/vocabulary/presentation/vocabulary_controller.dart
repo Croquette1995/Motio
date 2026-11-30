@@ -3,6 +3,7 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../domain/word.dart';
 import '../../../core/database/database_providers.dart';
 import '../../learning_engine/domain/word_progress.dart';
+import '../../settings/application/learned_language_controller.dart';
 import '../../settings/application/user_level_controller.dart';
 
 /// Clés canoniques de statut d'apprentissage (jamais affichées telles quelles :
@@ -15,13 +16,15 @@ const statusMastered = 'mastered';
 const statusLabelKeys = [statusDue, statusLearning, statusReview, statusMastered, statusNew];
 
 final allWordsProvider = FutureProvider<List<Word>>((ref) async {
+  final language = ref.watch(learnedLanguageProvider).code;
   final repo = ref.watch(wordRepositoryProvider);
-  return repo.getAllWords();
+  return repo.getAllWords(language: language);
 });
 
 final categoriesProvider = FutureProvider<List<String>>((ref) async {
+  final language = ref.watch(learnedLanguageProvider).code;
   final repo = ref.watch(wordRepositoryProvider);
-  return repo.getCategories();
+  return repo.getCategories(language: language);
 });
 
 class SelectedCategoryNotifier extends Notifier<String?> {
