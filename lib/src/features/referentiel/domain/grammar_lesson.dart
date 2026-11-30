@@ -97,7 +97,8 @@ class LessonBlock {
 enum LessonExerciseType {
   cloze('cloze', 'Texte à trou'),
   qcm('qcm', 'QCM'),
-  transformation('transformation', 'Transformation');
+  transformation('transformation', 'Transformation'),
+  transcription('transcription', 'Transcription');
 
   final String code;
   final String labelFr;

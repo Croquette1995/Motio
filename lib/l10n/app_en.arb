@@ -106,6 +106,17 @@
   "referentielAllPos": "ALL POS",
   "referentielLoadError": "Error: {error}",
   "referentielNoLessons": "No lessons available for this language.",
+  "referentielEmptyLessonsLearner": "No published lessons in {lang} yet.",
+  "@referentielEmptyLessonsLearner": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "referentielEmptyLessonsBody": "The referential for this language is under construction. Open the Studio to write or import pedagogical content.",
+  "referentielEmptyOpenStudio": "OPEN THE STUDIO",
+  "referentielEmptyLessonsStudio": "No lessons for this language. Import a JSON bundle or create a lesson.",
   "referentielLessonSubtitle": "{level} · Order {order} · {blocks} block(s) · {exercises} exercise(s)",
   "referentielDraft": "DRAFT",
   "referentielNoConjugations": "No conjugation found.",
@@ -133,6 +144,7 @@
   "exerciseTypeCloze": "Cloze text",
   "exerciseTypeQcm": "Multiple choice",
   "exerciseTypeTransformation": "Transformation",
+  "exerciseTypeTranscription": "Transcription",
   "declensionPosNoun": "Noun",
   "declensionPosAdj": "Adjective",
   "declensionPosDet": "Determiner",
