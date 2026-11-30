@@ -73,6 +73,31 @@ Règles à respecter :
   addTearDown(tester.view.reset);
   ```
 
+## Internationalisation (i18n)
+
+Règles issues du milestone **« Internationalisation (i18n) & structuration par langue apprise »** (épique #69, « Issue 35 : Internationalisation (i18n) — UI multilingue & structuration par langue apprise »). Elles s'appliquent à toute PR touchant une chaîne affichée ou du contenu pédagogique.
+
+### Framework i18n
+
+- Mécanisme standard Flutter : `l10n.yaml` + fichiers `.arb` + `flutter gen-l10n` (+ `flutter_localizations`), FR langue de référence, EN traduit.
+- Toute chaîne UI passe par les `.arb` : les littéraux de chaînes UI sont **interdits** dans `lib/` (vérifiable par grep, cf. critères d'acceptation de #69).
+- Nommage des clés ARB en **camelCase**, préfixé **par écran** (ex. `referentielTitle`, `settingsVoiceSection`, `onboardingLevelQuestion`) pour éviter les collisions et retrouver la chaîne depuis l'écran.
+
+### Deux langues à ne pas confondre
+
+- **Langue apprise** (choisie à l'onboarding, modifiable dans les Paramètres) = **source de vérité unique du contenu** : référentiel (leçons, grammaire, conjugaisons, déclinaisons), vocabulaire, TTS, sources externes (Wiktionary, Tatoeba). Le contenu du référentiel est structuré **par langue cible** (mécanisme `has_declensions` déjà en place, à généraliser).
+- **Langue d'interface** = `.arb` uniquement. Elle ne pilote jamais le contenu pédagogique ; les `.arb` ne contiennent que l'UI.
+
+### Checks de validation i18n
+
+En plus des checks généraux ci-dessus, toute PR i18n doit passer :
+
+```bash
+flutter gen-l10n
+flutter analyze --no-fatal-infos
+flutter test
+```
+
 ## Résumé quick-start (une session vierge fait un 100 % vert avec ça)
 
 ```bash
