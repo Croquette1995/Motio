@@ -49,10 +49,10 @@ class _QueryFirstTatoebaService extends TatoebaService {
     return [sentenceOf('the $word wandered station feedback')];
   }
 
-  TatoebaSentence sentenceOf(String textEn) => TatoebaSentence(
-        id: textEn.hashCode,
-        textEn: textEn,
-        textFr: 'traduction $textEn',
+  TatoebaSentence sentenceOf(String textSource) => TatoebaSentence(
+        id: textSource.hashCode,
+        textSource: textSource,
+        textTarget: 'traduction $textSource',
       );
 }
 
@@ -132,10 +132,10 @@ void main() {
   // 'dog', 'money', 'works' : Zipf wordfreq >= 5.1 (A1) hors seeds.
   // 'station' : A2 (5.01) et 'feedback' : B1 (4.32), hors niveau actif.
   // Les phrases font au moins 4 mots : seuil du filtre qualité A1 (Issue 28).
-  TatoebaSentence sentenceOf(String textEn) => TatoebaSentence(
-        id: textEn.hashCode,
-        textEn: textEn,
-        textFr: 'traduction $textEn',
+  TatoebaSentence sentenceOf(String textSource) => TatoebaSentence(
+        id: textSource.hashCode,
+        textSource: textSource,
+        textTarget: 'traduction $textSource',
       );
 
   group('VocabEnrichmentService.levelQuota', () {

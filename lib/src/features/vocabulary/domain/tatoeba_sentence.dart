@@ -1,17 +1,19 @@
 import '../../settings/domain/cefr_level.dart';
 
+/// Phrase bilingue Tatoeba : la langue apprise en [textSource], la langue
+/// d'interface en [textTarget] (paire dérivée des réglages, Issue 73).
 class TatoebaSentence {
   final int id;
-  final String textEn;
-  final String textFr;
+  final String textSource;
+  final String textTarget;
   final String? audioUrl;
   final bool hasAudio;
   final String license;
 
   const TatoebaSentence({
     required this.id,
-    required this.textEn,
-    required this.textFr,
+    required this.textSource,
+    required this.textTarget,
     this.audioUrl,
     this.hasAudio = false,
     this.license = 'CC BY 2.0 FR',

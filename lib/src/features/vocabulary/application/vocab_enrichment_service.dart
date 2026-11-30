@@ -73,15 +73,16 @@ class VocabEnrichmentService {
     return level.targetWordCount - CefrLevel.values[level.index - 1].targetWordCount;
   }
 
-  /// Traduction française d'un terme, résolue sur le Wiktionnaire : forme de
-  /// surface puis lemme (« made » → « make »). Sans traduction française, le
-  /// mot reste à préciser plutôt que d'enregistrer une définition anglaise.
-  Future<String> resolveTranslation(String term) async {
+  /// Traduction dans la langue d'interface d'un terme, résolue sur le
+  /// Wiktionnaire : forme de surface puis lemme (« made » → « make »). Sans
+  /// traduction disponible, le mot reste à préciser plutôt que d'enregistrer
+  /// une définition en langue apprise.
+  Future<String> resolveTranslation(String term, {String language = 'en'}) async {
     final external = _externalTranslationResolver;
     if (external != null) return external(term);
 
     final clean = term.trim().toLowerCase();
-    final lemma = lemmatize(clean);
+    final lemma = lemmatize(clean, language: language);
     final lookups =
         lemma.isNotEmpty && lemma != clean ? [clean, lemma] : [clean];
     for (final lookup in lookups) {
@@ -123,8 +124,14 @@ class VocabEnrichmentService {
     int randomBatchEvery = 5,
     int? quotaOverride,
     String language = 'en',
+    String interfaceLanguage = 'fr',
   }) async {
     final quota = quotaOverride ?? levelQuota(level);
+
+    // Paire Tatoeba dérivée des réglages (Issue 73) : langue apprise (contenu)
+    // → langue d'interface (traduction).
+    final tatoebaFrom = TatoebaService.tatoebaCodeFor(language);
+    final tatoebaTo = TatoebaService.tatoebaCodeFor(interfaceLanguage);
 
     // Amorce le chargement de la wordlist embarquée de la langue apprise
     // (Issue 31) ; no-op si déjà en cache. Non bloquant : la lecture d'asset
@@ -193,11 +200,15 @@ class VocabEnrichmentService {
         final target = targetQueue.removeAt(0);
         fetched = await tatoebaService.getExamplesForWord(
           word: target,
+          from: tatoebaFrom,
+          to: tatoebaTo,
           limit: batchSize,
         );
         batchesSinceRandom++;
       } else {
         fetched = await tatoebaService.searchSentences(
+          from: tatoebaFrom,
+          to: tatoebaTo,
           random: true,
           pageSize: batchSize,
         );
@@ -238,7 +249,7 @@ class VocabEnrichmentService {
         if (isCancelled?.call() ?? false) break;
 
         final candidates = await tatoebaService.analyzeSentenceWords(
-          sentence: sentence.textEn,
+          sentence: sentence.textSource,
           wordRepository: wordRepository,
           language: language,
         );
@@ -295,7 +306,7 @@ class VocabEnrichmentService {
     // sépare l'apostrophe, elles ne seraient jamais retrouvées dans une phrase.
     final seenLemmas = <String>{};
     final candidates = frequencyService.wordsAtLevel(level, language: language)
-        .where((word) => !SentenceQualityFilter.englishStopwords.contains(word))
+        .where((word) => !SentenceQualityFilter.stopwordsFor(language).contains(word))
         .where((word) => !word.contains("'") && !word.contains("’"))
         .where((word) =>
             !knownForms.contains(word) &&
@@ -338,14 +349,14 @@ class VocabEnrichmentService {
 
     var translation = candidate.translation ?? '';
     if (translation.isEmpty) {
-      translation = await resolveTranslation(cardTerm);
+      translation = await resolveTranslation(cardTerm, language: language);
     }
     if (translation.isEmpty) translation = 'Traduction à préciser';
 
     await wordRepository.addWord(
       term: cardTerm,
       translation: translation,
-      contextSentence: sentence.textEn,
+      contextSentence: sentence.textSource,
       category: candidate.suggestedCategory ?? 'Daily Life & Home',
       level: level.code,
       pos: candidate.pos ?? 'noun',

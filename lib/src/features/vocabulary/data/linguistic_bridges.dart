@@ -1,6 +1,13 @@
-/// Dictionnaire d'ancrage cognitif et de ponts linguistiques franco-anglais.
-/// Relie les mots anglais à leurs racines françaises/latines, sens littéraux imagés ou faux-amis.
-const Map<String, String> frenchLinguisticBridges = {
+/// Registre des ponts linguistiques, par paire (langue d'interface → langue
+/// apprise) — Issue 73. Chaque entrée relie un mot de la langue apprise à son
+/// ancrage cognitif rédigé dans la langue d'interface : racines, sens littéraux
+/// imagés, faux-amis. Le pont FR→EN historique
+/// devient le premier cas particulier du registre ; les nouvelles paires
+/// s'ajoutent comme de nouvelles branches, sans toucher aux services.
+library;
+
+/// Ponts franco-anglais (interface FR, apprentissage EN).
+const Map<String, String> frenchEnglishLinguisticBridges = {
   // --- Work & Tech ---
   'deadline':
       'Littéralement « ligne de mort ». À l\'origine, limite qu\'un prisonnier ne pouvait franchir dans un camp sous peine d\'être abattu. Au sens figuré : date limite incontournable.',
@@ -267,3 +274,33 @@ const Map<String, String> frenchLinguisticBridges = {
   'value':
       'Emprunt direct à l\'ancien français « value » (valeur, mérite estimé).',
 };
+
+/// Registre complet : langue d'interface → langue apprise → ponts par terme.
+/// Les paires sans entrée (ou sans contenu traduit) renvoient un registre vide :
+/// le pont est simplement indisponible, jamais une erreur.
+const Map<String, Map<String, Map<String, String>>> linguisticBridges = {
+  'fr': {
+    'en': frenchEnglishLinguisticBridges,
+  },
+};
+
+/// Ponts disponibles pour une paire (langue d'interface → langue apprise).
+Map<String, String> linguisticBridgesFor({
+  required String interfaceLanguage,
+  required String learningLanguage,
+}) {
+  final curated = linguisticBridges[interfaceLanguage.trim().toLowerCase()];
+  return curated?[learningLanguage.trim().toLowerCase()] ?? const {};
+}
+
+/// Pont d'un terme donné pour la paire (interface → apprise), null si absent.
+String? linguisticBridgeFor(
+  String term, {
+  required String interfaceLanguage,
+  required String learningLanguage,
+}) {
+  return linguisticBridgesFor(
+    interfaceLanguage: interfaceLanguage,
+    learningLanguage: learningLanguage,
+  )[term.trim().toLowerCase()];
+}

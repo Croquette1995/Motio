@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database_providers.dart';
+import '../../settings/application/interface_language_controller.dart';
 import '../../settings/application/learned_language_controller.dart';
 import '../../settings/application/user_level_controller.dart';
 import '../../settings/domain/cefr_level.dart';
@@ -135,6 +136,7 @@ class VocabEnrichmentNotifier extends Notifier<VocabEnrichmentState> {
         },
         isCancelled: isCancelledNow,
         language: language,
+        interfaceLanguage: ref.read(interfaceLanguageProvider).languageCode,
       );
 
       _refreshVocabularyProviders();

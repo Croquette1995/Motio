@@ -292,15 +292,108 @@ Finnish etymology
           reason: 'aucun sens courant : le sens désuet est conservé');
     });
 
-    test('extractFrenchBridge returns curated or heuristic French correlation', () {
-      final curated = WiktionaryService.extractFrenchBridge('deadline', '');
+    test('extractSection isolates the learned-language section of each edition', () {
+      const frWikitext = '''
+== {{langue|fr}} ==
+=== {{S|étymologie}} ===
+Du latin mot.
+== {{langue|en}} ==
+English etymology
+''';
+      final frSection = WiktionaryService.extractSection(frWikitext, language: 'fr');
+      expect(frSection, contains('Du latin mot.'));
+      expect(frSection, isNot(contains('English etymology')));
+
+      const enWikitext = '''
+==English==
+===Etymology===
+From Middle English word.
+==Finnish==
+Finnish etymology
+''';
+      final enSection = WiktionaryService.extractSection(enWikitext, language: 'en');
+      expect(enSection, contains('From Middle English word.'));
+      expect(enSection, isNot(contains('Finnish etymology')));
+    });
+
+    test('parseEtymology supports the French edition heading style', () {
+      const wikitext = '''
+=== {{S|étymologie}} ===
+Du latin {{la|resilire}}.
+''';
+      final etym = WiktionaryService.parseEtymology(wikitext, language: 'fr');
+      expect(etym, contains('resilire'));
+    });
+
+    test('parseSynonyms supports the learned-language template code', () {
+      const wikitext = '''
+=== {{S|synonymes}} ===
+* {{l|fr|rapide}}
+* [[vif]]
+''';
+      final syns = WiktionaryService.parseSynonyms(wikitext, language: 'fr');
+      expect(syns, contains('rapide'));
+      expect(syns, contains('vif'));
+    });
+
+    test('parseTranslations targets the requested interface language', () {
+      const wikitext = '''
+====Traductions====
+* {{t+|en|quick}}
+* {{t+|de|schnell}}
+''';
+      final en = WiktionaryService.parseTranslations(wikitext, targetLanguage: 'en');
+      expect(en, hasLength(1));
+      expect(en.first.term, equals('quick'));
+      expect(en.first.language, equals('English'));
+
+      final de = WiktionaryService.parseTranslations(wikitext, targetLanguage: 'de');
+      expect(de.single.term, equals('schnell'));
+      expect(de.single.language, equals('Deutsch'));
+    });
+
+    test('edition URLs follow the learned language', () {
+      expect(WiktionaryService.editionHost('en'), 'en.wiktionary.org');
+      expect(WiktionaryService.editionHost('FR'), 'fr.wiktionary.org');
+
+      final frService = WiktionaryService(language: 'fr', interfaceLanguage: 'en');
+      expect(frService.baseRestUrl, 'https://fr.wiktionary.org/api/rest_v1');
+      expect(frService.actionApiUrl, 'https://fr.wiktionary.org/w/api.php');
+      expect(frService.language, 'fr');
+      expect(frService.interfaceLanguage, 'en');
+    });
+
+    test('extractLinguisticBridge returns curated or heuristic bridge for FR→EN', () {
+      final curated = WiktionaryService.extractLinguisticBridge('deadline', '');
       expect(curated, contains('ligne de mort'));
 
-      final fromFrench = WiktionaryService.extractFrenchBridge('randomword', 'From Old French desployer.');
+      final fromFrench = WiktionaryService.extractLinguisticBridge(
+          'randomword', 'From Old French desployer.');
       expect(fromFrench, contains('desployer'));
 
-      final compound = WiktionaryService.extractFrenchBridge('anotherword', '{{compound|en|break|through}}');
+      final compound = WiktionaryService.extractLinguisticBridge(
+          'anotherword', '{{compound|en|break|through}}');
       expect(compound, contains('break'));
+    });
+
+    test('extractLinguisticBridge uses the curated registry for the requested pair', () {
+      const wikitext = 'From Middle English word.';
+      final fr = WiktionaryService.extractLinguisticBridge(
+        'breakthrough',
+        wikitext,
+        interfaceLanguage: 'fr',
+        learningLanguage: 'en',
+      );
+      expect(fr, contains('break'));
+
+      // Sans contenu curated pour la paire, pas de pont (jamais de message FR).
+      final otherPair = WiktionaryService.extractLinguisticBridge(
+        'deadline',
+        wikitext,
+        interfaceLanguage: 'en',
+        learningLanguage: 'de',
+      );
+      expect(otherPair, isNull);
     });
   });
 }

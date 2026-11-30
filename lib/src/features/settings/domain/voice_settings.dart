@@ -22,6 +22,36 @@ class TtsVoice {
 
 enum VoiceGender { female, male, unknown }
 
+/// Locales TTS par défaut des langues apprenables (codes des wordlists Zipf,
+/// Issue 31). L'ouverture de l'onboarding à ces langues reste le sujet de #74 ;
+/// la table permet dès maintenant au TTS de suivre toute langue apprise.
+const Map<String, String> learningLanguageDefaultLocales = {
+  'en': 'en-US',
+  'fr': 'fr-FR',
+  'es': 'es-ES',
+  'de': 'de-DE',
+  'it': 'it-IT',
+  'pt': 'pt-PT',
+  'nl': 'nl-NL',
+  'sv': 'sv-SE',
+  'ro': 'ro-RO',
+  'pl': 'pl-PL',
+};
+
+/// Libellés natifs des langues apprenables.
+const Map<String, String> learningLanguageLabels = {
+  'en': 'Anglais',
+  'fr': 'Français',
+  'es': 'Español',
+  'de': 'Deutsch',
+  'it': 'Italiano',
+  'pt': 'Português',
+  'nl': 'Nederlands',
+  'sv': 'Svenska',
+  'ro': 'Română',
+  'pl': 'Polski',
+};
+
 class LearningLanguage {
   final String code; // ex: 'en'
   final String label;
@@ -31,6 +61,19 @@ class LearningLanguage {
 
   static const english = LearningLanguage('en', 'Anglais', 'en-US');
   static const all = [english];
+
+  /// Langue apprise par son code : proposée à l'onboarding si présente dans
+  /// [all], sinon reconstruite depuis les tables ci-dessus (Issue 73) afin que
+  /// TTS, ponts et services suivent la langue choisie sans autre configuration.
+  factory LearningLanguage.forCode(String code) {
+    final clean = code.trim().toLowerCase().split('-').first;
+    for (final l in all) {
+      if (l.code == clean) return l;
+    }
+    final locale = learningLanguageDefaultLocales[clean];
+    if (locale == null) return english;
+    return LearningLanguage(clean, learningLanguageLabels[clean] ?? clean, locale);
+  }
 }
 
 class VoiceSettings {
@@ -52,8 +95,7 @@ class VoiceSettings {
     this.volume = 1.0,
   });
 
-  LearningLanguage get language => LearningLanguage.all
-      .firstWhere((l) => l.code == languageCode, orElse: () => LearningLanguage.english);
+  LearningLanguage get language => LearningLanguage.forCode(languageCode);
 
   VoiceSettings copyWith({
     bool? autoPlay,

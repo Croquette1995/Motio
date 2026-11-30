@@ -50,6 +50,57 @@ class SentenceQualityFilter {
     'having', 'do', 'does', 'did', 'doing', 'would', 'could', 'shall'
   };
 
+  /// Stopwords français minimaux (Issue 73) : extraction de candidats et ratio
+  /// de mots vides pour la langue apprise française.
+  static const Set<String> frenchStopwords = {
+    'le', 'la', 'les', 'un', 'une', 'des', 'du', 'de',
+    'au', 'aux', 'et', 'ou', 'mais', 'donc', 'or', 'ni',
+    'car', 'que', 'qui', 'quoi', 'dont', 'où', 'je', 'tu',
+    'il', 'elle', 'nous', 'vous', 'ils', 'elles', 'on', 'me',
+    'te', 'se', 'lui', 'leur', 'y', 'en', 'mon', 'ton',
+    'son', 'ma', 'ta', 'sa', 'mes', 'tes', 'ses', 'notre',
+    'votre', 'ce', 'cet', 'cette', 'ces', 'est', 'sont', 'être',
+    'avoir', 'ai', 'as', 'a', 'avons', 'avez', 'ont', 'suis',
+    'es', 'sommes', 'êtes', 'était', 'dans', 'sur', 'pour', 'avec',
+    'sans', 'par', 'pas', 'ne', 'plus', 'très', 'bien', 'aussi',
+    'comme',
+  };
+
+  /// Socle minimal commun aux autres langues apprenables (articles,
+  /// pronoms, prépositions et auxiliaires les plus fréquents). Suffisant pour
+  /// écarter les phrases vides de sens ; affinage par langue à venir.
+  static const Set<String> commonStopwords = {
+    'de', 'en', 'es', 'it', 'pt', 'nl', 'sv', 'ro',
+    'pl', 'der', 'die', 'das', 'den', 'dem', 'des', 'ein',
+    'eine', 'und', 'oder', 'aber', 'ist', 'sind', 'hat', 'haben',
+    'nicht', 'ich', 'du', 'er', 'sie', 'wir', 'ihr', 'mich',
+    'dich', 'sich', 'uns', 'mit', 'für', 'auf', 'aus', 'bei',
+    'nach', 'von', 'zu', 'zum', 'zur', 'il', 'lo', 'gli',
+    'le', 'un', 'una', 'e', 'ma', 'se', 'per', 'con',
+    'su', 'nel', 'sono', 'ha', 'hanno', 'non', 'che', 'di',
+    'del', 'della', 'come', 'o', 'os', 'as', 'um', 'uma',
+    'mas', 'para', 'com', 'por', 'não', 'está', 'são', 'tem',
+    'que', 'het', 'een', 'van', 'is', 'zijn', 'niet', 'dat',
+    'met', 'voor', 'op', 'och', 'att', 'det', 'är', 'som',
+    'på', 'för', 'med', 'inte', 'și', 'şi', 'este', 'sunt',
+    'în', 'pe', 'cu', 'la', 'prin', 'nu', 'care', 'si',
+    'a', 'i', 'w', 'na', 'z', 'do', 'jest', 'są',
+    'nie', 'oraz', 'dla', 'jak', 'tego', 'tej', 'ten', 'ta',
+  };
+
+  /// Stopwords de la langue apprise [language] (Issue 73) : extraction de
+  /// candidats et filtre qualité pilotés par la langue apprise.
+  static Set<String> stopwordsFor(String language) {
+    switch (language.trim().toLowerCase()) {
+      case 'en':
+        return englishStopwords;
+      case 'fr':
+        return frenchStopwords;
+      default:
+        return commonStopwords;
+    }
+  }
+
   /// Plage de longueur (en mots) acceptée par niveau CECRL :
   /// 4-8 pour A1, jusqu'à 15 mots pour B2.
   static const Map<CefrLevel, int> minWordsByLevel = {
@@ -82,19 +133,21 @@ class SentenceQualityFilter {
       .where((w) => w.isNotEmpty)
       .length;
 
-  /// Mots pleins (hors stopwords), utilisés pour le score de pertinence.
-  List<String> contentWords(String text) {
+  /// Mots pleins (hors stopwords de la langue apprise), utilisés pour le score
+  /// de pertinence.
+  List<String> contentWords(String text, {String language = 'en'}) {
+    final stopwords = stopwordsFor(language);
     return text
         .toLowerCase()
         .replaceAll(RegExp(r"[^a-z\u00c0-\u024f\s\-]"), ' ')
         .split(RegExp(r'\s+'))
         .map((w) => w.replaceAll(RegExp(r'^-+|-+$'), ''))
-        .where((w) => w.length >= 2 && !englishStopwords.contains(w))
+        .where((w) => w.length >= 2 && !stopwords.contains(w))
         .toList();
   }
 
   /// Proportion de mots vides parmi les mots de la phrase.
-  double stopwordRatio(String text) {
+  double stopwordRatio(String text, {String language = 'en'}) {
     final tokens = text
         .toLowerCase()
         .replaceAll(RegExp(r"[^a-z\u00c0-\u024f\s']"), ' ')
@@ -102,7 +155,7 @@ class SentenceQualityFilter {
         .where((w) => w.isNotEmpty)
         .toList();
     if (tokens.isEmpty) return 0;
-    final stopwords = tokens.where(englishStopwords.contains).length;
+    final stopwords = tokens.where(stopwordsFor(language).contains).length;
     return stopwords / tokens.length;
   }
 
@@ -124,33 +177,38 @@ class SentenceQualityFilter {
   Set<SentenceQualityIssue> qualityIssues(
     TatoebaSentence sentence, {
     required CefrLevel level,
+    String language = 'en',
   }) {
     final issues = <SentenceQualityIssue>{};
-    if (sentence.textFr.trim().isEmpty) {
+    if (sentence.textTarget.trim().isEmpty) {
       issues.add(SentenceQualityIssue.emptyTranslation);
     }
 
-    final wordCount = countWords(sentence.textEn);
+    final wordCount = countWords(sentence.textSource);
     if (wordCount < minWordsFor(level)) {
       issues.add(SentenceQualityIssue.tooShort);
     } else if (wordCount > maxWordsFor(level)) {
       issues.add(SentenceQualityIssue.tooLong);
     }
 
-    if (hasParasiticFormatting(sentence.textEn) ||
-        hasParasiticFormatting(sentence.textFr)) {
+    if (hasParasiticFormatting(sentence.textSource) ||
+        hasParasiticFormatting(sentence.textTarget)) {
       issues.add(SentenceQualityIssue.parasiticFormatting);
     }
 
-    if (stopwordRatio(sentence.textEn) > maxStopwordRatio) {
+    if (stopwordRatio(sentence.textSource, language: language) > maxStopwordRatio) {
       issues.add(SentenceQualityIssue.mostlyStopwords);
     }
 
     return issues;
   }
 
-  bool isAcceptable(TatoebaSentence sentence, {required CefrLevel level}) =>
-      qualityIssues(sentence, level: level).isEmpty;
+  bool isAcceptable(
+    TatoebaSentence sentence, {
+    required CefrLevel level,
+    String language = 'en',
+  }) =>
+      qualityIssues(sentence, level: level, language: language).isEmpty;
 
   /// Score de pertinence niveau : proportion de mots pleins du niveau cible
   /// versus hors niveau (échelle Zipf), entre 0.0 et 1.0.
@@ -159,7 +217,7 @@ class SentenceQualityFilter {
     required CefrLevel targetLevel,
     String language = 'en',
   }) {
-    final words = contentWords(sentence.textEn);
+    final words = contentWords(sentence.textSource, language: language);
     if (words.isEmpty) return 0;
     final inLevel = words
         .where((w) =>
@@ -178,10 +236,10 @@ class SentenceQualityFilter {
       (sentence.hasAudio ? audioRankBonus : 0);
 
   /// Domaine sémantique dominant d'une phrase (par son premier mot plein).
-  String domainFor(TatoebaSentence sentence) {
-    final words = contentWords(sentence.textEn);
-    final term = words.isEmpty ? sentence.textEn.trim() : words.first;
-    return _categorizerService.categorizeWord(term, contextSentence: sentence.textEn);
+  String domainFor(TatoebaSentence sentence, {String language = 'en'}) {
+    final words = contentWords(sentence.textSource, language: language);
+    final term = words.isEmpty ? sentence.textSource.trim() : words.first;
+    return _categorizerService.categorizeWord(term, contextSentence: sentence.textSource);
   }
 
   /// Répartition des phrases d'un lot entre les 9 domaines CECRL.
@@ -200,7 +258,7 @@ class SentenceQualityFilter {
     final seenTexts = <String>{};
     final unique = <TatoebaSentence>[];
     for (final sentence in sentences) {
-      final key = _normalize(sentence.textEn);
+      final key = _normalize(sentence.textSource);
       if (!seenIds.add(sentence.id) || !seenTexts.add(key)) continue;
       unique.add(sentence);
     }
@@ -215,7 +273,7 @@ class SentenceQualityFilter {
     String language = 'en',
   }) {
     final accepted = deduplicate(sentences)
-        .where((s) => isAcceptable(s, level: level))
+        .where((s) => isAcceptable(s, level: level, language: language))
         .toList()
       ..sort((a, b) {
         final byScore = rankScore(b, targetLevel: level, language: language)

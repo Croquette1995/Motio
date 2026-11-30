@@ -18,8 +18,8 @@ class _HangingTatoebaService extends TatoebaService {
 
   @override
   Future<List<TatoebaSentence>> searchSentences({
-    String from = 'eng',
-    String to = 'fra',
+    required String from,
+    required String to,
     String query = '',
     bool random = true,
     int pageSize = 5,

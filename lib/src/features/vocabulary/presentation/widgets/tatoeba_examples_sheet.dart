@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../l10n/generated/app_localizations.dart';
 import '../../../../core/theme/bauhaus_theme.dart';
+import '../../../settings/application/interface_language_controller.dart';
+import '../../../settings/application/learned_language_controller.dart';
 import '../../../settings/application/voice_settings_controller.dart';
 import '../../domain/tatoeba_sentence.dart';
 import '../../domain/word.dart';
@@ -28,21 +30,37 @@ class TatoebaExamplesSheet extends ConsumerStatefulWidget {
 class _TatoebaExamplesSheetState extends ConsumerState<TatoebaExamplesSheet> {
   late Future<List<TatoebaSentence>> _futureExamples;
 
+  /// Paire Tatoeba dérivée des réglages (Issue 73) : langue apprise → langue
+  /// d'interface.
+  (String, String) _tatoebaPair() {
+    final from = TatoebaService.tatoebaCodeFor(
+        ref.read(learnedLanguageProvider).code);
+    final to = TatoebaService.tatoebaCodeFor(
+        ref.read(interfaceLanguageProvider).languageCode);
+    return (from, to);
+  }
+
   @override
   void initState() {
     super.initState();
     final service = ref.read(tatoebaServiceProvider);
+    final (from, to) = _tatoebaPair();
     _futureExamples = service.getExamplesForWord(
       word: widget.word.term,
+      from: from,
+      to: to,
       limit: 8,
     );
   }
 
   void _reloadRandom() {
     final service = ref.read(tatoebaServiceProvider);
+    final (from, to) = _tatoebaPair();
     setState(() {
       _futureExamples = service.getExamplesForWord(
         word: widget.word.term,
+        from: from,
+        to: to,
         limit: 8,
         random: true,
       );
@@ -200,7 +218,7 @@ class _TatoebaExamplesSheetState extends ConsumerState<TatoebaExamplesSheet> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  s.textEn,
+                                  s.textSource,
                                   style: t.bodyMedium?.copyWith(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 14,
@@ -214,7 +232,7 @@ class _TatoebaExamplesSheetState extends ConsumerState<TatoebaExamplesSheet> {
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints(),
                                 onPressed: () {
-                                  voiceNotifier.speak(s.textEn);
+                                  voiceNotifier.speak(s.textSource);
                                 },
                               ),
                             ],
@@ -229,7 +247,7 @@ class _TatoebaExamplesSheetState extends ConsumerState<TatoebaExamplesSheet> {
                               border: Border.all(color: b.lineGrey, width: 1),
                             ),
                             child: Text(
-                              s.textFr,
+                              s.textTarget,
                               style: t.bodySmall?.copyWith(
                                 fontStyle: FontStyle.italic,
                                 color: b.slate.withValues(alpha: 0.8),

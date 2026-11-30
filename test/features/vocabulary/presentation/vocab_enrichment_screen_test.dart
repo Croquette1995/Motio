@@ -22,8 +22,8 @@ class _ScriptedTatoebaService extends TatoebaService {
 
   @override
   Future<List<TatoebaSentence>> searchSentences({
-    String from = 'eng',
-    String to = 'fra',
+    required String from,
+    required String to,
     String query = '',
     bool random = true,
     int pageSize = 5,
@@ -49,8 +49,8 @@ void main() {
     await testDb.close();
   });
 
-  TatoebaSentence sentenceOf(String textEn, int id) =>
-      TatoebaSentence(id: id, textEn: textEn, textFr: 'traduction $textEn');
+  TatoebaSentence sentenceOf(String textSource, int id) =>
+      TatoebaSentence(id: id, textSource: textSource, textTarget: 'traduction $textSource');
 
   Widget harness({
     required AppDatabase db,

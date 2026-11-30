@@ -110,7 +110,7 @@ class _WiktionaryEnrichmentWidgetState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // French Cognitive Bridge / Pont Linguistique
-            if (details.frenchBridge != null && details.frenchBridge!.isNotEmpty) ...[
+            if (details.linguisticBridge != null && details.linguisticBridge!.isNotEmpty) ...[
               Container(
                 margin: const EdgeInsets.only(bottom: 12.0),
                 padding: const EdgeInsets.all(12.0),
@@ -139,7 +139,7 @@ class _WiktionaryEnrichmentWidgetState
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      details.frenchBridge!,
+                      details.linguisticBridge!,
                       style: TextStyle(
                         fontSize: 13,
                         height: 1.35,
