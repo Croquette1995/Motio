@@ -448,6 +448,115 @@ List<Map<String, dynamic>> get seedConjugationsV13 => [
           {'mood': 'PART', 'tense': 'PST', 'form': 'gone', 'is_irregular': true},
         ],
       },
+      // DE: spielen (faible régulier, Perfekt avec haben)
+      {
+        'lang': 'de',
+        'lemma': 'spielen',
+        'group': 'Verbe faible (régulier)',
+        'auxiliaries': ['haben'],
+        'is_pronominal': false,
+        'reflexive_case': null,
+        'is_irregular': false,
+        'is_defective': false,
+        'source': 'manual',
+        'is_published': true,
+        'general_note': {
+          'fr':
+              "Verbe faible régulier : radical spiel- + terminaisons ; participe passé ge-…-t (gespielt) avec l'auxiliaire haben.",
+        },
+        'forms': [
+          {
+            'mood': 'IND',
+            'tense': 'PRS',
+            'person': 1,
+            'number': 'SG',
+            'form': 'spiele',
+          },
+          {
+            'mood': 'IND',
+            'tense': 'PRS',
+            'person': 2,
+            'number': 'SG',
+            'form': 'spielst',
+          },
+          {
+            'mood': 'IND',
+            'tense': 'PRS',
+            'person': 3,
+            'number': 'SG',
+            'form': 'spielt',
+          },
+          {
+            'mood': 'IND',
+            'tense': 'PRS',
+            'person': 1,
+            'number': 'PL',
+            'form': 'spielen',
+          },
+          {
+            'mood': 'IND',
+            'tense': 'PRS',
+            'person': 2,
+            'number': 'PL',
+            'form': 'spielt',
+          },
+          {
+            'mood': 'IND',
+            'tense': 'PRS',
+            'person': 3,
+            'number': 'PL',
+            'form': 'spielen',
+          },
+          {
+            'mood': 'IND',
+            'tense': 'PERF',
+            'person': 1,
+            'number': 'SG',
+            'auxiliary': 'haben',
+            'form': 'habe gespielt',
+          },
+          {
+            'mood': 'IND',
+            'tense': 'PERF',
+            'person': 2,
+            'number': 'SG',
+            'auxiliary': 'haben',
+            'form': 'hast gespielt',
+          },
+          {
+            'mood': 'IND',
+            'tense': 'PERF',
+            'person': 3,
+            'number': 'SG',
+            'auxiliary': 'haben',
+            'form': 'hat gespielt',
+          },
+          {
+            'mood': 'IND',
+            'tense': 'PERF',
+            'person': 1,
+            'number': 'PL',
+            'auxiliary': 'haben',
+            'form': 'haben gespielt',
+          },
+          {
+            'mood': 'IND',
+            'tense': 'PERF',
+            'person': 2,
+            'number': 'PL',
+            'auxiliary': 'haben',
+            'form': 'habt gespielt',
+          },
+          {
+            'mood': 'IND',
+            'tense': 'PERF',
+            'person': 3,
+            'number': 'PL',
+            'auxiliary': 'haben',
+            'form': 'haben gespielt',
+          },
+        ],
+      },
     ];
 
 List<Map<String, dynamic>> get seedDeclensionsV13 {
@@ -866,6 +975,737 @@ List<Map<String, dynamic>> get seedLessonsV13 => [
             'accepted_answers': <String>[],
             'distractors': <String>[],
             'explanation': {'fr': '3e personne du singulier de to go -> goes.'},
+          },
+        ],
+      },
+      // FR A1: présent des verbes en -er
+      {
+        'lang': 'fr',
+        'slug': 'present-verbes-er',
+        'level': 'A1',
+        'order': 1,
+        'is_published': true,
+        'title': {'fr': "Le présent des verbes en -er"},
+        'prerequisites': <String>[],
+        'target_tenses': [
+          {'mood': 'IND', 'tense': 'PRS'},
+        ],
+        'linked_verbs': ['monter'],
+        'target_cases': <String>[],
+        'linked_declensions': <String>[],
+        'blocks': [
+          {
+            'id': 'b_fr_pres_er',
+            'type': 'rule',
+            'title': {'fr': 'Terminaisons du 1er groupe'},
+            'content': {
+              'fr':
+                  "Les verbes du 1er groupe (-er) se conjuguent au présent en retirant -er et en ajoutant : -e, -es, -e, -ons, -ez, -ent.",
+            },
+            'examples': [
+              {
+                'sentence': 'Nous montons dans le train.',
+                'highlight': 'montons'
+              },
+            ],
+          },
+          {
+            'id': 'b_fr_pres_tip',
+            'type': 'tip',
+            'title': {'fr': 'Prononciation'},
+            'content': {
+              'fr':
+                  'Les terminaisons -e, -es et -ent ne se prononcent pas : monte, montes et montent sonnent de la même façon.',
+            },
+          },
+        ],
+        'exercises': [
+          {
+            'id': 'ex_fr_pres_nous',
+            'type': 'cloze',
+            'prompt': {'fr': 'Conjugue monter au présent :'},
+            'sentence_before': 'Nous ',
+            'sentence_after': ' dans le wagon.',
+            'answer': 'montons',
+            'accepted_answers': <String>[],
+            'distractors': <String>[],
+            'explanation': {
+              'fr': '1re personne du pluriel du présent : -ons -> montons.',
+            },
+          },
+          {
+            'id': 'ex_fr_pres_vous',
+            'type': 'qcm',
+            'prompt': {'fr': 'Choisis la forme correcte :'},
+            'sentence_before': ' Vous ',
+            'sentence_after': ' la tour Eiffel.',
+            'answer': 'montez',
+            'distractors': ['montons', 'montent', 'montais'],
+            'explanation': {
+              'fr': '2e personne du pluriel du présent : -ez -> montez.',
+            },
+          },
+        ],
+      },
+      // FR A2: passé composé (auxiliaires)
+      {
+        'lang': 'fr',
+        'slug': 'passe-compose-auxiliaire',
+        'level': 'A2',
+        'order': 2,
+        'is_published': true,
+        'title': {'fr': 'Le passé composé : avoir ou être ?'},
+        'prerequisites': <String>[],
+        'target_tenses': [
+          {'mood': 'IND', 'tense': 'PC'},
+        ],
+        'linked_verbs': ['monter', 'se laver'],
+        'target_cases': <String>[],
+        'linked_declensions': <String>[],
+        'blocks': [
+          {
+            'id': 'b_fr_pc_aux',
+            'type': 'rule',
+            'title': {'fr': 'Choix de l\'auxiliaire'},
+            'content': {
+              'fr':
+                  "Au passé composé, la plupart des verbes prennent l'auxiliaire avoir. Les verbes pronominaux (se laver) et certains verbes de déplacement (monter au sens intransitif) prennent être.",
+            },
+            'examples': [
+              {
+                'sentence':
+                    "J'ai monté les valises. / Je suis monté au 3e étage.",
+                'highlight': 'monté',
+              },
+            ],
+          },
+        ],
+        'exercises': [
+          {
+            'id': 'ex_fr_pc_aux',
+            'type': 'qcm',
+            'prompt': {'fr': 'Choisis la forme correcte (sens intransitif) :'},
+            'sentence_before': 'Je ',
+            'sentence_after': ' au 3e étage.',
+            'answer': 'suis monté',
+            'distractors': ['ai monté', 'avais monté', 'es monté'],
+            'explanation': {
+              'fr':
+                  "Sans objet direct, monter se conjugue avec être au passé composé.",
+            },
+          },
+          {
+            'id': 'ex_fr_pc_pronominal',
+            'type': 'cloze',
+            'prompt': {'fr': 'Conjugue se laver au passé composé :'},
+            'sentence_before': 'Ils ',
+            'sentence_after': ' avant le dîner.',
+            'answer': 'se sont lavés',
+            'accepted_answers': <String>[],
+            'distractors': <String>[],
+            'explanation': {
+              'fr':
+                  "Verbe pronominal : auxiliaire être + accord du participe avec le sujet -> se sont lavés.",
+            },
+          },
+        ],
+      },
+      // FR B2: accord du participe passé avec être
+      {
+        'lang': 'fr',
+        'slug': 'accord-participe-passe-etre',
+        'level': 'B2',
+        'order': 3,
+        'is_published': true,
+        'title': {'fr': "L'accord du participe passé avec être"},
+        'prerequisites': ['passe-compose-auxiliaire'],
+        'target_tenses': [
+          {'mood': 'IND', 'tense': 'PC'},
+        ],
+        'linked_verbs': ['monter', 'se laver'],
+        'target_cases': <String>[],
+        'linked_declensions': <String>[],
+        'blocks': [
+          {
+            'id': 'b_fr_b2_regles',
+            'type': 'rule',
+            'title': {'fr': "Accord avec l'auxiliaire être"},
+            'content': {
+              'fr':
+                  "Avec être (verbes pronominaux, verbes de déplacement), le participe passé s'accorde en genre et en nombre avec le sujet : elle est montée, elles se sont lavées.",
+            },
+            'examples': [
+              {'sentence': 'Elles se sont lavées.', 'highlight': 'lavées'},
+            ],
+          },
+          {
+            'id': 'b_fr_b2_exc',
+            'type': 'exception',
+            'title': {'fr': "Pas d'accord avec avoir"},
+            'content': {
+              'fr':
+                  "Avec avoir, le participe passé ne s'accorde jamais avec le sujet : elle a monté les valises (invariable ici).",
+            },
+          },
+        ],
+        'exercises': [
+          {
+            'id': 'ex_fr_b2_transformation',
+            'type': 'transformation',
+            'prompt': {'fr': 'Transforme au féminin :'},
+            'sentence_before': 'Il est monté',
+            'sentence_after': '.',
+            'answer': 'elle est montée',
+            'accepted_answers': ['Elle est montée'],
+            'distractors': <String>[],
+            'explanation': {
+              'fr': "Avec être, le participe s'accorde : monté -> montée.",
+            },
+          },
+          {
+            'id': 'ex_fr_b2_qcm',
+            'type': 'qcm',
+            'prompt': {'fr': 'Choisis la forme correcte :'},
+            'sentence_before': 'Elles se sont ',
+            'sentence_after': '.',
+            'answer': 'lavées',
+            'distractors': ['lavé', 'lavés', 'lavée'],
+            'explanation': {'fr': "Sujet féminin pluriel -> accord -ées."},
+          },
+        ],
+      },
+      // RO A2: perfect compus
+      {
+        'lang': 'ro',
+        'slug': 'perfect-compus',
+        'level': 'A2',
+        'order': 2,
+        'is_published': true,
+        'title': {'fr': 'Perfect compus : auxiliarul a avea'},
+        'prerequisites': [],
+        'target_tenses': [
+          {'mood': 'IND', 'tense': 'PERF_COMP'},
+        ],
+        'linked_verbs': ['a se spăla'],
+        'target_cases': [],
+        'linked_declensions': [],
+        'blocks': [
+          {
+            'id': 'b_ro_pc_regula',
+            'type': 'rule',
+            'title': {'fr': 'a avea + participe'},
+            'content': {
+              'fr':
+                  "Le perfect compus se forme avec l'auxiliaire a avea (am, ai, a, am, ați, au) + participe. Les verbes pronominaux soudent le pronom réfléchi à l'auxiliaire : m-am spălat.",
+            },
+            'examples': [
+              {'sentence': 'Eu m-am spălat deja.', 'highlight': 'm-am spălat'},
+            ],
+          },
+        ],
+        'exercises': [
+          {
+            'id': 'ex_ro_pc_cloze',
+            'type': 'cloze',
+            'prompt': {'fr': 'Conjugue a se spăla au perfect compus :'},
+            'sentence_before': 'Eu ',
+            'sentence_after': ' deja.',
+            'answer': 'm-am spălat',
+            'accepted_answers': <String>[],
+            'distractors': <String>[],
+            'explanation': {
+              'fr':
+                  "Pronom réfléchi soudé à l'auxiliaire : m- + am spălat -> m-am spălat.",
+            },
+          },
+          {
+            'id': 'ex_ro_pc_qcm',
+            'type': 'qcm',
+            'prompt': {'fr': 'Choisis la forme correcte :'},
+            'sentence_before': 'Ei ',
+            'sentence_after': ' spălat.',
+            'answer': 's-au',
+            'distractors': ['s-a', 'au', 'se au'],
+            'explanation': {
+              'fr': "3e personne du pluriel pronominal : se + au -> s-au.",
+            },
+          },
+        ],
+      },
+      // RO B1: conjunctiv prezent
+      {
+        'lang': 'ro',
+        'slug': 'conjunctiv-prezent',
+        'level': 'B1',
+        'order': 3,
+        'is_published': true,
+        'title': {'fr': 'Le conjunctiv présent après să'},
+        'prerequisites': [],
+        'target_tenses': [
+          {'mood': 'SBJV', 'tense': 'PRS'},
+        ],
+        'linked_verbs': [],
+        'target_cases': [],
+        'linked_declensions': [],
+        'blocks': [
+          {
+            'id': 'b_ro_sbjv_regula',
+            'type': 'rule',
+            'title': {'fr': 'să + présent'},
+            'content': {
+              'fr':
+                  "Le conjunctiv présent se construit avec să + forme du présent : trebuie să plec. Le verbe a fi devient să fiu, să fii, să fie…",
+            },
+            'examples': [
+              {'sentence': 'Trebuie să plecăm acum.', 'highlight': 'să plecăm'},
+            ],
+          },
+          {
+            'id': 'b_ro_sbjv_tip',
+            'type': 'tip',
+            'title': {'fr': 'Élision devant voyelle'},
+            'content': {
+              'fr':
+                  "Devant un verbe commençant par une voyelle, să devient s- : să asculte -> s-asculte.",
+            },
+          },
+        ],
+        'exercises': [
+          {
+            'id': 'ex_ro_sbjv_cloze',
+            'type': 'cloze',
+            'prompt': {'fr': 'Conjugue a pleca (nous) au conjunctiv présent :'},
+            'sentence_before': 'Trebuie să ',
+            'sentence_after': ' acum.',
+            'answer': 'plecăm',
+            'accepted_answers': <String>[],
+            'distractors': <String>[],
+            'explanation': {'fr': 'să + 1re personne du pluriel -> să plecăm.'},
+          },
+          {
+            'id': 'ex_ro_sbjv_qcm',
+            'type': 'qcm',
+            'prompt': {'fr': 'Alege forma corectă :'},
+            'sentence_before': 'Vreau ',
+            'sentence_after': ' o carte.',
+            'answer': 'să citesc',
+            'distractors': ['să citești', 'să citește', 'ca citesc'],
+            'explanation': {
+              'fr': 'vreau + să + 1re personne du singulier -> să citesc.',
+            },
+          },
+        ],
+      },
+      // RO B2: génitif-datif
+      {
+        'lang': 'ro',
+        'slug': 'genitiv-datif-articol-posesiv',
+        'level': 'B2',
+        'order': 4,
+        'is_published': true,
+        'title': {'fr': "Génitif-Datif : l'article possessif"},
+        'prerequisites': ['articolul-hotarat-enclitic'],
+        'target_tenses': <Map<String, dynamic>>[],
+        'linked_verbs': [],
+        'target_cases': ['GEN_DAT'],
+        'linked_declensions': ['om#NOUN', 'frumos#ADJ'],
+        'blocks': [
+          {
+            'id': 'b_ro_gd_regula',
+            'type': 'rule',
+            'title': {'fr': 'Article possessif et -ului'},
+            'content': {
+              'fr':
+                  "Au génitif-datif, le nom reçoit l'article possessif (al, a, ai, ale) ou l'article défini -ului / -lor : cartea unui om, omului.",
+            },
+            'examples': [
+              {'sentence': 'Cartea omului este veche.', 'highlight': 'omului'},
+            ],
+          },
+        ],
+        'exercises': [
+          {
+            'id': 'ex_ro_gd_cloze',
+            'type': 'cloze',
+            'prompt': {'fr': 'Mets « un om » au génitif-datif :'},
+            'sentence_before': 'Cartea ',
+            'sentence_after': ' este interesantă.',
+            'answer': 'unui om',
+            'accepted_answers': <String>[],
+            'distractors': <String>[],
+            'explanation': {
+              'fr': 'Article indéfini au génitif-datif : unui + om -> unui om.',
+            },
+          },
+          {
+            'id': 'ex_ro_gd_qcm',
+            'type': 'qcm',
+            'prompt': {'fr': 'Choisis la forme correcte (datif) :'},
+            'sentence_before': 'I-am dat ',
+            'sentence_after': ' cartea.',
+            'answer': 'oamenilor',
+            'distractors': ['oamenii', 'oameni', 'niște oameni'],
+            'explanation': {'fr': 'Datif défini pluriel : oamenilor.'},
+          },
+        ],
+      },
+      // DE A2: datif
+      {
+        'lang': 'de',
+        'slug': 'dativ-artikel',
+        'level': 'A2',
+        'order': 5,
+        'is_published': true,
+        'title': {'fr': 'Le datif : les articles changent'},
+        'prerequisites': ['nominativ-und-akkusativ-nomen'],
+        'target_tenses': <Map<String, dynamic>>[],
+        'linked_verbs': [],
+        'target_cases': ['DAT'],
+        'linked_declensions': ['Tisch#NOUN', 'der/die/das#DET'],
+        'blocks': [
+          {
+            'id': 'b_de_dat_regel',
+            'type': 'rule',
+            'title': {'fr': 'Articles au datif'},
+            'content': {
+              'fr':
+                  "Au datif, der -> dem, die -> der, das -> dem et die (pluriel) -> den (+ -n final au nom).",
+            },
+            'examples': [
+              {
+                'sentence': 'Ich gebe dem Mann das Buch.',
+                'highlight': 'dem Mann'
+              },
+            ],
+          },
+          {
+            'id': 'b_de_dat_table',
+            'type': 'table',
+            'title': {'fr': 'Articles définis au datif'},
+            'headers': ['Cas', 'Masculin', 'Féminin', 'Neutre', 'Pluriel'],
+            'rows': [
+              ['Datif', 'dem', 'der', 'dem', 'den'],
+            ],
+          },
+        ],
+        'exercises': [
+          {
+            'id': 'ex_de_dat_cloze',
+            'type': 'cloze',
+            'prompt': {'fr': "Complète avec l'article au datif :"},
+            'sentence_before': 'Ich helfe ',
+            'sentence_after': ' Mann (m.).',
+            'answer': 'dem',
+            'accepted_answers': <String>[],
+            'distractors': <String>[],
+            'explanation': {'fr': "Datif masculin de l'article défini -> dem."},
+          },
+          {
+            'id': 'ex_de_dat_qcm',
+            'type': 'qcm',
+            'prompt': {'fr': 'Choisis la forme correcte :'},
+            'sentence_before': 'Wir sprechen mit ',
+            'sentence_after': ' Kindern (pl.).',
+            'answer': 'den',
+            'distractors': ['die', 'der', 'das'],
+            'explanation': {
+              'fr': 'Datif pluriel -> den (et -n au nom : Kindern).'
+            },
+          },
+        ],
+      },
+      // DE B1: perfekt avec haben
+      {
+        'lang': 'de',
+        'slug': 'perfekt-haben',
+        'level': 'B1',
+        'order': 6,
+        'is_published': true,
+        'title': {'fr': 'Le Perfekt avec haben'},
+        'prerequisites': [],
+        'target_tenses': [
+          {'mood': 'IND', 'tense': 'PERF'},
+        ],
+        'linked_verbs': ['spielen'],
+        'target_cases': [],
+        'linked_declensions': [],
+        'blocks': [
+          {
+            'id': 'b_de_perf_regel',
+            'type': 'rule',
+            'title': {'fr': 'haben + participe passé'},
+            'content': {
+              'fr':
+                  "Le Perfekt se forme avec haben ou sein + participe passé. Les verbes faibles forment le participe en ge-…-t : spielen -> gespielt.",
+            },
+            'examples': [
+              {
+                'sentence': 'Wir haben Fußball gespielt.',
+                'highlight': 'haben gespielt',
+              },
+            ],
+          },
+          {
+            'id': 'b_de_perf_exc',
+            'type': 'exception',
+            'title': {'fr': 'Verbes avec sein'},
+            'content': {
+              'fr':
+                  "Les verbes de déplacement et de changement d'état prennent sein : gegangen, gefahren, geworden.",
+            },
+          },
+        ],
+        'exercises': [
+          {
+            'id': 'ex_de_perf_cloze',
+            'type': 'cloze',
+            'prompt': {'fr': 'Conjugue spielen au Perfekt :'},
+            'sentence_before': 'Gestern ',
+            'sentence_after': ' wir Fußball.',
+            'answer': 'haben gespielt',
+            'accepted_answers': <String>[],
+            'distractors': <String>[],
+            'explanation': {
+              'fr': 'haben (1re personne du pluriel) + participe gespielt.',
+            },
+          },
+          {
+            'id': 'ex_de_perf_qcm',
+            'type': 'qcm',
+            'prompt': {'fr': 'Choisis la forme correcte :'},
+            'sentence_before': 'Er ',
+            'sentence_after': ' gestern Tennis.',
+            'answer': 'hat gespielt',
+            'distractors': ['hatte gespielt', 'ist gespielt', 'hat spielte'],
+            'explanation': {'fr': "spielen prend haben : er hat gespielt."},
+          },
+        ],
+      },
+      // DE B2: déclinaison faible de l'adjectif
+      {
+        'lang': 'de',
+        'slug': 'adjektivdeklination-schwach',
+        'level': 'B2',
+        'order': 7,
+        'is_published': true,
+        'title': {'fr': "La déclinaison faible de l'adjectif (après der)"},
+        'prerequisites': ['dativ-artikel'],
+        'target_tenses': <Map<String, dynamic>>[],
+        'linked_verbs': [],
+        'target_cases': ['NOM', 'ACC', 'DAT', 'GEN'],
+        'linked_declensions': ['gut#ADJ', 'der/die/das#DET'],
+        'blocks': [
+          {
+            'id': 'b_de_adj_regel',
+            'type': 'rule',
+            'title': {'fr': 'Marques -e / -en'},
+            'content': {
+              'fr':
+                  "Après l'article défini (déclinaison faible), l'adjectif ne porte que -e (NOM sing. f./n., pluriel) ou -en (partout ailleurs) : der gute Mann, den guten Mann, mit dem guten Wein.",
+            },
+            'examples': [
+              {'sentence': 'Ich sehe den guten Mann.', 'highlight': 'guten'},
+            ],
+          },
+        ],
+        'exercises': [
+          {
+            'id': 'ex_de_adj_cloze',
+            'type': 'cloze',
+            'prompt': {'fr': "Complète l'accord de l'adjectif :"},
+            'sentence_before': 'Ich sehe den ',
+            'sentence_after': ' Mann.',
+            'answer': 'guten',
+            'accepted_answers': <String>[],
+            'distractors': <String>[],
+            'explanation': {
+              'fr':
+                  "ACC masculin après der -> déclinaison faible : -en (den guten Mann).",
+            },
+          },
+          {
+            'id': 'ex_de_adj_qcm',
+            'type': 'qcm',
+            'prompt': {'fr': 'Choisis la forme correcte :'},
+            'sentence_before': 'Das ist ',
+            'sentence_after': ' Kind (n.).',
+            'answer': 'das gute',
+            'distractors': ['der gute', 'dem guten', 'den guten'],
+            'explanation': {'fr': 'NOM neutre -> das + -e : das gute Kind.'},
+          },
+        ],
+      },
+      // EN A2: prétérit
+      {
+        'lang': 'en',
+        'slug': 'past-simple-went',
+        'level': 'A2',
+        'order': 2,
+        'is_published': true,
+        'title': {'fr': 'Le prétérit simple et les verbes irréguliers'},
+        'prerequisites': ['present-simple-s'],
+        'target_tenses': [
+          {'mood': 'IND', 'tense': 'PST'},
+        ],
+        'linked_verbs': ['to go'],
+        'target_cases': [],
+        'linked_declensions': [],
+        'blocks': [
+          {
+            'id': 'b_en_past_regel',
+            'type': 'rule',
+            'title': {'fr': 'Formes du prétérit'},
+            'content': {
+              'fr':
+                  "Le prétérit des verbes réguliers prend -ed (played) ; les verbes irréguliers ont une forme propre : go -> went, be -> was/were.",
+            },
+            'examples': [
+              {
+                'sentence': 'She went to the market yesterday.',
+                'highlight': 'went',
+              },
+            ],
+          },
+        ],
+        'exercises': [
+          {
+            'id': 'ex_en_past_cloze',
+            'type': 'cloze',
+            'prompt': {'fr': 'Conjugue to go au prétérit :'},
+            'sentence_before': 'Yesterday, she ',
+            'sentence_after': ' to the market.',
+            'answer': 'went',
+            'accepted_answers': <String>[],
+            'distractors': <String>[],
+            'explanation': {'fr': 'Prétérit irrégulier de to go -> went.'},
+          },
+          {
+            'id': 'ex_en_past_qcm',
+            'type': 'qcm',
+            'prompt': {'fr': 'Choisis la forme correcte :'},
+            'sentence_before': 'They ',
+            'sentence_after': ' home late last night.',
+            'answer': 'went',
+            'distractors': ['go', 'goes', 'gone'],
+            'explanation': {
+              'fr': 'Repère de passé (last night) -> prétérit went.'
+            },
+          },
+        ],
+      },
+      // EN B1: present perfect
+      {
+        'lang': 'en',
+        'slug': 'present-perfect-have-gone',
+        'level': 'B1',
+        'order': 3,
+        'is_published': true,
+        'title': {'fr': 'Le present perfect : have + participe passé'},
+        'prerequisites': ['past-simple-went'],
+        'target_tenses': [
+          {'mood': 'PART', 'tense': 'PST'},
+        ],
+        'linked_verbs': ['to go'],
+        'target_cases': [],
+        'linked_declensions': [],
+        'blocks': [
+          {
+            'id': 'b_en_pp_regel',
+            'type': 'rule',
+            'title': {'fr': 'have/has + participe passé'},
+            'content': {
+              'fr':
+                  "Le present perfect se forme avec have/has + participe passé : I have gone. Il relie le passé au présent (bilan, expérience).",
+            },
+            'examples': [
+              {'sentence': 'She has gone home.', 'highlight': 'has gone'},
+            ],
+          },
+        ],
+        'exercises': [
+          {
+            'id': 'ex_en_pp_transformation',
+            'type': 'transformation',
+            'prompt': {'fr': 'Transforme au present perfect (she) :'},
+            'sentence_before': 'She goes',
+            'sentence_after': ' home.',
+            'answer': 'she has gone',
+            'accepted_answers': ['She has gone'],
+            'distractors': <String>[],
+            'explanation': {'fr': 'have/has + participe passé : she has gone.'},
+          },
+          {
+            'id': 'ex_en_pp_qcm',
+            'type': 'qcm',
+            'prompt': {'fr': 'Choisis la forme correcte :'},
+            'sentence_before': 'We ',
+            'sentence_after': ' there many times.',
+            'answer': 'have gone',
+            'distractors': ['has gone', 'went', 'have went'],
+            'explanation': {
+              'fr': 'We + have + participe passé (gone, pas went).'
+            },
+          },
+        ],
+      },
+      // EN B2: prétérit vs present perfect
+      {
+        'lang': 'en',
+        'slug': 'past-simple-vs-present-perfect',
+        'level': 'B2',
+        'order': 4,
+        'is_published': true,
+        'title': {'fr': 'Prétérit vs present perfect'},
+        'prerequisites': ['present-perfect-have-gone'],
+        'target_tenses': [
+          {'mood': 'IND', 'tense': 'PST'},
+          {'mood': 'PART', 'tense': 'PST'},
+        ],
+        'linked_verbs': ['to go'],
+        'target_cases': [],
+        'linked_declensions': [],
+        'blocks': [
+          {
+            'id': 'b_en_b2_regel',
+            'type': 'rule',
+            'title': {'fr': 'Choisir le temps selon le repère'},
+            'content': {
+              'fr':
+                  "Le prétérit s'emploie avec un moment précis du passé (yesterday, in 2010) ; le present perfect avec une période non terminée ou sans repère (ever, already, since 2020).",
+            },
+            'examples': [
+              {
+                'sentence':
+                    'I went to London in 2019. / I have been here since 2019.',
+                'highlight': 'went',
+              },
+            ],
+          },
+        ],
+        'exercises': [
+          {
+            'id': 'ex_en_b2_qcm',
+            'type': 'qcm',
+            'prompt': {'fr': 'Choisis la forme correcte :'},
+            'sentence_before': 'I ',
+            'sentence_after': ' to London in 2019.',
+            'answer': 'went',
+            'distractors': ['have gone', 'have went', 'go'],
+            'explanation': {'fr': "Repère précis (in 2019) -> prétérit went."},
+          },
+          {
+            'id': 'ex_en_b2_cloze',
+            'type': 'cloze',
+            'prompt': {'fr': 'Complète avec le present perfect de live :'},
+            'sentence_before': 'I ',
+            'sentence_after': ' here since 2019.',
+            'answer': 'have lived',
+            'accepted_answers': <String>[],
+            'distractors': <String>[],
+            'explanation': {
+              'fr':
+                  'Période non terminée (since 2019) -> present perfect : have lived.',
+            },
           },
         ],
       },

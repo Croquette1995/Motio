@@ -372,6 +372,22 @@ class AppLocalizationsFr extends AppLocalizations {
       'Aucune leçon disponible pour cette langue.';
 
   @override
+  String referentielEmptyLessonsLearner(String lang) {
+    return 'Aucune leçon publiée en $lang pour le moment.';
+  }
+
+  @override
+  String get referentielEmptyLessonsBody =>
+      'Le référentiel de cette langue est en cours de construction. Ouvre le Studio pour rédiger ou importer du contenu pédagogique.';
+
+  @override
+  String get referentielEmptyOpenStudio => 'OUVRIR LE STUDIO';
+
+  @override
+  String get referentielEmptyLessonsStudio =>
+      'Aucune leçon pour cette langue. Importe un bundle JSON ou crée une leçon.';
+
+  @override
   String referentielLessonSubtitle(
     String level,
     int order,
@@ -464,6 +480,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get exerciseTypeTransformation => 'Transformation';
+
+  @override
+  String get exerciseTypeTranscription => 'Transcription';
 
   @override
   String get declensionPosNoun => 'Nom';

@@ -16,6 +16,7 @@ String lessonExerciseTypeLabel(AppLocalizations l10n, LessonExerciseType type) {
     LessonExerciseType.cloze => l10n.exerciseTypeCloze,
     LessonExerciseType.qcm => l10n.exerciseTypeQcm,
     LessonExerciseType.transformation => l10n.exerciseTypeTransformation,
+    LessonExerciseType.transcription => l10n.exerciseTypeTranscription,
   };
 }
 

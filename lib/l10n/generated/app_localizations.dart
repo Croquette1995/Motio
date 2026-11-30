@@ -734,6 +734,30 @@ abstract class AppLocalizations {
   /// **'Aucune leçon disponible pour cette langue.'**
   String get referentielNoLessons;
 
+  /// No description provided for @referentielEmptyLessonsLearner.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune leçon publiée en {lang} pour le moment.'**
+  String referentielEmptyLessonsLearner(String lang);
+
+  /// No description provided for @referentielEmptyLessonsBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le référentiel de cette langue est en cours de construction. Ouvre le Studio pour rédiger ou importer du contenu pédagogique.'**
+  String get referentielEmptyLessonsBody;
+
+  /// No description provided for @referentielEmptyOpenStudio.
+  ///
+  /// In fr, this message translates to:
+  /// **'OUVRIR LE STUDIO'**
+  String get referentielEmptyOpenStudio;
+
+  /// No description provided for @referentielEmptyLessonsStudio.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune leçon pour cette langue. Importe un bundle JSON ou crée une leçon.'**
+  String get referentielEmptyLessonsStudio;
+
   /// No description provided for @referentielLessonSubtitle.
   ///
   /// In fr, this message translates to:
@@ -900,6 +924,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Transformation'**
   String get exerciseTypeTransformation;
+
+  /// No description provided for @exerciseTypeTranscription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Transcription'**
+  String get exerciseTypeTranscription;
 
   /// No description provided for @declensionPosNoun.
   ///

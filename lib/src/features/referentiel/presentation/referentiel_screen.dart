@@ -34,10 +34,14 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
 
     final activeLang = activeLangAsync.valueOrNull;
     final hasDeclensions = activeLang?.grammarProfile.hasDeclensions ?? false;
-    final effectiveSection =
-        (!hasDeclensions && _section == _ReferentielSection.declensions)
-            ? _ReferentielSection.lessons
-            : _section;
+    final hasVerbParadigms = activeLang?.grammarProfile.hasVerbParadigms ?? true;
+    var effectiveSection = _section;
+    if (!hasDeclensions && effectiveSection == _ReferentielSection.declensions) {
+      effectiveSection = _ReferentielSection.lessons;
+    }
+    if (!hasVerbParadigms && effectiveSection == _ReferentielSection.conjugations) {
+      effectiveSection = _ReferentielSection.lessons;
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -149,15 +153,17 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
                   onTap: () => setState(() => _section = _ReferentielSection.lessons),
                 ),
                 const SizedBox(width: 8),
-                _subTabButton(
-                  context,
-                  label: l10n.referentielConjugationsTab,
-                  selected: effectiveSection == _ReferentielSection.conjugations,
-                  accent: b.pastelBlue,
-                  onTap: () => setState(() => _section = _ReferentielSection.conjugations),
-                ),
-                if (hasDeclensions) ...[
+                if (hasVerbParadigms) ...[
+                  _subTabButton(
+                    context,
+                    label: l10n.referentielConjugationsTab,
+                    selected: effectiveSection == _ReferentielSection.conjugations,
+                    accent: b.pastelBlue,
+                    onTap: () => setState(() => _section = _ReferentielSection.conjugations),
+                  ),
                   const SizedBox(width: 8),
+                ],
+                if (hasDeclensions) ...[
                   _subTabButton(
                     context,
                     label: l10n.referentielDeclensionsTab,
@@ -331,8 +337,7 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
         }).toList();
 
         if (filtered.isEmpty) {
-          return Center(
-              child: Text(l10n.referentielNoLessons));
+          return _LessonsEmptyState(isStudio: isStudio);
         }
 
         return ListView.builder(
@@ -562,6 +567,64 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
         border: Border.all(color: b.slate, width: 1),
       ),
       child: Text(label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+    );
+  }
+}
+
+class _LessonsEmptyState extends ConsumerWidget {
+  final bool isStudio;
+
+  const _LessonsEmptyState({required this.isStudio});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final b = context.bauhaus;
+    final l10n = AppLocalizations.of(context);
+
+    final title = isStudio
+        ? l10n.referentielEmptyLessonsStudio
+        : l10n.referentielEmptyLessonsLearner(
+            learningLanguageName(l10n, ref.watch(learnedLanguageProvider).code),
+          );
+
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: b.pastelYellow,
+                shape: BoxShape.circle,
+                border: Border.all(color: b.slate, width: 2),
+              ),
+              child: Icon(Icons.menu_book_outlined, color: b.slate, size: 28),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.referentielEmptyLessonsBody,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: b.slate.withValues(alpha: 0.8)),
+            ),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              icon: const Icon(Icons.code, size: 16),
+              label: Text(l10n.referentielEmptyOpenStudio),
+              onPressed: () => context.push('/referentiel/studio/import'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

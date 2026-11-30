@@ -6,6 +6,7 @@ import '../../../../core/theme/bauhaus_theme.dart';
 import '../../application/referentiel_controllers.dart';
 import '../../domain/conjugation.dart';
 import '../../domain/declension.dart';
+import '../../domain/exercise_type_policy.dart';
 import '../../domain/grammar_lesson.dart';
 import '../../domain/grammar_profile.dart';
 import '../../../../../l10n/generated/app_localizations.dart';
@@ -545,7 +546,12 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
 
   Future<void> _addExerciseDialog() async {
     final l10n = AppLocalizations.of(context);
+    final lang = ref.read(activeLanguageRecordProvider).valueOrNull;
+    final allowedTypes = ExerciseTypePolicy.allowedTypes(lang).toList();
     var type = LessonExerciseType.cloze;
+    if (!allowedTypes.contains(type)) {
+      type = allowedTypes.first;
+    }
     final promptCtrl = TextEditingController();
     final beforeCtrl = TextEditingController();
     final afterCtrl = TextEditingController();
@@ -565,7 +571,7 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
                 DropdownButtonFormField<LessonExerciseType>(
                   initialValue: type,
                   decoration: InputDecoration(labelText: l10n.studioType),
-                  items: LessonExerciseType.values
+                  items: allowedTypes
                       .map((t) => DropdownMenuItem(
                           value: t,
                           child: Text(lessonExerciseTypeLabel(l10n, t))))

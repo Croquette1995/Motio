@@ -1,6 +1,7 @@
 import 'dart:convert';
 import '../domain/conjugation.dart';
 import '../domain/declension.dart';
+import '../domain/exercise_type_policy.dart';
 import '../domain/grammar_lesson.dart';
 import '../domain/grammar_profile.dart';
 
@@ -13,7 +14,10 @@ class AiPromptGenerator {
     List<DeclensionRecord> sampleDeclensions = const [],
     List<GrammarLessonRecord> sampleLessons = const [],
   }) {
-    final profileJson = const JsonEncoder.withIndent('  ').convert(language.grammarProfile.toJson());
+    final profile = language.grammarProfile;
+    final profileJson = const JsonEncoder.withIndent('  ').convert(profile.toJson());
+    final recommendedTypes =
+        ExerciseTypePolicy.recommendedTypes(language).map((t) => '`${t.code}`').join(', ');
     final examples = <String, dynamic>{
       'schema_version': '1.3',
       'lang': language.code,
@@ -43,6 +47,7 @@ $profileJson
 === RÈGLES STRICTES v1.3 ===
 1. Toutes les clés JSON sont en ASCII strict (`snake_case`). Chaînes normalisées NFC (roumain : virgules souscrites `ș`/`ț`, pas de cédilles).
 2. Conjugaisons (`conjugations`) :
+   - Interdites si la langue n'a ni `has_verb_groups` ni `paradigms` dans son profil.
    - Formes fléchies pré-calculées complètes, SANS pronom sujet (`"ai pris"`, `"mă spăl"`, `"me suis lavé"`).
    - Temps composés écrits en toutes lettres ; si le verbe a >1 auxiliaire, renseigner `auxiliary` sur chaque forme composée.
    - Verbes pronominaux : renseigner `pronoun` ET `bare_form` ensemble (ou aucun des deux).
@@ -53,7 +58,8 @@ $profileJson
    - Roumain `NOUN` (`INDEF`) : toujours inclure le déterminant indéfini dans `article` + `form` (`un om`, `unui om`, `niște oameni`, `unor oameni`). Sur `DEF`, omettre `article` et `bare_form` (`omul`, `oamenii`).
    - Si `article` et `bare_form` sont utilisés, les deux doivent être présents ensemble.
 4. Leçons (`grammar_lessons`) :
-   - Chaque bloc (`rule`, `exception`, `tip`, `table`) et exercice (`cloze`, `qcm`, `transformation`) porte un `id` ASCII unique.
+   - Chaque bloc (`rule`, `exception`, `tip`, `table`) et exercice (`cloze`, `qcm`, `transformation`, `transcription`) porte un `id` ASCII unique.
+   - Types d'exercices recommandés pour cette langue : $recommendedTypes. Chaque exercice porte `"lang": "${language.code}"`, identique à la langue du bundle.
    - `linked_declensions` utilise impérativement la clé composite `"<lemma>#<POS>"` (ex. `"Tisch#NOUN"`).
    - Dans un `qcm`, `answer` ne doit jamais figurer dans `distractors`.
 5. Prudence : marquer `"needs_review": true` sur toute forme incertaine (bloque la publication jusqu'à validation humaine).

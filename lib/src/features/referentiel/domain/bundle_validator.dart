@@ -1,5 +1,6 @@
 import 'conjugation.dart';
 import 'declension.dart';
+import 'exercise_type_policy.dart';
 import 'grammar_lesson.dart';
 import 'grammar_profile.dart';
 import 'text_normalizer.dart';
@@ -72,6 +73,39 @@ class BundleValidator {
         entity: 'declensions',
         message: 'La langue "${language.code}" a has_declensions == false : déclinaisons refusées.',
       ));
+    }
+
+    if (!profile.hasVerbParadigms && rawConjugations.isNotEmpty) {
+      errors.add(ValidationIssue(
+        entity: 'conjugations',
+        message:
+            'La langue "${language.code}" n\'a ni has_verb_groups ni paradigmes : conjugaisons refusées.',
+      ));
+    }
+
+    // Contrôle mono-langue : toute entité portant un champ `lang` doit
+    // correspondre à la langue du bundle (aucun mélange de langues permis).
+    void checkEntityLang(dynamic raw, String entityKind) {
+      if (raw is Map && raw['lang'] != null) {
+        final entityLang = raw['lang'].toString().trim().toLowerCase();
+        if (entityLang != language.code.toLowerCase()) {
+          errors.add(ValidationIssue(
+            entity: entityKind,
+            message:
+                'Mélange de langues interdit : "$entityLang" dans un bundle "${language.code}".',
+          ));
+        }
+      }
+    }
+
+    for (final raw in rawConjugations) {
+      checkEntityLang(raw, 'conjugations');
+    }
+    for (final raw in rawDeclensions) {
+      checkEntityLang(raw, 'declensions');
+    }
+    for (final raw in rawLessons) {
+      checkEntityLang(raw, 'lessons');
     }
 
     // 1. Validate conjugations
@@ -364,6 +398,14 @@ class BundleValidator {
               message: 'QCM invalide : answer ("${ex.answer}") figure dans distractors.',
             ));
           }
+        }
+
+        if (!ExerciseTypePolicy.isTypeAllowed(ex.type, language)) {
+          errors.add(ValidationIssue(
+            entity: 'lesson:$slug:${ex.id}',
+            message:
+                'Type d\'exercice "${ex.type.code}" non adapté à la langue "${language.code}" (attendu : ${ExerciseTypePolicy.allowedTypes(language).map((t) => t.code).join(', ')}).',
+          ));
         }
       }
 

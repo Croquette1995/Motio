@@ -176,6 +176,11 @@ class GrammarProfile {
     this.dimensionValues = const {},
   });
 
+  /// La langue expose-t-elle une morphologie verbale à afficher dans
+  /// l'onglet Conjugaisons ? Vrai si des groupes verbaux ou au moins un
+  /// paradigme (`paradigms`) sont déclarés dans le profil.
+  bool get hasVerbParadigms => hasVerbGroups || paradigms.isNotEmpty;
+
   List<dynamic> valuesForDimension(String dim) {
     if (dimensionValues.containsKey(dim)) {
       return dimensionValues[dim]!;
