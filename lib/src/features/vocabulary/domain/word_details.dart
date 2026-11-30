@@ -49,7 +49,7 @@ class WordDetails {
   final String? etymology;
   final List<String> synonyms;
   final List<WordTranslation> translations;
-  final String? frenchBridge;
+  final String? linguisticBridge;
 
   const WordDetails({
     required this.term,
@@ -57,7 +57,7 @@ class WordDetails {
     this.etymology,
     this.synonyms = const [],
     this.translations = const [],
-    this.frenchBridge,
+    this.linguisticBridge,
   });
 
   bool get isEmpty =>
@@ -65,7 +65,7 @@ class WordDetails {
       (etymology == null || etymology!.trim().isEmpty) &&
       synonyms.isEmpty &&
       translations.isEmpty &&
-      (frenchBridge == null || frenchBridge!.trim().isEmpty);
+      (linguisticBridge == null || linguisticBridge!.trim().isEmpty);
 
   @override
   bool operator ==(Object other) =>
@@ -74,8 +74,8 @@ class WordDetails {
           runtimeType == other.runtimeType &&
           term == other.term &&
           etymology == other.etymology &&
-          frenchBridge == other.frenchBridge;
+          linguisticBridge == other.linguisticBridge;
 
   @override
-  int get hashCode => term.hashCode ^ etymology.hashCode ^ (frenchBridge?.hashCode ?? 0);
+  int get hashCode => term.hashCode ^ etymology.hashCode ^ (linguisticBridge?.hashCode ?? 0);
 }

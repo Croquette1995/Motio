@@ -24,6 +24,27 @@ class TatoebaService {
   /// Stopwords anglais canoniques (définis dans le filtre qualité, Issue 28).
   static const Set<String> englishStopwords = SentenceQualityFilter.englishStopwords;
 
+  /// Codes ISO 639-3 Tatoeba des langues apprenables (Issue 73). Toute autre
+  /// langue est passée telle quelle si son code Tatoeba est déjà fourni.
+  static const Map<String, String> languageCodes = {
+    'en': 'eng',
+    'fr': 'fra',
+    'es': 'spa',
+    'de': 'deu',
+    'it': 'ita',
+    'pt': 'por',
+    'nl': 'nld',
+    'sv': 'swe',
+    'ro': 'ron',
+    'pl': 'pol',
+  };
+
+  /// Code Tatoeba d'une langue (ISO 639-1 → 639-3) ; fallback : le code brut.
+  static String tatoebaCodeFor(String language) {
+    final code = language.trim().toLowerCase();
+    return languageCodes[code] ?? code;
+  }
+
   TatoebaService({
     Dio? dio,
     WordFrequencyService frequencyService = const WordFrequencyService(),
@@ -40,10 +61,12 @@ class TatoebaService {
         _frequencyService = frequencyService,
         _categorizerService = categorizerService;
 
-  /// Recherche des phrases bilingues sur Tatoeba (sans clé API)
+  /// Recherche des phrases bilingues sur Tatoeba (sans clé API). La paire
+  /// [from]/[to] est dérivée des réglages par les appelants : langue apprise
+  /// (contenu) → langue d'interface (traduction, Issue 73).
   Future<List<TatoebaSentence>> searchSentences({
-    String from = 'eng',
-    String to = 'fra',
+    required String from,
+    required String to,
     String query = '',
     bool random = true,
     int pageSize = 5,
@@ -80,19 +103,19 @@ class TatoebaService {
       for (final item in results) {
         if (item is Map<String, dynamic>) {
           final id = item['id'] as int? ?? 0;
-          final textEn = item['text'] as String? ?? '';
+          final sourceText = item['text'] as String? ?? '';
           final license = item['license'] as String? ?? 'CC BY 2.0 FR';
 
-          String textFr = '';
+          String targetText = '';
           final translations = item['translations'];
           if (translations is List && translations.isNotEmpty) {
             for (final group in translations) {
               if (group is List && group.isNotEmpty) {
                 final firstTrans = group.first;
                 if (firstTrans is Map<String, dynamic>) {
-                  final candidateFr = firstTrans['text'] as String? ?? '';
-                  if (candidateFr.isNotEmpty) {
-                    textFr = candidateFr;
+                  final candidateTranslation = firstTrans['text'] as String? ?? '';
+                  if (candidateTranslation.isNotEmpty) {
+                    targetText = candidateTranslation;
                     break;
                   }
                 }
@@ -101,12 +124,12 @@ class TatoebaService {
           }
 
           final audio = _parseAudio(item);
-          if (textEn.isNotEmpty && textFr.isNotEmpty) {
+          if (sourceText.isNotEmpty && targetText.isNotEmpty) {
             sentences.add(
               TatoebaSentence(
                 id: id,
-                textEn: textEn,
-                textFr: textFr,
+                textSource: sourceText,
+                textTarget: targetText,
                 audioUrl: audio.$1,
                 hasAudio: audio.$2,
                 license: license,
@@ -141,8 +164,8 @@ class TatoebaService {
   /// Recherche des phrases d'exemples spécifiques pour un mot donné sur Tatoeba (Zero Clé API)
   Future<List<TatoebaSentence>> getExamplesForWord({
     required String word,
-    String from = 'eng',
-    String to = 'fra',
+    required String from,
+    required String to,
     int limit = 10,
     bool random = false,
   }) async {
@@ -165,10 +188,11 @@ class TatoebaService {
   List<String> extractCandidateTokens(String sentence, {String language = 'en'}) {
     if (sentence.isEmpty) return [];
 
-    // Normaliser et séparer les mots
+    // Normaliser et séparer les mots (les lettres latines accentuées des
+    // langues apprenables — é, ß, ł, å… — font partie du mot, Issue 73).
     final tokens = sentence
         .toLowerCase()
-        .replaceAll(RegExp(r"[^\w\s\-]"), ' ')
+        .replaceAll(RegExp(r"[^\w\s\u00c0-\u024f\-]"), ' ')
         .split(RegExp(r'\s+'))
         .map((w) => w.replaceAll(RegExp(r'^-+|-+$'), '').trim())
         .where((w) => w.length >= 2 && !RegExp(r'^\d+$').hasMatch(w))
@@ -177,8 +201,9 @@ class TatoebaService {
     final List<String> candidates = [];
     final seenLemmas = <String>{};
 
+    final stopwords = SentenceQualityFilter.stopwordsFor(language);
     for (final token in tokens) {
-      if (englishStopwords.contains(token)) continue;
+      if (stopwords.contains(token)) continue;
       // Dédoublonnage par lemme (« dog » et « dogs » ne comptent qu'une fois) ;
       // la forme de surface est conservée pour l'affichage.
       if (seenLemmas.add(lemmatize(token, language: language))) {

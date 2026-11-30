@@ -4,15 +4,15 @@ import 'package:lexiflow/src/features/vocabulary/domain/sentence_quality_filter.
 import 'package:lexiflow/src/features/vocabulary/domain/tatoeba_sentence.dart';
 
 TatoebaSentence sentenceOf(
-  String textEn, {
+  String textSource, {
   required int id,
-  String textFr = 'traduction',
+  String textTarget = 'traduction',
   bool hasAudio = false,
 }) {
   return TatoebaSentence(
     id: id,
-    textEn: textEn,
-    textFr: textFr,
+    textSource: textSource,
+    textTarget: textTarget,
     hasAudio: hasAudio,
   );
 }
@@ -58,7 +58,7 @@ void main() {
     });
 
     test('rejects an empty French translation', () {
-      final sentence = sentenceOf('the dog runs very fast', id: 5, textFr: '  ');
+      final sentence = sentenceOf('the dog runs very fast', id: 5, textTarget: '  ');
       expect(
         filter.qualityIssues(sentence, level: CefrLevel.a1),
         contains(SentenceQualityIssue.emptyTranslation),

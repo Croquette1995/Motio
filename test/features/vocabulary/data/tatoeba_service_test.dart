@@ -64,6 +64,42 @@ void main() {
     repo = FakeWordRepository();
   });
 
+  group('Paires Tatoeba dérivées (Issue 73)', () {
+    test('tatoebaCodeFor mappe les langues apprenables vers ISO 639-3', () {
+      expect(TatoebaService.tatoebaCodeFor('en'), 'eng');
+      expect(TatoebaService.tatoebaCodeFor('fr'), 'fra');
+      expect(TatoebaService.tatoebaCodeFor('de'), 'deu');
+      expect(TatoebaService.tatoebaCodeFor('ES'), 'spa');
+      expect(TatoebaService.tatoebaCodeFor('it'), 'ita');
+      expect(TatoebaService.tatoebaCodeFor('pt'), 'por');
+      expect(TatoebaService.tatoebaCodeFor('nl'), 'nld');
+      expect(TatoebaService.tatoebaCodeFor('sv'), 'swe');
+      expect(TatoebaService.tatoebaCodeFor('ro'), 'ron');
+      expect(TatoebaService.tatoebaCodeFor('pl'), 'pol');
+    });
+
+    test('tatoebaCodeFor conserve les codes déjà conformes ou inconnus', () {
+      expect(TatoebaService.tatoebaCodeFor('eng'), 'eng');
+      expect(TatoebaService.tatoebaCodeFor('xx'), 'xx');
+    });
+
+    test('extractCandidateTokens filtre avec les stopwords de la langue apprise', () {
+      const sentence = 'Le chat dort sur le canapé pendant que je lis un livre.';
+      final tokens = service.extractCandidateTokens(sentence, language: 'fr');
+
+      expect(tokens, contains('chat'));
+      expect(tokens, contains('dort'));
+      expect(tokens, contains('canapé'));
+      expect(tokens, contains('lis'));
+      expect(tokens, contains('livre'));
+
+      expect(tokens, isNot(contains('le')));
+      expect(tokens, isNot(contains('que')));
+      expect(tokens, isNot(contains('je')));
+      expect(tokens, isNot(contains('un')));
+    });
+  });
+
   group('TatoebaService Unit Tests', () {
     test('extractCandidateTokens strips punctuation and filters English stopwords', () {
       const sentence = 'The cat sleeps on the warm sofa, while it is raining!';
