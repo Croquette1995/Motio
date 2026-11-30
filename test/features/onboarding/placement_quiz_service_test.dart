@@ -85,5 +85,73 @@ void main() {
       });
       expect(recommendation, CefrLevel.b2);
     });
+
+    group('langue apprise (Issue 74)', () {
+      test('extrait les mots du corpus de la langue demandée', () {
+        for (final language in ['en', 'fr', 'de', 'ro']) {
+          final corpus = seedWordsFor(language);
+          for (final level in CefrLevel.values) {
+            final words = PlacementQuizService.wordsFor(level, language: language);
+            final corpusCount =
+                corpus.where((s) => s.level == level.code).length;
+            expect(
+              words.length,
+              corpusCount < PlacementQuizService.wordsPerLevel
+                  ? corpusCount
+                  : PlacementQuizService.wordsPerLevel,
+              reason: 'niveau $level pour $language',
+            );
+            for (final word in words) {
+              expect(
+                corpus.any((s) => s.term == word.term),
+                isTrue,
+                reason: '$word doit venir du corpus $language',
+              );
+            }
+          }
+        }
+        expect(
+          PlacementQuizService.wordsFor(CefrLevel.a1, language: 'fr').first.term,
+          'bonjour',
+        );
+        expect(
+          PlacementQuizService.wordsFor(CefrLevel.a1, language: 'de').first.term,
+          'hallo',
+        );
+        expect(
+          PlacementQuizService.wordsFor(CefrLevel.a1, language: 'ro').first.term,
+          'bun\u0103',
+        );
+      });
+
+      test('une langue sans corpus n\'a pas de test de positionnement', () {
+        expect(PlacementQuizService.blocks(language: 'es'), isEmpty);
+        expect(
+          PlacementQuizService.recommendLevel({CefrLevel.a1: 10}, language: 'es'),
+          CefrLevel.a1,
+        );
+      });
+
+      test('les blocs couvrent les niveaux seedés de la langue', () {
+        for (final language in ['en', 'fr', 'de', 'ro']) {
+          final blocks = PlacementQuizService.blocks(language: language);
+          expect(blocks, isNotEmpty, reason: 'langue $language');
+          expect(blocks.first, isNotEmpty);
+          expect(blocks.first.first.level, CefrLevel.a1);
+        }
+      });
+
+      test('la recommandation s\'appuie sur le corpus de la langue', () {
+        // Corpus fr : 10 mots A1 proposés, 6 reconnus → A1 validé, A2 à 0.
+        final recommendation = PlacementQuizService.recommendLevel(
+          {
+            CefrLevel.a1: 6,
+            CefrLevel.a2: 0,
+          },
+          language: 'fr',
+        );
+        expect(recommendation, CefrLevel.a1);
+      });
+    });
   });
 }

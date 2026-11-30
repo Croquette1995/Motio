@@ -14,16 +14,18 @@ class PlacementQuizWord {
   });
 }
 
-/// Test de positionnement : ~10 mots extraits par niveau depuis le corpus
-/// existant (du plus courant au plus rare). Le niveau recommandé est le
-/// dernier niveau dont l'utilisateur reconnaît encore la majorité des mots
-/// (≥ 60 %).
+/// Test de positionnement : ~10 mots extraits par niveau depuis le corpus de
+/// la langue apprise (du plus courant au plus rare). Le niveau recommandé est
+/// le dernier niveau dont l'utilisateur reconnaît encore la majorité des mots
+/// (≥ 60 %). Une langue sans corpus (seed) n'a pas de test : l'onboarding
+/// l'ignore proprement (Issue 74).
 class PlacementQuizService {
   static const int wordsPerLevel = 10;
   static const double requiredRecognitionRate = 0.6;
 
-  static List<PlacementQuizWord> wordsFor(CefrLevel level) {
-    final words = initialWordsSeed
+  static List<PlacementQuizWord> wordsFor(CefrLevel level,
+      {String language = 'en'}) {
+    final words = seedWordsFor(language)
         .where((w) => w.level.toUpperCase() == level.code.toUpperCase())
         .toList()
       ..sort((a, b) => b.frequencyScore.compareTo(a.frequencyScore));
@@ -39,18 +41,20 @@ class PlacementQuizService {
 
   /// Blocs de mots présentés successivement, du niveau le plus bas au plus
   /// haut. Les niveaux sans mots dans le corpus sont ignorés.
-  static List<List<PlacementQuizWord>> blocks() => [
+  static List<List<PlacementQuizWord>> blocks({String language = 'en'}) => [
         for (final level in CefrLevel.values)
-          ...[wordsFor(level)].where((block) => block.isNotEmpty),
+          ...[wordsFor(level, language: language)]
+              .where((block) => block.isNotEmpty),
       ];
 
   /// Niveau recommandé = dernier niveau présenté dont au moins
   /// [requiredRecognitionRate] des mots est reconnu ; A1 si aucun.
-  static CefrLevel recommendLevel(Map<CefrLevel, int> knownByLevel) {
+  static CefrLevel recommendLevel(Map<CefrLevel, int> knownByLevel,
+      {String language = 'en'}) {
     var recommended = CefrLevel.a1;
     for (final level in CefrLevel.values) {
       if (!knownByLevel.containsKey(level)) break;
-      final total = wordsFor(level).length;
+      final total = wordsFor(level, language: language).length;
       if (total == 0) break;
       if (knownByLevel[level]! / total < requiredRecognitionRate) break;
       recommended = level;

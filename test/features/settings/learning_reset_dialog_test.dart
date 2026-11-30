@@ -151,7 +151,9 @@ void main() {
     expect(find.text('Bienvenue dans Motio'), findsNothing);
 
     expect((await testDb.select(testDb.wordsTable).get()).length, wordsBefore);
-    expect(await testDb.select(testDb.wordProgressTable).get(), isEmpty);
+    final progressAfter = await testDb.select(testDb.wordProgressTable).get();
+    expect(progressAfter.length, wordsBefore);
+    expect(progressAfter.every((p) => p.status == 'new'), isTrue);
   });
 
   testWidgets('aucune option : le bouton Continuer est désactivé', (tester) async {

@@ -35,7 +35,9 @@ class LearningResetSummary {
 
 }
 
-/// Réinitialisation des données utilisateur.
+/// Réinitialisation des données utilisateur, scopée par langue apprise
+/// (Issue 74) : seules la progression et les mots ajoutés de la langue
+/// concernée sont supprimés ; les autres langues conservent leur état.
 ///
 /// Le référentiel embarqué (vocabulaire intégré, grammaire, conjugaisons,
 /// déclinaisons, UniMorph) n'est jamais modifié : seules les données issues de
@@ -46,23 +48,32 @@ class LearningResetService {
 
   const LearningResetService(this.db);
 
-  static final Set<String> _embeddedSeedTerms = {
-    for (final seed in initialWordsSeed) seed.term.toLowerCase(),
-  };
+  Set<String> _embeddedSeedTerms(String language) =>
+      seedWordsFor(language).map((s) => s.term.toLowerCase()).toSet();
 
-  Future<LearningResetSummary> reset({required LearningResetOptions options}) {
+  Future<LearningResetSummary> reset({
+    required LearningResetOptions options,
+    String language = 'en',
+  }) {
     return db.transaction(() async {
       var progressRows = 0;
       var lessonRows = 0;
       var wordsDeleted = 0;
 
       if (options.resetProgress) {
-        lessonRows = await db.delete(db.lessonProgressTable).go();
-        progressRows = await db.delete(db.wordProgressTable).go();
+        lessonRows = await _deleteLessonProgress(language);
+        progressRows = await _deleteWordProgress(language);
       }
 
       if (options.deleteTatoebaWords) {
-        wordsDeleted = await _deleteUserAddedWords();
+        wordsDeleted = await _deleteUserAddedWords(language);
+      }
+
+      if (options.resetProgress) {
+        // Les mots restants repartent en état « new » : le scheduler ne sert
+        // que des mots dotés d'une ligne de progression. Placé après les
+        // suppressions pour ne pas recréer d'état pour un mot supprimé.
+        await db.ensureProgressRows();
       }
 
       return LearningResetSummary(
@@ -73,23 +84,59 @@ class LearningResetService {
     });
   }
 
-  Future<int> _deleteUserAddedWords() async {
-    final entries = await db.select(db.wordsTable).get();
+  /// États de progression SRS des mots de la langue apprise uniquement.
+  Future<int> _deleteWordProgress(String language) async {
+    final wordIdsQuery = db.selectOnly(db.wordsTable)
+      ..addColumns([db.wordsTable.id])
+      ..where(db.wordsTable.language.equals(language));
+    return (db.delete(db.wordProgressTable)
+          ..where((tbl) => tbl.wordId.isInQuery(wordIdsQuery)))
+        .go();
+  }
+
+  /// Progression des leçons de grammaire de la langue apprise uniquement
+  /// (via `GrammarLessonsTable.langId` → `LanguagesTable.code`).
+  Future<int> _deleteLessonProgress(String language) async {
+    final languages = await (db.select(db.languagesTable)
+          ..where((tbl) => tbl.code.equals(language)))
+        .get();
+    if (languages.isEmpty) return 0;
+    final langIds = languages.map((l) => l.id).toSet();
+    final lessonIds = (await db.select(db.grammarLessonsTable).get())
+        .where((l) => langIds.contains(l.langId))
+        .map((l) => l.id)
+        .toSet();
+    if (lessonIds.isEmpty) return 0;
+
+    return (db.delete(db.lessonProgressTable)
+          ..where((tbl) => tbl.lessonId.isIn(lessonIds)))
+        .go();
+  }
+
+  Future<int> _deleteUserAddedWords(String language) async {
+    final embeddedTerms = _embeddedSeedTerms(language);
+    final entries = await (db.select(db.wordsTable)
+          ..where((tbl) => tbl.language.equals(language)))
+        .get();
     final userTerms = entries
         .map((e) => e.term.toLowerCase())
-        .where((term) => !_embeddedSeedTerms.contains(term))
+        .where((term) => !embeddedTerms.contains(term))
         .toSet();
     if (userTerms.isEmpty) return 0;
 
     return (db.delete(db.wordsTable)
-          ..where((tbl) => tbl.term.lower().isIn(userTerms)))
+          ..where((tbl) =>
+              tbl.term.lower().isIn(userTerms) &
+              tbl.language.equals(language)))
         .go();
   }
 
-  /// Efface les préférences dérivées de l'apprentissage (déblocages).
-  Future<void> clearUnlocks() async {
+  /// Efface les préférences dérivées de l'apprentissage (déblocages) pour la
+  /// langue apprise donnée.
+  Future<void> clearUnlocks({String language = 'en'}) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(LevelUnlockService.prefsKey);
+    await prefs.remove(LevelUnlockService.prefsKeyFor(language));
+    if (language == 'en') await prefs.remove(LevelUnlockService.prefsKey);
   }
 }
 

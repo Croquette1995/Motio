@@ -57,7 +57,7 @@ void main() {
 
       final prefs = await SharedPreferences.getInstance();
       expect(
-        prefs.getStringList(LevelUnlockService.prefsKey),
+        prefs.getStringList(LevelUnlockService.prefsKeyFor('en')),
         containsAll(['A2', 'B1']),
       );
 
@@ -112,7 +112,7 @@ void main() {
 
       final prefs = await SharedPreferences.getInstance();
       expect(
-        prefs.getStringList(LevelUnlockService.prefsKey),
+        prefs.getStringList(LevelUnlockService.prefsKeyFor('en')),
         contains('A2'),
       );
     });

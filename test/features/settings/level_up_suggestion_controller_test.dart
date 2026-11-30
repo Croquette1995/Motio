@@ -126,7 +126,7 @@ void main() {
       );
       final prefs = await SharedPreferences.getInstance();
       expect(
-        prefs.getStringList(LevelUpSuggestionService.declinedPrefsKey),
+        prefs.getStringList(LevelUpSuggestionService.declinedPrefsKeyFor('en')),
         contains('A2'),
       );
     });
@@ -140,9 +140,12 @@ void main() {
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('user_cefr_level'), 'A2');
-      expect(prefs.getStringList(LevelUnlockService.prefsKey), contains('A2'));
       expect(
-        prefs.getStringList(LevelUpSuggestionService.coveredPrefsKey),
+        prefs.getStringList(LevelUnlockService.prefsKeyFor('en')),
+        contains('A2'),
+      );
+      expect(
+        prefs.getStringList(LevelUpSuggestionService.coveredPrefsKeyFor('en')),
         contains('A1'),
       );
 

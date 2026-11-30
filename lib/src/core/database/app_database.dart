@@ -33,7 +33,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   static QueryExecutor _openConnection() {
     return driftDatabase(
@@ -73,12 +73,33 @@ class AppDatabase extends _$AppDatabase {
           if (from < 4) {
             await m.createTable(levelCoverageTable);
           }
+          if (from < 5) {
+            // Issue 74 : ouverture de l'apprentissage au-delà de l'anglais —
+            // seeds vocabulaire (fr, de, ro) + états SRS manquants.
+            await seedVocabularyData();
+          }
         },
       );
 
   Future<void> seedA1A2Data() async {
-    final existingTerms = (await select(wordsTable).get()).map((w) => w.term.toLowerCase()).toSet();
-    final missingSeeds = initialWordsSeed.where((s) => !existingTerms.contains(s.term.toLowerCase())).toList();
+    await _seedWordsForLanguage('en');
+    await ensureProgressRows();
+  }
+
+  /// Insère les seeds d'une langue apprise, sans doublon au sein de cette
+  /// langue (le même terme peut exister dans plusieurs langues, Issue 74).
+  Future<void> _seedWordsForLanguage(String language) async {
+    final seeds = seedWordsFor(language);
+    if (seeds.isEmpty) return;
+
+    final existingTerms = (await (select(wordsTable)
+              ..where((tbl) => tbl.language.equals(language)))
+            .get())
+        .map((w) => w.term.toLowerCase())
+        .toSet();
+    final missingSeeds = seeds
+        .where((s) => !existingTerms.contains(s.term.toLowerCase()))
+        .toList();
     if (missingSeeds.isEmpty) return;
 
     await batch((batch) {
@@ -91,7 +112,7 @@ class AppDatabase extends _$AppDatabase {
             contextSentence: seed.contextSentence,
             category: seed.category,
             level: seed.level,
-            language: Value(seed.language),
+            language: Value(language),
             targetLanguage: const Value('fr'),
             pos: Value(seed.pos),
             frequencyScore: Value(seed.frequencyScore),
@@ -99,70 +120,49 @@ class AppDatabase extends _$AppDatabase {
         );
       }
     });
+  }
 
+  /// Garantit une ligne de progression SRS « new » pour chaque mot sans état
+  /// (toutes langues confondues) : le scheduler ne sert que des mots qui ont
+  /// une ligne de progression.
+  Future<void> ensureProgressRows() async {
     final words = await select(wordsTable).get();
-    final existingProgressWordIds = (await select(wordProgressTable).get()).map((p) => p.wordId).toSet();
+    final existingProgressWordIds =
+        (await select(wordProgressTable).get()).map((p) => p.wordId).toSet();
+    final missing =
+        words.where((w) => !existingProgressWordIds.contains(w.id)).toList();
+    if (missing.isEmpty) return;
 
     await batch((batch) {
-      for (final word in words) {
-        if (!existingProgressWordIds.contains(word.id)) {
-          batch.insert(
-            wordProgressTable,
-            WordProgressTableCompanion.insert(
-              wordId: word.id,
-              status: 'new',
-              step: const Value(0),
-              easeFactor: const Value(2.5),
-              intervalDays: const Value(0),
-              consecutiveSuccesses: const Value(0),
-            ),
-          );
-        }
+      for (final word in missing) {
+        batch.insert(
+          wordProgressTable,
+          WordProgressTableCompanion.insert(
+            wordId: word.id,
+            status: 'new',
+            step: const Value(0),
+            easeFactor: const Value(2.5),
+            intervalDays: const Value(0),
+            consecutiveSuccesses: const Value(0),
+          ),
+        );
       }
     });
   }
 
+  /// Seeds idempotents (relançables à chaque démarrage) : vocabulaire de
+  /// toutes les langues d'apprentissage supportées (Issue 74) puis référentiel.
   Future<void> seedInitialData() async {
-    final existingWords = await select(wordsTable).get();
-    if (existingWords.isEmpty) {
-      await batch((batch) {
-        for (final seed in initialWordsSeed) {
-          batch.insert(
-            wordsTable,
-            WordsTableCompanion.insert(
-              term: seed.term,
-              translation: seed.translation,
-              contextSentence: seed.contextSentence,
-              category: seed.category,
-              level: seed.level,
-              language: Value(seed.language),
-              targetLanguage: const Value('fr'),
-              pos: Value(seed.pos),
-              frequencyScore: Value(seed.frequencyScore),
-            ),
-          );
-        }
-      });
-
-      final words = await select(wordsTable).get();
-      await batch((batch) {
-        for (final word in words) {
-          batch.insert(
-            wordProgressTable,
-            WordProgressTableCompanion.insert(
-              wordId: word.id,
-              status: 'new',
-              step: const Value(0),
-              easeFactor: const Value(2.5),
-              intervalDays: const Value(0),
-              consecutiveSuccesses: const Value(0),
-            ),
-          );
-        }
-      });
-    }
-
+    await seedVocabularyData();
     await seedReferentielV13Data();
+  }
+
+  /// Seeds vocabulaire multi-langues + états de progression manquants.
+  Future<void> seedVocabularyData() async {
+    for (final language in supportedSeedLanguages) {
+      await _seedWordsForLanguage(language);
+    }
+    await ensureProgressRows();
   }
 
   /// Pré-charge de manière idempotente les langues (`fr`, `ro`, `de`, `en`)

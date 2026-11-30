@@ -187,6 +187,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learningLanguageEn => 'English';
 
   @override
+  String get learningLanguageFr => 'French';
+
+  @override
+  String get learningLanguageDe => 'German';
+
+  @override
+  String get learningLanguageRo => 'Romanian';
+
+  @override
   String get practiceModeCanvas => 'Handwriting';
 
   @override
@@ -280,7 +289,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String onboardingLearningSummary(String language, String code) {
-    return 'You are learning $language · level $code';
+    return 'Learning language: $language · level $code';
   }
 
   @override

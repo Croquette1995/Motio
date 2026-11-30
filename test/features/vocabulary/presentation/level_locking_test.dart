@@ -100,7 +100,10 @@ void main() {
     await tester.pumpAndSettle();
 
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getStringList(LevelUnlockService.prefsKey), contains('A2'));
+    expect(
+      prefs.getStringList(LevelUnlockService.prefsKeyFor('en')),
+      contains('A2'),
+    );
 
     final state = container.read(levelUnlockStateProvider).valueOrNull;
     expect(state, isNotNull);

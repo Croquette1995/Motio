@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../vocabulary/application/category_progress_service.dart';
 import '../domain/cefr_level.dart';
+import 'voice_settings_controller.dart';
 import 'level_unlock_controller.dart';
 import 'user_level_controller.dart';
 
@@ -26,6 +27,13 @@ class LevelUpSuggestion {
 class LevelUpSuggestionService {
   static const String coveredPrefsKey = 'covered_cefr_levels';
   static const String declinedPrefsKey = 'declined_level_up_targets';
+
+  /// Clés scopées par langue apprise (Issue 74) ; les clés historiques
+  /// restent utilisées pour l'anglais (fallback compat v1.3).
+  static String coveredPrefsKeyFor(String language) =>
+      'covered_cefr_levels_$language';
+  static String declinedPrefsKeyFor(String language) =>
+      'declined_level_up_targets_$language';
 
   /// Retourne la suggestion si le corpus du niveau actif est maîtrisé à
   /// [LevelUnlockService.requiredMasteryRate], sinon null.
@@ -80,6 +88,8 @@ class LevelUpSuggestionNotifier
   @override
   Future<LevelUpSuggestionState> build() async {
     final userLevel = ref.watch(userLevelProvider);
+    // Scopé par langue apprise : chaque langue suit sa propre progression.
+    final language = ref.watch(learnedLanguageCodeProvider);
     final progress =
         await ref.watch(levelCategoryProgressProvider(userLevel).future);
     final suggestion = LevelUpSuggestionService.evaluate(
@@ -91,10 +101,18 @@ class LevelUpSuggestionNotifier
       suggestion: suggestion,
       coveredLevels: LevelUpSuggestionService.levelsCoveredBy(
         userLevel,
-        await _readPrefs(LevelUpSuggestionService.coveredPrefsKey),
+        await _readPrefs(
+            LevelUpSuggestionService.coveredPrefsKeyFor(language),
+            legacyKey: language == 'en'
+                ? LevelUpSuggestionService.coveredPrefsKey
+                : null),
       ),
-      declinedTargets:
-          await _readPrefs(LevelUpSuggestionService.declinedPrefsKey),
+      declinedTargets: await _readPrefs(
+        LevelUpSuggestionService.declinedPrefsKeyFor(language),
+        legacyKey: language == 'en'
+            ? LevelUpSuggestionService.declinedPrefsKey
+            : null,
+      ),
     );
   }
 
@@ -111,9 +129,12 @@ class LevelUpSuggestionNotifier
     };
     final declined = {...?state.valueOrNull?.declinedTargets}..remove(target);
 
-    await _persistPrefs(LevelUpSuggestionService.coveredPrefsKey, covered);
-    await _persistPrefs(LevelUpSuggestionService.declinedPrefsKey, declined);
-    await _persistUnlock(target);
+    final language = ref.read(learnedLanguageCodeProvider);
+    await _persistPrefs(
+        LevelUpSuggestionService.coveredPrefsKeyFor(language), covered);
+    await _persistPrefs(
+        LevelUpSuggestionService.declinedPrefsKeyFor(language), declined);
+    await _persistUnlock(target, language);
     await ref.read(userLevelProvider.notifier).setLevel(target);
   }
 
@@ -124,7 +145,11 @@ class LevelUpSuggestionNotifier
     if (suggestion == null) return;
     final target = suggestion.targetLevel;
     final declined = {...?state.valueOrNull?.declinedTargets, target};
-    await _persistPrefs(LevelUpSuggestionService.declinedPrefsKey, declined);
+    await _persistPrefs(
+      LevelUpSuggestionService.declinedPrefsKeyFor(
+          ref.read(learnedLanguageCodeProvider)),
+      declined,
+    );
     final current = state.valueOrNull;
     state = AsyncData(LevelUpSuggestionState(
       suggestion: current?.suggestion,
@@ -133,13 +158,14 @@ class LevelUpSuggestionNotifier
     ));
   }
 
-  Future<void> _persistUnlock(CefrLevel target) async {
+  Future<void> _persistUnlock(CefrLevel target, String language) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final codes = prefs.getStringList(LevelUnlockService.prefsKey) ?? const [];
+      final key = LevelUnlockService.prefsKeyFor(language);
+      final codes = prefs.getStringList(key) ?? const [];
       if (codes.contains(target.code)) return;
       await prefs.setStringList(
-        LevelUnlockService.prefsKey,
+        key,
         [...codes, target.code]..sort(),
       );
     } catch (_) {
@@ -148,10 +174,13 @@ class LevelUpSuggestionNotifier
     }
   }
 
-  Future<Set<CefrLevel>> _readPrefs(String key) async {
+  Future<Set<CefrLevel>> _readPrefs(String key, {String? legacyKey}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final codes = prefs.getStringList(key) ?? const [];
+      final codes = {
+        ...?prefs.getStringList(key),
+        ...?legacyKey == null ? null : prefs.getStringList(legacyKey),
+      };
       return codes.map((c) => CefrLevel.fromCode(c)).toSet();
     } catch (_) {
       return {};
