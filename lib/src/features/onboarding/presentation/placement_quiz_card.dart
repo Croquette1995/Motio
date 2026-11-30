@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/bauhaus_theme.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../settings/domain/cefr_level.dart';
+import '../../settings/presentation/cefr_l10n.dart';
 import '../application/placement_quiz_service.dart';
 
 /// Test de positionnement intégré à l'onboarding : le quiz présente les mots
@@ -70,6 +72,7 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
   Widget build(BuildContext context) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     if (_recommendation != null) {
       final rec = _recommendation!;
@@ -78,7 +81,7 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'NIVEAU RECOMMANDÉ',
+            l10n.placementRecommendedLevel,
             style: t.labelLarge?.copyWith(
               fontWeight: FontWeight.w800,
               letterSpacing: 1.2,
@@ -97,7 +100,7 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
           ),
           const SizedBox(height: 4),
           Text(
-            rec.label,
+            cefrLevelLabel(l10n, rec),
             style: t.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
               color: b.slate,
@@ -107,12 +110,12 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
           const SizedBox(height: 20),
           FilledButton(
             onPressed: () => widget.onCompleted(rec),
-            child: const Text('UTILISER CE NIVEAU'),
+            child: Text(l10n.placementUseLevel),
           ),
           const SizedBox(height: 10),
           OutlinedButton(
             onPressed: () => widget.onCancelled(rec),
-            child: const Text('CHOISIR UN AUTRE NIVEAU'),
+            child: Text(l10n.placementChooseOtherLevel),
           ),
         ],
       );
@@ -127,7 +130,7 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
           children: [
             Expanded(
               child: Text(
-                'TEST DE POSITIONNEMENT',
+                l10n.placementTitle,
                 style: t.labelLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.2,
@@ -137,13 +140,14 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
             ),
             TextButton(
               onPressed: () => widget.onCompleted(CefrLevel.a1),
-              child: const Text('PASSER'),
+              child: Text(l10n.placementSkip),
             ),
           ],
         ),
         const SizedBox(height: 4),
         Text(
-          'Niveau ${_currentWord.level.code} · mot ${_wordIndex + 1}/${_currentBlock.length}',
+          l10n.placementProgress(
+              _currentWord.level.code, _wordIndex + 1, _currentBlock.length),
           style: t.bodySmall?.copyWith(
             color: b.slate.withValues(alpha: 0.7),
           ),
@@ -169,7 +173,7 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Connais-tu ce mot ?',
+                l10n.placementDoYouKnowWord,
                 style: t.bodyMedium?.copyWith(
                   color: b.slate.withValues(alpha: 0.7),
                 ),
@@ -184,14 +188,14 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
             Expanded(
               child: OutlinedButton(
                 onPressed: () => _answer(false),
-                child: const Text('JE NE CONNAIS PAS'),
+                child: Text(l10n.placementDontKnow),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: FilledButton(
                 onPressed: () => _answer(true),
-                child: const Text('JE CONNAIS'),
+                child: Text(l10n.placementKnow),
               ),
             ),
           ],

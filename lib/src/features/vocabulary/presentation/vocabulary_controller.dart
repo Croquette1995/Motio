@@ -1,8 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../domain/word.dart';
 import '../../../core/database/database_providers.dart';
 import '../../learning_engine/domain/word_progress.dart';
 import '../../settings/application/user_level_controller.dart';
+
+/// Clés canoniques de statut d'apprentissage (jamais affichées telles quelles :
+/// les libellés localisés vivent dans les .arb, cf. Issue 70).
+const statusNew = 'new';
+const statusDue = 'due';
+const statusLearning = 'learning';
+const statusReview = 'review';
+const statusMastered = 'mastered';
+const statusLabelKeys = [statusDue, statusLearning, statusReview, statusMastered, statusNew];
 
 final allWordsProvider = FutureProvider<List<Word>>((ref) async {
   final repo = ref.watch(wordRepositoryProvider);
@@ -59,15 +69,15 @@ final wordProgressMapProvider = FutureProvider<Map<int, String>>((ref) async {
   for (final word in wordsAsync) {
     final prog = await repo.getProgressByWordId(word.id);
     if (prog == null || prog.lastReviewedAt == null) {
-      map[word.id] = 'Nouveau';
+      map[word.id] = statusNew;
     } else if (prog.isDue(now)) {
-      map[word.id] = 'À réviser';
+      map[word.id] = statusDue;
     } else {
       map[word.id] = switch (prog.status) {
-        WordStatus.newWord => 'Nouveau',
-        WordStatus.learning => 'En apprentissage',
-        WordStatus.review => 'En révision',
-        WordStatus.mastered => 'Maîtrisé',
+        WordStatus.newWord => statusNew,
+        WordStatus.learning => statusLearning,
+        WordStatus.review => statusReview,
+        WordStatus.mastered => statusMastered,
       };
     }
   }
@@ -97,3 +107,13 @@ final filteredWordsProvider = Provider<AsyncValue<List<Word>>>((ref) {
   });
 });
 
+
+String vocabularyStatusLabel(AppLocalizations l10n, String key) {
+  return switch (key) {
+    statusDue => l10n.vocabularyStatusDue,
+    statusLearning => l10n.vocabularyStatusLearning,
+    statusReview => l10n.vocabularyStatusReview,
+    statusMastered => l10n.vocabularyStatusMastered,
+    _ => l10n.vocabularyStatusNew,
+  };
+}

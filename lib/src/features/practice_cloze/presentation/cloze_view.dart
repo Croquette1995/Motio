@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../core/theme/bauhaus_theme.dart';
 import '../../vocabulary/domain/word.dart';
 
@@ -76,6 +77,7 @@ class _ClozePracticeViewState extends State<ClozePracticeView> {
   Widget build(BuildContext context) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     final pattern = RegExp(RegExp.escape(widget.word.term), caseSensitive: false);
     final sentenceWithBlank = widget.word.contextSentence.replaceAll(pattern, '__________');
@@ -153,7 +155,7 @@ class _ClozePracticeViewState extends State<ClozePracticeView> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Traduction : ${widget.word.translation}',
+                  l10n.clozeTranslation(widget.word.translation),
                   style: t.bodyMedium?.copyWith(
                     fontSize: 14,
                     fontStyle: FontStyle.italic,
@@ -166,7 +168,7 @@ class _ClozePracticeViewState extends State<ClozePracticeView> {
           ),
           const SizedBox(height: 24),
           Text(
-            'CHOISISSEZ LE TERME EXACT :',
+            l10n.clozeChooseExact,
             style: t.labelSmall?.copyWith(
               fontWeight: FontWeight.w800,
               letterSpacing: 1.2,
@@ -250,8 +252,9 @@ class _ClozePracticeViewState extends State<ClozePracticeView> {
                   Expanded(
                     child: Text(
                       _isCorrect
-                          ? 'Excellent ! Le mot est validé en contexte.'
-                          : 'Rappel : "${widget.word.term}" = ${widget.word.translation}',
+                          ? l10n.clozeCorrect
+                          : l10n.clozeRecall(
+                              widget.word.term, widget.word.translation),
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: b.slate,

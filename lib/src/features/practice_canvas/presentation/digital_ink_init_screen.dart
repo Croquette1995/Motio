@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../core/theme/bauhaus_theme.dart';
 import 'digital_ink_providers.dart';
 
@@ -28,6 +29,7 @@ class _DigitalInkInitScreenState extends ConsumerState<DigitalInkInitScreen> {
     final initState = ref.watch(digitalInkModelNotifierProvider);
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     ref.listen<ModelInitState>(digitalInkModelNotifierProvider, (previous, next) {
       if (next.status == ModelInitStatus.ready) {
@@ -80,7 +82,7 @@ class _DigitalInkInitScreenState extends ConsumerState<DigitalInkInitScreen> {
 
                   // Title
                   Text(
-                    'Motio',
+                    l10n.appTitle,
                     style: t.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                       color: b.slate,
@@ -90,7 +92,7 @@ class _DigitalInkInitScreenState extends ConsumerState<DigitalInkInitScreen> {
                   const SizedBox(height: 8),
 
                   Text(
-                    'Reconnaissance d\'écriture manuscrite',
+                    l10n.inkSubtitle,
                     style: t.titleMedium?.copyWith(
                       color: b.pastelBlue,
                       fontWeight: FontWeight.w700,
@@ -105,7 +107,7 @@ class _DigitalInkInitScreenState extends ConsumerState<DigitalInkInitScreen> {
                   // Status text & description
                   if (initState.status == ModelInitStatus.checking) ...[
                     Text(
-                      'Vérification des modèles de langue...',
+                      l10n.inkChecking,
                       style: t.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: b.slate,
@@ -116,7 +118,7 @@ class _DigitalInkInitScreenState extends ConsumerState<DigitalInkInitScreen> {
                     CircularProgressIndicator(color: b.slate),
                   ] else if (initState.status == ModelInitStatus.downloading) ...[
                     Text(
-                      'Téléchargement du modèle (${initState.currentLanguage.toUpperCase()})...',
+                      l10n.inkDownloading(initState.currentLanguage.toUpperCase()),
                       style: t.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                         color: b.slate,
@@ -125,7 +127,7 @@ class _DigitalInkInitScreenState extends ConsumerState<DigitalInkInitScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Une connexion est requise pour initialiser la reconnaissance manuscrite (Anglais / Français).',
+                      l10n.inkDownloadHint,
                       style: t.bodySmall?.copyWith(
                         color: b.slate.withValues(alpha: 0.7),
                       ),
@@ -151,7 +153,7 @@ class _DigitalInkInitScreenState extends ConsumerState<DigitalInkInitScreen> {
                     Icon(Icons.error_outline, size: 40, color: b.pastelRed),
                     const SizedBox(height: 12),
                     Text(
-                      initState.errorMessage ?? 'Une erreur est survenue lors du téléchargement.',
+                      initState.errorMessage ?? l10n.inkDownloadError,
                       style: t.bodyMedium?.copyWith(
                         color: b.pastelRed,
                         fontWeight: FontWeight.w700,
@@ -166,7 +168,7 @@ class _DigitalInkInitScreenState extends ConsumerState<DigitalInkInitScreen> {
                             onPressed: () {
                               context.go('/');
                             },
-                            child: const Text('IGNORER'),
+                            child: Text(l10n.inkIgnore),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -177,7 +179,7 @@ class _DigitalInkInitScreenState extends ConsumerState<DigitalInkInitScreen> {
                                   .read(digitalInkModelNotifierProvider.notifier)
                                   .initializeModels();
                             },
-                            child: const Text('RÉESSAYER'),
+                            child: Text(l10n.inkRetry),
                           ),
                         ),
                       ],
@@ -186,7 +188,7 @@ class _DigitalInkInitScreenState extends ConsumerState<DigitalInkInitScreen> {
                     Icon(Icons.check_circle_outline, size: 40, color: b.pastelMint),
                     const SizedBox(height: 12),
                     Text(
-                      'Modèles de reconnaissance prêts !',
+                      l10n.inkReady,
                       style: t.titleSmall?.copyWith(
                         color: b.slate,
                         fontWeight: FontWeight.w700,
@@ -196,7 +198,7 @@ class _DigitalInkInitScreenState extends ConsumerState<DigitalInkInitScreen> {
                     const SizedBox(height: 20),
                     FilledButton(
                       onPressed: () => context.go('/'),
-                      child: const Text('CONTINUER'),
+                      child: Text(l10n.inkContinue),
                     ),
                   ],
                 ],

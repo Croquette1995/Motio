@@ -6,6 +6,7 @@ import '../../../core/theme/bauhaus_theme.dart';
 import '../../vocabulary/presentation/vocabulary_controller.dart';
 import '../domain/declension.dart';
 import '../domain/grammar_profile.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 
 class DeclensionDetailScreen extends ConsumerStatefulWidget {
   final int declensionId;
@@ -25,6 +26,7 @@ class _DeclensionDetailScreenState extends ConsumerState<DeclensionDetailScreen>
     final bridge = ref.watch(vocabularyBridgeServiceProvider);
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return FutureBuilder<(DeclensionRecord?, LanguageRecord?)>(
       future: () async {
@@ -36,7 +38,7 @@ class _DeclensionDetailScreenState extends ConsumerState<DeclensionDetailScreen>
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
           return Scaffold(
-            appBar: AppBar(title: const Text('DÉCLINAISON')),
+            appBar: AppBar(title: Text(l10n.declensionTitle)),
             body: Center(child: CircularProgressIndicator(color: b.slate)),
           );
         }
@@ -45,8 +47,8 @@ class _DeclensionDetailScreenState extends ConsumerState<DeclensionDetailScreen>
         final lang = snapshot.data!.$2;
         if (decl == null || lang == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('DÉCLINAISON')),
-            body: const Center(child: Text('Fiche de déclinaison introuvable.')),
+            appBar: AppBar(title: Text(l10n.declensionTitle)),
+            body: Center(child: Text(l10n.declensionNotFound)),
           );
         }
 
@@ -69,7 +71,7 @@ class _DeclensionDetailScreenState extends ConsumerState<DeclensionDetailScreen>
             actions: [
               IconButton(
                 icon: const Icon(Icons.edit_outlined),
-                tooltip: 'Éditer dans le Studio',
+                tooltip: l10n.lessonEditInStudio,
                 onPressed: () => context.push('/referentiel/studio/declension', extra: decl),
               ),
             ],
@@ -101,7 +103,7 @@ class _DeclensionDetailScreenState extends ConsumerState<DeclensionDetailScreen>
                         _badge(context, decl.pos.code, b.pastelYellow),
                         if (!decl.isPublished) ...[
                           const SizedBox(width: 6),
-                          _badge(context, 'BROUILLON', b.pastelRed),
+                          _badge(context, l10n.referentielDraft, b.pastelRed),
                         ],
                       ],
                     ),
@@ -114,9 +116,11 @@ class _DeclensionDetailScreenState extends ConsumerState<DeclensionDetailScreen>
                         if (decl.declensionClass != null)
                           _badge(context, decl.declensionClass!, b.chalk),
                         if (decl.isIrregular)
-                          _badge(context, 'Irrégulier', b.pastelRed.withValues(alpha: 0.35)),
+                          _badge(context, l10n.conjugationIrregular,
+                              b.pastelRed.withValues(alpha: 0.35)),
                         if (decl.isInvariable)
-                          _badge(context, 'Invariable', b.pastelMint.withValues(alpha: 0.4)),
+                          _badge(context, l10n.declensionInvariable,
+                              b.pastelMint.withValues(alpha: 0.4)),
                       ],
                     ),
                     if (decl.noteText().isNotEmpty) ...[
@@ -139,7 +143,7 @@ class _DeclensionDetailScreenState extends ConsumerState<DeclensionDetailScreen>
                     padding: const EdgeInsets.only(bottom: 12),
                     child: OutlinedButton.icon(
                       icon: const Icon(Icons.link, size: 18),
-                      label: Text('Voir « ${word.term} » dans le Vocabulaire'),
+                      label: Text(l10n.conjugationSeeInVocabulary(word.term)),
                       onPressed: () {
                         ref.read(vocabularySearchQueryProvider.notifier).update(word.term);
                         context.go('/vocabulary');
@@ -151,10 +155,10 @@ class _DeclensionDetailScreenState extends ConsumerState<DeclensionDetailScreen>
               if (hasDefinitenessFilter) ...[
                 Row(
                   children: [
-                    for (final entry in const [
-                      ('DEF', 'Faible (DEF)'),
-                      ('INDEF', 'Mixte (INDEF)'),
-                      ('ZERO', 'Forte (ZERO)'),
+                    for (final entry in [
+                      ('DEF', l10n.declensionWeak),
+                      ('INDEF', l10n.declensionMixed),
+                      ('ZERO', l10n.declensionStrong),
                     ])
                       Expanded(
                         child: Padding(
@@ -226,10 +230,11 @@ class _DeclensionDetailScreenState extends ConsumerState<DeclensionDetailScreen>
                                 ),
                               ),
                               if (f.isIrregular)
-                                _badge(context, 'IRR', b.pastelRed.withValues(alpha: 0.35)),
+                                _badge(context, l10n.referentielIrregularBadge,
+                                    b.pastelRed.withValues(alpha: 0.35)),
                               if (f.needsReview) ...[
                                 const SizedBox(width: 4),
-                                _badge(context, 'À RELIRE', b.pastelRed),
+                                _badge(context, l10n.referentielNeedsReviewBadge, b.pastelRed),
                               ],
                             ],
                           ),
@@ -237,7 +242,7 @@ class _DeclensionDetailScreenState extends ConsumerState<DeclensionDetailScreen>
                             Padding(
                               padding: const EdgeInsets.only(top: 2),
                               child: Text(
-                                'Variantes : ${f.variants.join(', ')}',
+                                l10n.conjugationVariants(f.variants.join(', ')),
                                 style: TextStyle(fontSize: 12, color: b.slate.withValues(alpha: 0.7)),
                               ),
                             ),

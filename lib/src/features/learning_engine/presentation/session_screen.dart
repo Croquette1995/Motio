@@ -7,6 +7,7 @@ import '../../practice_canvas/presentation/canvas_view.dart';
 import '../../practice_cloze/presentation/cloze_view.dart';
 import '../../practice_matching/presentation/matching_view.dart';
 import '../../settings/application/voice_settings_controller.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import 'session_controller.dart';
 
 class SessionScreen extends ConsumerWidget {
@@ -21,6 +22,7 @@ class SessionScreen extends ConsumerWidget {
     final voiceNotifier = ref.read(voiceSettingsProvider.notifier);
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     if (state.isLoading) {
       return Scaffold(
@@ -38,7 +40,7 @@ class SessionScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                'Préparation de votre séance...',
+                l10n.sessionPreparing,
                 style: t.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                   color: b.slate,
@@ -55,8 +57,8 @@ class SessionScreen extends ConsumerWidget {
     if (session == null || state.isFinished || session.isCompleted) {
       return Scaffold(
         appBar: AppBar(
-          title: const Text(
-            'SÉANCE TERMINÉE',
+          title: Text(
+            l10n.sessionFinishedTitle,
             style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.5),
           ),
         ),
@@ -87,7 +89,7 @@ class SessionScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    'FÉLICITATIONS !',
+                    l10n.sessionCongratulations,
                     style: t.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.5,
@@ -96,7 +98,7 @@ class SessionScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Vous avez complété tous les mots prévus pour cette session.',
+                    l10n.sessionCompletedAllWords,
                     textAlign: TextAlign.center,
                     style: t.bodyMedium?.copyWith(
                       color: b.slate.withValues(alpha: 0.8),
@@ -139,7 +141,7 @@ class SessionScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'VALIDÉS',
+                              l10n.sessionValidated,
                               style: t.labelSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.5,
@@ -172,7 +174,7 @@ class SessionScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'À REVOIR',
+                              l10n.sessionToReview,
                               style: t.labelSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.5,
@@ -196,8 +198,8 @@ class SessionScreen extends ConsumerWidget {
                       ),
                       onPressed: () => context.go('/'),
                       icon: const Icon(Icons.home, size: 20),
-                      label: const Text(
-                        'RETOUR À L\'ACCUEIL',
+                      label: Text(
+                        l10n.sessionBackHome,
                         style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.5),
                       ),
                     ),
@@ -226,14 +228,14 @@ class SessionScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'CARTE ${completedCards + 1} / $totalCards',
+          l10n.sessionCardCounter(completedCards + 1, totalCards),
           style: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.5, fontSize: 16),
         ),
         actions: [
           IconButton(
             tooltip: voice.autoPlay
-                ? 'Désactiver la lecture vocale'
-                : 'Activer la lecture vocale',
+                ? l10n.sessionDisableTts
+                : l10n.sessionEnableTts,
             icon: Icon(voice.autoPlay ? Icons.volume_up : Icons.volume_off),
             onPressed: () => voiceNotifier.setAutoPlay(!voice.autoPlay),
           ),
@@ -261,9 +263,9 @@ class SessionScreen extends ConsumerWidget {
                   const SizedBox(width: 6),
                   Text(
                     switch (state.currentMode) {
-                      PracticeMode.canvas => 'ÉCRITURE',
-                      PracticeMode.cloze => 'PHRASES À TROUS',
-                      PracticeMode.matching => 'ASSOCIATION',
+                      PracticeMode.canvas => l10n.sessionModeCanvasShort,
+                      PracticeMode.cloze => l10n.sessionModeClozeShort,
+                      PracticeMode.matching => l10n.sessionModeMatchingShort,
                     },
                     style: TextStyle(
                       fontSize: 11,
@@ -317,7 +319,7 @@ class SessionScreen extends ConsumerWidget {
                   loading: () => Center(
                     child: CircularProgressIndicator(color: b.slate),
                   ),
-                  error: (_, __) => const Center(child: Text('Erreur de chargement')),
+                  error: (_, __) => Center(child: Text(l10n.sessionLoadError)),
                 ),
               PracticeMode.matching => allWordsAsync.when(
                   data: (words) => MatchingPracticeView(
@@ -334,7 +336,7 @@ class SessionScreen extends ConsumerWidget {
                   loading: () => Center(
                     child: CircularProgressIndicator(color: b.slate),
                   ),
-                  error: (_, __) => const Center(child: Text('Erreur de chargement')),
+                  error: (_, __) => Center(child: Text(l10n.sessionLoadError)),
                 ),
             },
           ),

@@ -11,6 +11,11 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.8
 
+  # i18n (localisation Flutter standard)
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+
   # State Management & DI (Riverpod)
   flutter_riverpod: ^2.5.1
   riverpod_annotation: ^2.3.5
@@ -45,6 +50,8 @@ dev_dependencies:
   drift_dev: ^2.20.0
 
 flutter:
+  generate: true
+
   uses-material-design: true
 
   assets:

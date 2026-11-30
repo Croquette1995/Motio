@@ -41,12 +41,6 @@ class UnlockRequirement {
       requiredWords == 0 ? 0.0 : (masteredWords / requiredWords).clamp(0.0, 1.0);
 
   bool get isMet => masteredWords >= requiredWords;
-
-  String message({required CefrLevel target}) {
-    final percent = (LevelUnlockService.requiredMasteryRate * 100).round();
-    return 'Maîtrisez $percent % du corpus ${prerequisite.code} '
-        '($masteredWords/$requiredWords mots) pour débloquer le ${target.code}.';
-  }
 }
 
 class LevelUnlockService {

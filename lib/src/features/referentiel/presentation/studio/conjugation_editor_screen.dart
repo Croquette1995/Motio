@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/database/database_providers.dart';
 import '../../../../core/theme/bauhaus_theme.dart';
 import '../../application/referentiel_controllers.dart';
+import '../../../../../l10n/generated/app_localizations.dart';
 import '../../domain/conjugation.dart';
 import '../../domain/grammar_profile.dart';
 
@@ -56,16 +57,19 @@ class _ConjugationEditorScreenState extends ConsumerState<ConjugationEditorScree
   Widget build(BuildContext context) {
     final langAsync = ref.watch(activeLanguageRecordProvider);
     final b = context.bauhaus;
+    final l10n = AppLocalizations.of(context);
 
     return langAsync.when(
       loading: () => Scaffold(
-        appBar: AppBar(title: const Text('ÉDITEUR CONJUGAISON')),
+        appBar: AppBar(title: Text(l10n.studioConjugationEditorTitle)),
         body: Center(child: CircularProgressIndicator(color: b.slate)),
       ),
-      error: (e, _) => Scaffold(body: Center(child: Text('Erreur : $e'))),
+      error: (e, _) =>
+          Scaffold(body: Center(child: Text(l10n.referentielLoadError(e.toString())))),
       data: (lang) {
         if (lang == null) {
-          return const Scaffold(body: Center(child: Text('Aucune langue active.')));
+          return Scaffold(
+              body: Center(child: Text(l10n.studioNoActiveLanguage)));
         }
         final profile = lang.grammarProfile;
         if (!_initialized) {
@@ -88,13 +92,15 @@ class _ConjugationEditorScreenState extends ConsumerState<ConjugationEditorScree
         return Scaffold(
           appBar: AppBar(
             title: Text(
-              widget.initialRecord == null ? 'NOUVEAU VERBE' : 'ÉDITER ${widget.initialRecord!.lemma}',
+              widget.initialRecord == null
+                  ? l10n.referentielNewVerb
+                  : l10n.studioEditRecord(widget.initialRecord!.lemma),
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
             actions: [
               TextButton.icon(
                 icon: const Icon(Icons.save_outlined),
-                label: const Text('ENREGISTRER'),
+                label: Text(l10n.studioSave),
                 onPressed: () => _save(lang),
               ),
             ],
@@ -114,13 +120,15 @@ class _ConjugationEditorScreenState extends ConsumerState<ConjugationEditorScree
                   children: [
                     TextField(
                       controller: _lemmaCtrl,
-                      decoration: const InputDecoration(labelText: 'Lemme / Infinitif'),
+                      decoration:
+                          InputDecoration(labelText: l10n.studioLemmaInfinitive),
                     ),
                     if (profile.hasVerbGroups) ...[
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         initialValue: profile.verbGroups.contains(_group) ? _group : null,
-                        decoration: const InputDecoration(labelText: 'Groupe verbal'),
+                        decoration:
+                            InputDecoration(labelText: l10n.studioVerbGroup),
                         items: profile.verbGroups
                             .map((g) => DropdownMenuItem(value: g, child: Text(g)))
                             .toList(),
@@ -129,7 +137,9 @@ class _ConjugationEditorScreenState extends ConsumerState<ConjugationEditorScree
                     ],
                     if (profile.hasAuxiliaries) ...[
                       const SizedBox(height: 12),
-                      const Text('Auxiliaires', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                      Text(l10n.studioAuxiliaries,
+                          style: TextStyle(
+                              fontWeight: FontWeight.w700, fontSize: 12)),
                       const SizedBox(height: 6),
                       Wrap(
                         spacing: 8,
@@ -154,7 +164,7 @@ class _ConjugationEditorScreenState extends ConsumerState<ConjugationEditorScree
                     if (profile.hasPronominalVerbs) ...[
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Verbe pronominal'),
+                        title: Text(l10n.studioPronominalVerb),
                         value: _isPronominal,
                         onChanged: (v) => setState(() => _isPronominal = v),
                       ),
@@ -163,7 +173,8 @@ class _ConjugationEditorScreenState extends ConsumerState<ConjugationEditorScree
                           initialValue: profile.reflexiveCases.contains(_reflexiveCase)
                               ? _reflexiveCase
                               : null,
-                          decoration: const InputDecoration(labelText: 'Cas réfléchi'),
+                          decoration:
+                              InputDecoration(labelText: l10n.studioReflexiveCase),
                           items: profile.reflexiveCases
                               .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                               .toList(),
@@ -172,13 +183,13 @@ class _ConjugationEditorScreenState extends ConsumerState<ConjugationEditorScree
                     ],
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Verbe irrégulier'),
+                      title: Text(l10n.studioIrregularVerb),
                       value: _isIrregular,
                       onChanged: (v) => setState(() => _isIrregular = v),
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Verbe défectif (cases absentes affichées —)'),
+                      title: Text(l10n.studioDefectiveVerb),
                       value: _isDefective,
                       onChanged: (v) => setState(() => _isDefective = v),
                     ),
@@ -186,8 +197,8 @@ class _ConjugationEditorScreenState extends ConsumerState<ConjugationEditorScree
                       contentPadding: EdgeInsets.zero,
                       title: Text(
                         hasNeedsReview
-                            ? 'Publié (verrouillé : formes à relire)'
-                            : 'Publié (visible aux apprenants)',
+                            ? l10n.studioPublishedLocked
+                            : l10n.studioPublishedVisible,
                       ),
                       value: hasNeedsReview ? false : _isPublished,
                       onChanged: hasNeedsReview
@@ -198,7 +209,8 @@ class _ConjugationEditorScreenState extends ConsumerState<ConjugationEditorScree
                     TextField(
                       controller: _noteCtrl,
                       maxLines: 2,
-                      decoration: const InputDecoration(labelText: 'Note pédagogique (FR)'),
+                      decoration:
+                          InputDecoration(labelText: l10n.studioTeachingNote),
                     ),
                   ],
                 ),
@@ -206,8 +218,8 @@ class _ConjugationEditorScreenState extends ConsumerState<ConjugationEditorScree
               const SizedBox(height: 16),
               Row(
                 children: [
-                  const Text(
-                    'FORMES PAR PARADIGME',
+                  Text(
+                    l10n.studioFormsByParadigm,
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                   ),
                   const Spacer(),
@@ -229,6 +241,7 @@ class _ConjugationEditorScreenState extends ConsumerState<ConjugationEditorScree
     GrammarProfile profile,
   ) {
     final b = context.bauhaus;
+    final l10n = AppLocalizations.of(context);
     final slots = paradigm.expectedSlots(profile);
     final sectionForms = _forms
         .where((f) => f.mood == paradigm.mood && f.tense == paradigm.tense)
@@ -253,7 +266,7 @@ class _ConjugationEditorScreenState extends ConsumerState<ConjugationEditorScree
           );
           final existing = idx >= 0 ? _forms[idx] : null;
           final slotLabel = slot.isEmpty
-              ? 'Forme'
+              ? l10n.studioFormSlotDefault
               : slot.entries.map((e) => '${e.value}').join(' · ');
 
           return Container(
@@ -284,21 +297,21 @@ class _ConjugationEditorScreenState extends ConsumerState<ConjugationEditorScree
                                 const Spacer(),
                                 TextButton(
                                   onPressed: () => _upsertFormSlot(paradigm, slot, ''),
-                                  child: const Text('Ajouter'),
+                                  child: Text(l10n.studioAdd),
                                 ),
                               ],
                             )
                           : TextFormField(
                               initialValue: existing?.form ?? '',
-                              decoration: const InputDecoration(
+                              decoration: InputDecoration(
                                 isDense: true,
-                                hintText: 'Forme fléchie...',
+                                hintText: l10n.studioInflectedFormHint,
                               ),
                               onChanged: (val) => _upsertFormSlot(paradigm, slot, val),
                             ),
                     ),
                     IconButton(
-                      tooltip: 'Irrégulier',
+                      tooltip: l10n.conjugationIrregular,
                       icon: Icon(
                         Icons.bolt,
                         color: (existing?.isIrregular ?? false) ? b.pastelRed : b.lineGrey,
@@ -308,7 +321,7 @@ class _ConjugationEditorScreenState extends ConsumerState<ConjugationEditorScree
                           : () => _toggleIrregular(idx),
                     ),
                     IconButton(
-                      tooltip: 'À relire (needs_review)',
+                      tooltip: l10n.studioNeedsReviewTooltip,
                       icon: Icon(
                         Icons.flag,
                         color: (existing?.needsReview ?? false) ? b.pastelRed : b.lineGrey,
@@ -326,7 +339,8 @@ class _ConjugationEditorScreenState extends ConsumerState<ConjugationEditorScree
                       Expanded(
                         child: TextFormField(
                           initialValue: existing.pronoun ?? '',
-                          decoration: const InputDecoration(isDense: true, labelText: 'Pronom'),
+                          decoration: InputDecoration(
+                              isDense: true, labelText: l10n.studioPronoun),
                           onChanged: (val) => _updatePronounBare(idx, pronoun: val),
                         ),
                       ),
@@ -334,7 +348,9 @@ class _ConjugationEditorScreenState extends ConsumerState<ConjugationEditorScree
                       Expanded(
                         child: TextFormField(
                           initialValue: existing.bareForm ?? '',
-                          decoration: const InputDecoration(isDense: true, labelText: 'Partie verbale'),
+                          decoration: InputDecoration(
+                              isDense: true,
+                              labelText: l10n.studioVerbPart),
                           onChanged: (val) => _updatePronounBare(idx, bareForm: val),
                         ),
                       ),
@@ -345,7 +361,9 @@ class _ConjugationEditorScreenState extends ConsumerState<ConjugationEditorScree
                   const SizedBox(height: 6),
                   TextFormField(
                     initialValue: existing.exceptionNote?['fr'] ?? '',
-                    decoration: const InputDecoration(isDense: true, labelText: "Note d'exception (FR)"),
+                    decoration: InputDecoration(
+                        isDense: true,
+                        labelText: l10n.studioExceptionNote),
                     onChanged: (val) => _updateExceptionNote(idx, val),
                   ),
                 ],

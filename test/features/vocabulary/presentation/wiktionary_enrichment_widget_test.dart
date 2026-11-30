@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lexiflow/src/features/vocabulary/data/wiktionary_provider.dart';
 import 'package:lexiflow/src/features/vocabulary/domain/word_details.dart';
 import 'package:lexiflow/src/features/vocabulary/presentation/wiktionary_enrichment_widget.dart';
+import 'package:lexiflow/l10n/generated/app_localizations.dart';
 
 void main() {
   testWidgets('WiktionaryEnrichmentWidget renders closed tile initially and expands to show content', (tester) async {
@@ -30,7 +31,7 @@ void main() {
             (ref) => Future.value(testDetails),
           ),
         ],
-        child: const MaterialApp(
+        child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), 
           home: Scaffold(
             body: SingleChildScrollView(
               child: WiktionaryEnrichmentWidget(term: 'resilient'),
@@ -71,7 +72,7 @@ void main() {
             (ref) => Future.value(emptyDetails),
           ),
         ],
-        child: const MaterialApp(
+        child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), 
           home: Scaffold(
             body: SingleChildScrollView(
               child: WiktionaryEnrichmentWidget(term: 'nonexistent'),

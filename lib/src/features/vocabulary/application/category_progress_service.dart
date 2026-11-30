@@ -36,13 +36,12 @@ class CategoryProgressData {
       totalCount == 0 ? 0.0 : ((totalCount - newCount) / totalCount);
 
   /// Statut textuel d'évolution de la catégorie
-  String get statusLabel {
-    if (totalCount == 0) return 'Vide';
-    if (masteredCount == totalCount) return 'Maîtrisée';
-    if (explorationRate > 0) return 'En cours d\'exploration';
-    return 'Non commencée';
-  }
-}
+  String get statusKey {
+    if (totalCount == 0) return 'empty';
+    if (masteredCount == totalCount) return 'mastered';
+    if (explorationRate > 0) return 'inProgress';
+    return 'notStarted';
+  }}
 
 /// Synthèse globale d'un niveau CECRL (A1, A2, etc.)
 class LevelProgressData {

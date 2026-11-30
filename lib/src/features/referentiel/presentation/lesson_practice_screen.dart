@@ -9,6 +9,8 @@ import '../domain/conjugation.dart';
 import '../domain/declension.dart';
 import '../domain/grammar_lesson.dart';
 import '../domain/text_normalizer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
+import 'grammar_type_l10n.dart';
 
 class LessonPracticeScreen extends ConsumerStatefulWidget {
   final int lessonId;
@@ -140,25 +142,26 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen> {
   Widget build(BuildContext context) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     if (!_loaded) {
       return Scaffold(
-        appBar: AppBar(title: const Text('ENTRAÎNEMENT')),
+        appBar: AppBar(title: Text(l10n.practiceTitle)),
         body: Center(child: CircularProgressIndicator(color: b.slate)),
       );
     }
 
     if (_questions.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: const Text('ENTRAÎNEMENT')),
-        body: const Center(child: Text('Aucun exercice disponible pour cette leçon.')),
+        appBar: AppBar(title: Text(l10n.practiceTitle)),
+        body: Center(child: Text(l10n.practiceNoExercises)),
       );
     }
 
     if (_finished) {
       final pct = ((_totalPoints / _questions.length) * 100).round();
       return Scaffold(
-        appBar: AppBar(title: const Text('RÉSULTATS')),
+        appBar: AppBar(title: Text(l10n.practiceResultsTitle)),
         body: Center(
           child: Container(
             margin: const EdgeInsets.all(24),
@@ -175,13 +178,14 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen> {
                 Text('$pct%', style: t.displaySmall?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
                 Text(
-                  'Score : ${_totalPoints.toStringAsFixed(1)} / ${_questions.length}',
+                  l10n.practiceScore(
+                      _totalPoints.toStringAsFixed(1), _questions.length),
                   style: t.titleMedium,
                 ),
                 const SizedBox(height: 20),
                 FilledButton(
                   onPressed: () => context.pop(),
-                  child: const Text('TERMINER'),
+                  child: Text(l10n.practiceFinish),
                 ),
               ],
             ),
@@ -195,7 +199,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'EXERCICE ${_index + 1}/${_questions.length}',
+          l10n.practiceExerciseCounter(_index + 1, _questions.length),
           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
         ),
       ),
@@ -225,7 +229,10 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen> {
                         border: Border.all(color: b.slate, width: 1),
                       ),
                       child: Text(
-                        q.isGenerated ? 'QUIZ DYNAMIQUE' : q.type.labelFr.toUpperCase(),
+                        q.isGenerated
+                            ? l10n.practiceDynamicQuiz
+                            : lessonExerciseTypeLabel(l10n, q.type)
+                                .toUpperCase(),
                         style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800),
                       ),
                     ),
@@ -238,8 +245,8 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen> {
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: b.slate, width: 1),
                         ),
-                        child: const Text(
-                          'IRRÉGULIER',
+                        child: Text(
+                          l10n.practiceIrregularWord,
                           style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800),
                         ),
                       ),
@@ -291,9 +298,9 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen> {
             TextField(
               controller: _answerCtrl,
               enabled: _evaluation == null,
-              decoration: const InputDecoration(
-                labelText: 'Votre réponse',
-                hintText: 'Saisir la forme exacte...',
+              decoration: InputDecoration(
+                labelText: l10n.practiceYourAnswer,
+                hintText: l10n.practiceTypeExactForm,
               ),
               onSubmitted: (val) => _submitAnswer(val),
             ),
@@ -301,7 +308,7 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen> {
             if (_evaluation == null)
               FilledButton(
                 onPressed: () => _submitAnswer(_answerCtrl.text),
-                child: const Text('VALIDER'),
+                child: Text(l10n.practiceSubmit),
               ),
           ],
           if (_evaluation != null) ...[
@@ -321,13 +328,17 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _evaluation!.feedback,
+                    switch (_evaluation!.status) {
+                      AnswerStatus.correct => l10n.practiceFeedbackExact,
+                      AnswerStatus.almost => l10n.practiceFeedbackAlmost,
+                      AnswerStatus.wrong => l10n.practiceFeedbackIncorrect,
+                    },
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                   ),
                   if (_evaluation!.isWrong) ...[
                     const SizedBox(height: 6),
                     Text(
-                      'Réponse attendue : ${q.answer}',
+                      l10n.practiceExpectedAnswer(q.answer),
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     if (q.explanation.isNotEmpty) ...[
@@ -341,7 +352,9 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen> {
             const SizedBox(height: 14),
             FilledButton(
               onPressed: _nextQuestion,
-              child: Text(_index + 1 < _questions.length ? 'SUIVANT' : 'VOIR LE SCORE'),
+              child: Text(_index + 1 < _questions.length
+                  ? l10n.practiceNext
+                  : l10n.practiceSeeScore),
             ),
           ],
         ],

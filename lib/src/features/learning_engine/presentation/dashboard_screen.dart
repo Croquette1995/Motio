@@ -6,10 +6,13 @@ import '../../../core/theme/bauhaus_theme.dart';
 import '../../settings/application/level_unlock_controller.dart';
 import '../../settings/application/user_level_controller.dart';
 import '../../settings/domain/cefr_level.dart';
+import '../../settings/presentation/cefr_l10n.dart';
 import '../../settings/presentation/level_unlock_dialog.dart';
 import '../../settings/presentation/level_up_banner.dart';
 import '../../vocabulary/application/level_coverage_controller.dart';
 import '../../vocabulary/presentation/vocabulary_controller.dart';
+import '../../../../l10n/generated/app_localizations.dart';
+import 'practice_mode_l10n.dart';
 import 'session_controller.dart';
 
 class DashboardScreen extends ConsumerWidget {
@@ -26,6 +29,7 @@ class DashboardScreen extends ConsumerWidget {
     ref.watch(wordProgressMapProvider);
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -41,8 +45,8 @@ class DashboardScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 10),
-            const Text(
-              'Motio',
+            Text(
+              l10n.appTitle,
               style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: -0.2),
             ),
           ],
@@ -50,12 +54,12 @@ class DashboardScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.bolt),
-            tooltip: 'Enrichir mon niveau',
+            tooltip: l10n.commonEnrichTooltip,
             onPressed: () => context.push('/enrichment'),
           ),
           IconButton(
             icon: const Icon(Icons.settings),
-            tooltip: 'Paramètres',
+            tooltip: l10n.commonSettingsTooltip,
             onPressed: () => context.push('/settings'),
           ),
         ],
@@ -104,7 +108,7 @@ class DashboardScreen extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'NIVEAU ACTUEL',
+                            l10n.dashboardCurrentLevel,
                             style: t.labelSmall?.copyWith(
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.8,
@@ -119,7 +123,7 @@ class DashboardScreen extends ConsumerWidget {
                               border: Border.all(color: b.lineGrey, width: 1),
                             ),
                             child: Text(
-                              'Quota : ${userLevel.levelWordQuota} mots',
+                              l10n.dashboardQuota(userLevel.levelWordQuota),
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
@@ -131,7 +135,7 @@ class DashboardScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        userLevel.label,
+                        cefrLevelLabel(l10n, userLevel),
                         style: t.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                           color: b.slate,
@@ -139,7 +143,7 @@ class DashboardScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        userLevel.description,
+                        cefrLevelDescription(l10n, userLevel),
                         style: t.bodyMedium?.copyWith(height: 1.35),
                       ),
                       const SizedBox(height: 14),
@@ -153,7 +157,7 @@ class DashboardScreen extends ConsumerWidget {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  'COUVERTURE ${coverage.languageCode.toUpperCase()}',
+                                  l10n.dashboardCoverage(coverage.languageCode.toUpperCase()),
                                   style: t.labelSmall?.copyWith(
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 1.2,
@@ -161,7 +165,11 @@ class DashboardScreen extends ConsumerWidget {
                                   ),
                                 ),
                                 Text(
-                                  '${coverage.wordCount} / ${coverage.quota} mots · reste ${coverage.remainingWords}',
+                                  l10n.dashboardCoverageDetails(
+                                    coverage.wordCount,
+                                    coverage.quota,
+                                    coverage.remainingWords,
+                                  ),
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
@@ -184,7 +192,7 @@ class DashboardScreen extends ConsumerWidget {
                         ),
                         loading: () => const SizedBox.shrink(),
                         error: (err, _) => Text(
-                          'Couverture indisponible : $err',
+                          l10n.dashboardCoverageUnavailable(err.toString()),
                           style: t.bodySmall?.copyWith(
                             color: b.slate.withValues(alpha: 0.6),
                           ),
@@ -271,12 +279,12 @@ class DashboardScreen extends ConsumerWidget {
                     Expanded(
                       child: _buildMetricCard(
                         context: context,
-                        title: 'À réviser',
+                        title: l10n.dashboardDueTitle,
                         value: '$dueCount',
                         icon: Icons.alarm,
                         accentColor: b.pastelRed,
                         onTap: () {
-                          ref.read(selectedStatusFilterProvider.notifier).select('À réviser');
+                          ref.read(selectedStatusFilterProvider.notifier).select(statusDue);
                           ref.read(selectedCategoryProvider.notifier).select(null);
                           ref.read(selectedLevelFilterProvider.notifier).select(userLevel.code);
                           context.go('/vocabulary');
@@ -287,12 +295,12 @@ class DashboardScreen extends ConsumerWidget {
                     Expanded(
                       child: _buildMetricCard(
                         context: context,
-                        title: 'Nouveaux',
+                        title: l10n.dashboardNewTitle,
                         value: '$newCount',
                         icon: Icons.fiber_new,
                         accentColor: b.pastelBlue,
                         onTap: () {
-                          ref.read(selectedStatusFilterProvider.notifier).select('Nouveau');
+                          ref.read(selectedStatusFilterProvider.notifier).select(statusNew);
                           ref.read(selectedCategoryProvider.notifier).select(null);
                           ref.read(selectedLevelFilterProvider.notifier).select(userLevel.code);
                           context.go('/vocabulary');
@@ -303,7 +311,7 @@ class DashboardScreen extends ConsumerWidget {
                     Expanded(
                       child: _buildMetricCard(
                         context: context,
-                        title: 'Niveau ${userLevel.code}',
+                        title: l10n.dashboardLevelCardTitle(userLevel.code),
                         value: '$wordsInActiveLevel',
                         icon: Icons.school,
                         accentColor: b.pastelYellow,
@@ -352,7 +360,7 @@ class DashboardScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'DOMAINES & PROGRESSION',
+                              l10n.dashboardDomainsProgression,
                               style: t.labelSmall?.copyWith(
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 1.0,
@@ -361,7 +369,7 @@ class DashboardScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Explorer les catégories du niveau ${userLevel.code}',
+                              l10n.dashboardExploreCategories(userLevel.code),
                               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                             ),
                           ],
@@ -375,7 +383,7 @@ class DashboardScreen extends ConsumerWidget {
                           textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
                         ),
                         onPressed: () => context.go('/domains'),
-                        child: const Text('VOIR'),
+                        child: Text(l10n.dashboardView),
                       ),
                     ],
                   ),
@@ -388,7 +396,7 @@ class DashboardScreen extends ConsumerWidget {
 
                 // Choose practice mode before launch
                 Text(
-                  'EXERCICES',
+                  l10n.dashboardExercises,
                   style: t.labelSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.5,
@@ -396,7 +404,7 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text('Choisissez un mode d\'exercice', style: t.headlineSmall),
+                Text(l10n.dashboardChooseMode, style: t.headlineSmall),
                 const SizedBox(height: 12),
 
                 Consumer(
@@ -455,7 +463,7 @@ class DashboardScreen extends ConsumerWidget {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          mode.label,
+                                          practiceModeLabel(l10n, mode),
                                           style: TextStyle(
                                             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                                             fontSize: 15,
@@ -465,9 +473,9 @@ class DashboardScreen extends ConsumerWidget {
                                         const SizedBox(height: 2),
                                         Text(
                                           switch (mode) {
-                                            PracticeMode.canvas => 'Écrire le mot à la main et vérifier',
-                                            PracticeMode.cloze => 'Compléter une phrase avec le bon mot',
-                                            PracticeMode.matching => 'Associer chaque mot anglais à sa traduction',
+                                            PracticeMode.canvas => l10n.dashboardModeCanvasDesc,
+                                            PracticeMode.cloze => l10n.dashboardModeClozeDesc,
+                                            PracticeMode.matching => l10n.dashboardModeMatchingDesc,
                                           },
                                           style: TextStyle(
                                             fontSize: 12,
@@ -515,8 +523,8 @@ class DashboardScreen extends ConsumerWidget {
                   icon: const Icon(Icons.play_arrow, size: 24),
                   label: Text(
                     dueCount > 0
-                        ? 'LANCER LA SÉANCE ($dueCount À RÉVISER)'
-                        : 'LANCER UNE SÉANCE',
+                        ? l10n.dashboardStartSessionDue(dueCount)
+                        : l10n.dashboardStartSession,
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,

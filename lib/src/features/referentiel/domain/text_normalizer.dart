@@ -11,11 +11,9 @@ enum AnswerStatus {
 
 class AnswerEvaluation {
   final AnswerStatus status;
-  final String feedback;
 
   const AnswerEvaluation({
     required this.status,
-    required this.feedback,
   });
 
   bool get isCorrect => status == AnswerStatus.correct;
@@ -102,7 +100,6 @@ class TextNormalizer {
     if (normInput.isEmpty) {
       return const AnswerEvaluation(
         status: AnswerStatus.wrong,
-        feedback: 'Réponse vide.',
       );
     }
 
@@ -116,7 +113,6 @@ class TextNormalizer {
       if (normInput == candidate) {
         return const AnswerEvaluation(
           status: AnswerStatus.correct,
-          feedback: 'Exact !',
         );
       }
     }
@@ -127,7 +123,6 @@ class TextNormalizer {
     if (strictPairs.contains(normExpected) || strictPairs.contains(normInput)) {
       return const AnswerEvaluation(
         status: AnswerStatus.wrong,
-        feedback: 'Incorrect.',
       );
     }
 
@@ -138,14 +133,12 @@ class TextNormalizer {
       if (strippedInput == strippedCandidate) {
         return const AnswerEvaluation(
           status: AnswerStatus.almost,
-          feedback: 'Presque — attention aux accents',
         );
       }
     }
 
     return const AnswerEvaluation(
       status: AnswerStatus.wrong,
-      feedback: 'Incorrect.',
     );
   }
 

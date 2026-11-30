@@ -12,6 +12,7 @@ import 'package:lexiflow/src/features/settings/presentation/level_up_banner.dart
 import 'package:lexiflow/src/features/settings/presentation/settings_screen.dart';
 import 'package:lexiflow/src/features/vocabulary/application/category_progress_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lexiflow/l10n/generated/app_localizations.dart';
 
 LevelProgressData fakeProgress(CefrLevel level, int total, int mastered) =>
     LevelProgressData(
@@ -59,7 +60,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(home: Scaffold(body: LevelUpBanner())),
+        child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), home: Scaffold(body: LevelUpBanner())),
       ),
     );
     await tester.pumpAndSettle();
@@ -75,7 +76,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(home: Scaffold(body: LevelUpBanner())),
+        child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), home: Scaffold(body: LevelUpBanner())),
       ),
     );
     await tester.pumpAndSettle();
@@ -89,7 +90,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(home: Scaffold(body: LevelUpBanner())),
+        child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), home: Scaffold(body: LevelUpBanner())),
       ),
     );
     await tester.pumpAndSettle();
@@ -120,7 +121,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(home: Scaffold(body: SettingsScreen())),
+        child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), home: Scaffold(body: SettingsScreen())),
       ),
     );
     await tester.pumpAndSettle();
@@ -135,7 +136,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(home: Scaffold(body: LevelUpBanner())),
+        child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), home: Scaffold(body: LevelUpBanner())),
       ),
     );
     await tester.pumpAndSettle();

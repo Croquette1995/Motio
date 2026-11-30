@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../core/theme/bauhaus_theme.dart';
 import '../../vocabulary/domain/word.dart';
 
@@ -189,6 +190,7 @@ class _MatchingPracticeViewState extends State<MatchingPracticeView> {
   Widget build(BuildContext context) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final totalPairs = _leftCards.length;
 
     return Column(
@@ -199,7 +201,7 @@ class _MatchingPracticeViewState extends State<MatchingPracticeView> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'PAIRES ASSOCIÉES : $_matchedPairs / $totalPairs',
+                l10n.matchingPairsCounter(_matchedPairs, totalPairs),
                 style: t.labelSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.8,
@@ -208,7 +210,7 @@ class _MatchingPracticeViewState extends State<MatchingPracticeView> {
               ),
               IconButton(
                 icon: const Icon(Icons.refresh, size: 20),
-                tooltip: 'Réinitialiser',
+                tooltip: l10n.matchingReset,
                 onPressed: () => setState(_initializeCards),
               ),
             ],
@@ -230,7 +232,7 @@ class _MatchingPracticeViewState extends State<MatchingPracticeView> {
                     border: Border.all(color: b.slate, width: 1.2),
                   ),
                   child: Text(
-                    'ANGLAIS',
+                    l10n.matchingEnglish,
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.0,
@@ -251,7 +253,7 @@ class _MatchingPracticeViewState extends State<MatchingPracticeView> {
                     border: Border.all(color: b.slate, width: 1.2),
                   ),
                   child: Text(
-                    'FRANÇAIS',
+                    l10n.matchingFrench,
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.0,

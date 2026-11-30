@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../core/theme/bauhaus_theme.dart';
 import '../data/wiktionary_provider.dart';
 import '../domain/word_details.dart';
@@ -24,6 +25,7 @@ class _WiktionaryEnrichmentWidgetState
   @override
   Widget build(BuildContext context) {
     final b = context.bauhaus;
+    final l10n = AppLocalizations.of(context);
 
     return Container(
       margin: const EdgeInsets.only(top: 10.0),
@@ -52,7 +54,7 @@ class _WiktionaryEnrichmentWidgetState
               ),
               const SizedBox(width: 8),
               Text(
-                'Définitions et détails',
+                l10n.wiktionaryDetailsTitle,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -80,6 +82,7 @@ class _WiktionaryEnrichmentWidgetState
   Widget _buildDetailsContent(BuildContext context) {
     final detailsAsync = ref.watch(wordDetailsProvider(widget.term));
     final b = context.bauhaus;
+    final l10n = AppLocalizations.of(context);
 
     return detailsAsync.when(
       data: (details) {
@@ -87,7 +90,7 @@ class _WiktionaryEnrichmentWidgetState
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 8.0),
             child: Text(
-              'Aucune donnée complémentaire disponible sur Wiktionnaire.',
+              l10n.wiktionaryNoData,
               style: TextStyle(
                 fontSize: 12,
                 fontStyle: FontStyle.italic,
@@ -124,7 +127,7 @@ class _WiktionaryEnrichmentWidgetState
                         Icon(Icons.hub, size: 16, color: b.slate),
                         const SizedBox(width: 6),
                         Text(
-                          'LIEN AVEC LE FRANÇAIS',
+                          l10n.wiktionaryFrenchBridge,
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
@@ -152,9 +155,9 @@ class _WiktionaryEnrichmentWidgetState
             // Definitions group
             if (groupedDefs.isNotEmpty) ...[
               const SizedBox(height: 4),
-              const Text(
-                'Définitions :',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              Text(
+                l10n.wiktionaryDefinitions,
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
               ),
               const SizedBox(height: 4),
               ...groupedDefs.entries.map((entry) {
@@ -200,7 +203,7 @@ class _WiktionaryEnrichmentWidgetState
                                       ),
                                       if (d.example != null && d.example!.isNotEmpty)
                                         Text(
-                                          'Ex. "${d.example}"',
+                                          l10n.wiktionaryExample(d.example!),
                                           style: TextStyle(
                                             fontSize: 12,
                                             fontStyle: FontStyle.italic,
@@ -222,9 +225,9 @@ class _WiktionaryEnrichmentWidgetState
             // Synonyms
             if (details.synonyms.isNotEmpty) ...[
               const SizedBox(height: 6),
-              const Text(
-                'Synonymes :',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              Text(
+                l10n.wiktionarySynonyms,
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
               ),
               const SizedBox(height: 4),
               Wrap(
@@ -246,9 +249,9 @@ class _WiktionaryEnrichmentWidgetState
             // Translations
             if (details.translations.isNotEmpty) ...[
               const SizedBox(height: 8),
-              const Text(
-                'Traductions :',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              Text(
+                l10n.wiktionaryTranslations,
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
               ),
               const SizedBox(height: 4),
               Wrap(
@@ -281,7 +284,7 @@ class _WiktionaryEnrichmentWidgetState
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Étymologie : ${details.etymology}',
+                      l10n.wiktionaryEtymology(details.etymology!),
                       style: TextStyle(
                         fontSize: 12,
                         fontStyle: FontStyle.italic,
@@ -308,7 +311,7 @@ class _WiktionaryEnrichmentWidgetState
               ),
               const SizedBox(width: 10),
               Text(
-                'Chargement depuis Wiktionnaire...',
+                l10n.wiktionaryLoading,
                 style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: b.slate),
               ),
             ],
@@ -318,7 +321,7 @@ class _WiktionaryEnrichmentWidgetState
       error: (_, __) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 8.0),
         child: Text(
-          'Erreur lors du chargement des données complémentaires.',
+          l10n.wiktionaryLoadError,
           style: TextStyle(
             fontSize: 12,
             fontStyle: FontStyle.italic,

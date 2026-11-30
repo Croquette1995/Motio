@@ -7,6 +7,7 @@ import '../../vocabulary/presentation/vocabulary_controller.dart';
 import '../application/pronoun_renderer.dart';
 import '../domain/conjugation.dart';
 import '../domain/grammar_profile.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 
 class ConjugationDetailScreen extends ConsumerWidget {
   final int conjugationId;
@@ -19,6 +20,7 @@ class ConjugationDetailScreen extends ConsumerWidget {
     final bridge = ref.watch(vocabularyBridgeServiceProvider);
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return FutureBuilder<(ConjugationRecord?, LanguageRecord?)>(
       future: () async {
@@ -30,7 +32,7 @@ class ConjugationDetailScreen extends ConsumerWidget {
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
           return Scaffold(
-            appBar: AppBar(title: const Text('CONJUGAISON')),
+            appBar: AppBar(title: Text(l10n.conjugationTitle)),
             body: Center(child: CircularProgressIndicator(color: b.slate)),
           );
         }
@@ -39,8 +41,8 @@ class ConjugationDetailScreen extends ConsumerWidget {
         final lang = snapshot.data!.$2;
         if (conj == null || lang == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('CONJUGAISON')),
-            body: const Center(child: Text('Fiche de conjugaison introuvable.')),
+            appBar: AppBar(title: Text(l10n.conjugationTitle)),
+            body: Center(child: Text(l10n.conjugationNotFound)),
           );
         }
 
@@ -55,7 +57,7 @@ class ConjugationDetailScreen extends ConsumerWidget {
             actions: [
               IconButton(
                 icon: const Icon(Icons.edit_outlined),
-                tooltip: 'Éditer dans le Studio',
+                tooltip: l10n.lessonEditInStudio,
                 onPressed: () => context.push('/referentiel/studio/conjugation', extra: conj),
               ),
             ],
@@ -77,7 +79,7 @@ class ConjugationDetailScreen extends ConsumerWidget {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: OutlinedButton.icon(
                       icon: const Icon(Icons.link, size: 18),
-                      label: Text('Voir « ${word.term} » dans le Vocabulaire'),
+                      label: Text(l10n.conjugationSeeInVocabulary(word.term)),
                       onPressed: () {
                         ref.read(vocabularySearchQueryProvider.notifier).update(word.term);
                         context.go('/vocabulary');
@@ -125,9 +127,9 @@ class ConjugationDetailScreen extends ConsumerWidget {
                         ),
                       ),
                       if (conj.isDefective && matching.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.all(12),
-                          child: Text('— (non attesté pour ce verbe défectif)'),
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Text(l10n.conjugationNotAttested),
                         )
                       else
                         ..._buildParadigmRows(context, paradigm, slots, matching, conj, profile),
@@ -149,6 +151,7 @@ class ConjugationDetailScreen extends ConsumerWidget {
   ) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -174,7 +177,7 @@ class ConjugationDetailScreen extends ConsumerWidget {
               _badge(context, lang.code.toUpperCase(), b.pastelYellow),
               if (!conj.isPublished) ...[
                 const SizedBox(width: 6),
-                _badge(context, 'BROUILLON', b.pastelRed),
+                _badge(context, l10n.referentielDraft, b.pastelRed),
               ],
             ],
           ),
@@ -185,17 +188,24 @@ class ConjugationDetailScreen extends ConsumerWidget {
             children: [
               if (conj.group != null) _badge(context, conj.group!, b.chalk),
               if (conj.auxiliaries.isNotEmpty)
-                _badge(context, 'Aux : ${conj.auxiliaries.join(' / ')}', b.pastelBlue.withValues(alpha: 0.3)),
+                _badge(
+                    context,
+                    l10n.conjugationAuxiliaries(conj.auxiliaries.join(' / ')),
+                    b.pastelBlue.withValues(alpha: 0.3)),
               if (conj.isPronominal)
                 _badge(
                   context,
                   conj.reflexiveCase != null
-                      ? 'Pronominal (${conj.reflexiveCase})'
-                      : 'Pronominal',
+                      ? l10n.conjugationPronominalWithCase(conj.reflexiveCase!)
+                      : l10n.conjugationPronominal,
                   b.pastelMint.withValues(alpha: 0.4),
                 ),
-              if (conj.isIrregular) _badge(context, 'Irrégulier', b.pastelRed.withValues(alpha: 0.4)),
-              if (conj.isDefective) _badge(context, 'Défectif', b.pastelYellow.withValues(alpha: 0.5)),
+              if (conj.isIrregular)
+                _badge(context, l10n.conjugationIrregular,
+                    b.pastelRed.withValues(alpha: 0.4)),
+              if (conj.isDefective)
+                _badge(context, l10n.conjugationDefective,
+                    b.pastelYellow.withValues(alpha: 0.5)),
             ],
           ),
           if (conj.noteText().isNotEmpty) ...[
@@ -263,6 +273,7 @@ class ConjugationDetailScreen extends ConsumerWidget {
     bool showAux = false,
   }) {
     final b = context.bauhaus;
+    final l10n = AppLocalizations.of(context);
     final display = PronounRenderer.renderSubjectWithForm(f, profile);
     final note = f.exceptionNote?['fr'];
 
@@ -292,10 +303,12 @@ class ConjugationDetailScreen extends ConsumerWidget {
                   padding: const EdgeInsets.only(right: 6),
                   child: _badge(context, f.auxiliary!, b.chalk),
                 ),
-              if (f.isIrregular) _badge(context, 'IRR', b.pastelRed.withValues(alpha: 0.35)),
+              if (f.isIrregular)
+                _badge(context, l10n.referentielIrregularBadge,
+                    b.pastelRed.withValues(alpha: 0.35)),
               if (f.needsReview) ...[
                 const SizedBox(width: 4),
-                _badge(context, 'À RELIRE', b.pastelRed),
+                _badge(context, l10n.referentielNeedsReviewBadge, b.pastelRed),
               ],
             ],
           ),
@@ -303,7 +316,7 @@ class ConjugationDetailScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: Text(
-                'Variantes : ${f.variants.join(', ')}',
+                l10n.conjugationVariants(f.variants.join(', ')),
                 style: TextStyle(fontSize: 12, color: b.slate.withValues(alpha: 0.7)),
               ),
             ),

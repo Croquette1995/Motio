@@ -8,6 +8,8 @@ import '../../domain/conjugation.dart';
 import '../../domain/declension.dart';
 import '../../domain/grammar_lesson.dart';
 import '../../domain/grammar_profile.dart';
+import '../../../../../l10n/generated/app_localizations.dart';
+import '../grammar_type_l10n.dart';
 import '../lesson_detail_screen.dart';
 
 class LessonEditorScreen extends ConsumerStatefulWidget {
@@ -83,16 +85,19 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
     final verbsAsync = ref.watch(referentielConjugationsProvider);
     final declsAsync = ref.watch(referentielDeclensionsProvider);
     final b = context.bauhaus;
+    final l10n = AppLocalizations.of(context);
 
     return langAsync.when(
       loading: () => Scaffold(
-        appBar: AppBar(title: const Text('ÉDITEUR LEÇON')),
+        appBar: AppBar(title: Text(l10n.studioLessonEditorTitle)),
         body: Center(child: CircularProgressIndicator(color: b.slate)),
       ),
-      error: (e, _) => Scaffold(body: Center(child: Text('Erreur : $e'))),
+      error: (e, _) =>
+          Scaffold(body: Center(child: Text(l10n.referentielLoadError(e.toString())))),
       data: (lang) {
         if (lang == null) {
-          return const Scaffold(body: Center(child: Text('Aucune langue active.')));
+          return Scaffold(
+              body: Center(child: Text(l10n.studioNoActiveLanguage)));
         }
         final profile = lang.grammarProfile;
         final verbs = verbsAsync.valueOrNull ?? const <ConjugationRecord>[];
@@ -100,14 +105,14 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text(
-              'ÉDITEUR LEÇON',
+            title: Text(
+              l10n.studioLessonEditorTitle,
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
             actions: [
               IconButton(
                 icon: const Icon(Icons.visibility_outlined),
-                tooltip: 'Aperçu Élève',
+                tooltip: l10n.lessonStudentPreview,
                 onPressed: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
@@ -121,7 +126,7 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
               ),
               TextButton.icon(
                 icon: const Icon(Icons.save_outlined),
-                label: const Text('ENREGISTRER'),
+                label: Text(l10n.studioSave),
                 onPressed: () => _save(lang),
               ),
             ],
@@ -140,12 +145,14 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
                   children: [
                     TextField(
                       controller: _titleCtrl,
-                      decoration: const InputDecoration(labelText: 'Titre (FR)'),
+                      decoration:
+                          InputDecoration(labelText: l10n.studioLessonTitleFr),
                     ),
                     const SizedBox(height: 10),
                     TextField(
                       controller: _slugCtrl,
-                      decoration: const InputDecoration(labelText: 'Slug ASCII (ex: subjonctif-present)'),
+                      decoration: InputDecoration(
+                          labelText: l10n.studioLessonSlug),
                     ),
                     const SizedBox(height: 10),
                     Row(
@@ -153,7 +160,8 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
                         Expanded(
                           child: DropdownButtonFormField<String>(
                             initialValue: _level,
-                            decoration: const InputDecoration(labelText: 'Niveau'),
+                            decoration:
+                                InputDecoration(labelText: l10n.studioLevel),
                             items: const ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
                                 .map((l) => DropdownMenuItem(value: l, child: Text(l)))
                                 .toList(),
@@ -167,14 +175,15 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
                           child: TextField(
                             controller: _orderCtrl,
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(labelText: 'Ordre'),
+                            decoration:
+                                InputDecoration(labelText: l10n.studioOrder),
                           ),
                         ),
                       ],
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Publié (visible aux apprenants)'),
+                      title: Text(l10n.studioPublishedVisible),
                       value: _isPublished,
                       onChanged: (v) => setState(() => _isPublished = v),
                     ),
@@ -191,7 +200,7 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
                 ),
                 child: ExpansionTile(
                   title: Text(
-                    'Verbes liés (${_linkedVerbIds.length}) & Temps cibles',
+                    l10n.studioLinkedVerbs(_linkedVerbIds.length),
                     style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                   ),
                   childrenPadding: const EdgeInsets.all(12),
@@ -249,7 +258,7 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
                   ),
                   child: ExpansionTile(
                     title: Text(
-                      'Déclinaisons liées (${_linkedDeclIds.length}) & Cas cibles',
+                      l10n.studioLinkedDeclensions(_linkedDeclIds.length),
                       style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                     ),
                     childrenPadding: const EdgeInsets.all(12),
@@ -300,11 +309,12 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  const Text('BLOCS PÉDAGOGIQUES', style: TextStyle(fontWeight: FontWeight.w800)),
+                  Text(l10n.studioTeachingBlocks,
+                      style: TextStyle(fontWeight: FontWeight.w800)),
                   const Spacer(),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.add, size: 16),
-                    label: const Text('AJOUTER BLOC'),
+                    label: Text(l10n.studioAddBlock),
                     onPressed: _addBlockDialog,
                   ),
                 ],
@@ -328,7 +338,7 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '[${block.type.labelFr}] ${block.titleText()}',
+                              '[${lessonBlockTypeLabel(l10n, block.type)}] ${block.titleText()}',
                               style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
                             Text(
@@ -365,11 +375,12 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  const Text('EXERCICES', style: TextStyle(fontWeight: FontWeight.w800)),
+                  Text(l10n.dashboardExercises,
+                      style: TextStyle(fontWeight: FontWeight.w800)),
                   const Spacer(),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.add, size: 16),
-                    label: const Text('AJOUTER EXERCICE'),
+                    label: Text(l10n.studioAddExercise),
                     onPressed: _addExerciseDialog,
                   ),
                 ],
@@ -393,11 +404,11 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '[${ex.type.labelFr}] ${ex.promptText()}',
+                              '[${lessonExerciseTypeLabel(l10n, ex.type)}] ${ex.promptText()}',
                               style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
                             Text(
-                              'Réponse : ${ex.answer} · id: ${ex.id}',
+                              '${l10n.practiceExpectedAnswer(ex.answer)} · id: ${ex.id}',
                               style: TextStyle(fontSize: 11, color: b.slate.withValues(alpha: 0.65)),
                             ),
                           ],
@@ -435,6 +446,7 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
   }
 
   Future<void> _addBlockDialog() async {
+    final l10n = AppLocalizations.of(context);
     var type = LessonBlockType.rule;
     final titleCtrl = TextEditingController();
     final contentCtrl = TextEditingController();
@@ -445,47 +457,57 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlg) => AlertDialog(
-          title: const Text('Nouveau bloc'),
+          title: Text(l10n.studioNewBlock),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<LessonBlockType>(
                   initialValue: type,
-                  decoration: const InputDecoration(labelText: 'Type'),
+                  decoration: InputDecoration(labelText: l10n.studioType),
                   items: LessonBlockType.values
-                      .map((t) => DropdownMenuItem(value: t, child: Text(t.labelFr)))
+                      .map((t) => DropdownMenuItem(
+                          value: t,
+                          child: Text(lessonBlockTypeLabel(l10n, t))))
                       .toList(),
                   onChanged: (v) {
                     if (v != null) setDlg(() => type = v);
                   },
                 ),
                 const SizedBox(height: 8),
-                TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Titre')),
+                TextField(
+                    controller: titleCtrl,
+                    decoration:
+                        InputDecoration(labelText: l10n.studioTitle)),
                 const SizedBox(height: 8),
                 if (type != LessonBlockType.table)
                   TextField(
                     controller: contentCtrl,
                     maxLines: 3,
-                    decoration: const InputDecoration(labelText: 'Contenu'),
+                    decoration:
+                        InputDecoration(labelText: l10n.studioContent),
                   )
                 else ...[
                   TextField(
                     controller: headersCtrl,
-                    decoration: const InputDecoration(labelText: 'En-têtes (séparés par virgule)'),
+                    decoration: InputDecoration(
+                        labelText: l10n.studioHeadersCsv),
                   ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: rowsCtrl,
                     maxLines: 3,
-                    decoration: const InputDecoration(labelText: 'Lignes (1 par ligne, colonnes par virgule)'),
+                    decoration: InputDecoration(
+                        labelText: l10n.studioRowsCsv),
                   ),
                 ],
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('ANNULER')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(l10n.studioCancel)),
             FilledButton(
               onPressed: () {
                 final id = 'b_${DateTime.now().millisecondsSinceEpoch}';
@@ -513,7 +535,7 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
                 });
                 Navigator.pop(ctx);
               },
-              child: const Text('AJOUTER'),
+              child: Text(l10n.studioAdd),
             ),
           ],
         ),
@@ -522,6 +544,7 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
   }
 
   Future<void> _addExerciseDialog() async {
+    final l10n = AppLocalizations.of(context);
     var type = LessonExerciseType.cloze;
     final promptCtrl = TextEditingController();
     final beforeCtrl = TextEditingController();
@@ -534,43 +557,63 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlg) => AlertDialog(
-          title: const Text('Nouvel exercice'),
+          title: Text(l10n.studioNewExercise),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<LessonExerciseType>(
                   initialValue: type,
-                  decoration: const InputDecoration(labelText: 'Type'),
+                  decoration: InputDecoration(labelText: l10n.studioType),
                   items: LessonExerciseType.values
-                      .map((t) => DropdownMenuItem(value: t, child: Text(t.labelFr)))
+                      .map((t) => DropdownMenuItem(
+                          value: t,
+                          child: Text(lessonExerciseTypeLabel(l10n, t))))
                       .toList(),
                   onChanged: (v) {
                     if (v != null) setDlg(() => type = v);
                   },
                 ),
                 const SizedBox(height: 8),
-                TextField(controller: promptCtrl, decoration: const InputDecoration(labelText: 'Consigne')),
+                TextField(
+                    controller: promptCtrl,
+                    decoration:
+                        InputDecoration(labelText: l10n.studioPrompt)),
                 const SizedBox(height: 8),
-                TextField(controller: beforeCtrl, decoration: const InputDecoration(labelText: 'Avant le trou')),
+                TextField(
+                    controller: beforeCtrl,
+                    decoration:
+                        InputDecoration(labelText: l10n.studioBeforeGap)),
                 const SizedBox(height: 8),
-                TextField(controller: afterCtrl, decoration: const InputDecoration(labelText: 'Après le trou')),
+                TextField(
+                    controller: afterCtrl,
+                    decoration:
+                        InputDecoration(labelText: l10n.studioAfterGap)),
                 const SizedBox(height: 8),
-                TextField(controller: answerCtrl, decoration: const InputDecoration(labelText: 'Réponse attendue')),
+                TextField(
+                    controller: answerCtrl,
+                    decoration: InputDecoration(
+                        labelText: l10n.practiceExpectedAnswerLabel)),
                 if (type == LessonExerciseType.qcm) ...[
                   const SizedBox(height: 8),
                   TextField(
                     controller: distractorsCtrl,
-                    decoration: const InputDecoration(labelText: 'Distracteurs (séparés par virgule)'),
+                    decoration: InputDecoration(
+                        labelText: l10n.studioDistractorsCsv),
                   ),
                 ],
                 const SizedBox(height: 8),
-                TextField(controller: explanationCtrl, decoration: const InputDecoration(labelText: 'Explication')),
+                TextField(
+                    controller: explanationCtrl,
+                    decoration:
+                        InputDecoration(labelText: l10n.studioExplanation)),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('ANNULER')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(l10n.studioCancel)),
             FilledButton(
               onPressed: () {
                 if (answerCtrl.text.trim().isEmpty) return;
@@ -597,7 +640,7 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
                 });
                 Navigator.pop(ctx);
               },
-              child: const Text('AJOUTER'),
+              child: Text(l10n.studioAdd),
             ),
           ],
         ),

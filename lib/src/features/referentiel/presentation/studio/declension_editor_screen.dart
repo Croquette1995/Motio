@@ -6,6 +6,8 @@ import '../../../../core/theme/bauhaus_theme.dart';
 import '../../application/referentiel_controllers.dart';
 import '../../domain/declension.dart';
 import '../../domain/grammar_profile.dart';
+import '../../../../../l10n/generated/app_localizations.dart';
+import '../grammar_type_l10n.dart';
 
 class DeclensionEditorScreen extends ConsumerStatefulWidget {
   final DeclensionRecord? initialRecord;
@@ -54,18 +56,20 @@ class _DeclensionEditorScreenState extends ConsumerState<DeclensionEditorScreen>
   Widget build(BuildContext context) {
     final langAsync = ref.watch(activeLanguageRecordProvider);
     final b = context.bauhaus;
+    final l10n = AppLocalizations.of(context);
 
     return langAsync.when(
       loading: () => Scaffold(
-        appBar: AppBar(title: const Text('ÉDITEUR DÉCLINAISON')),
+        appBar: AppBar(title: Text(l10n.studioDeclensionEditorTitle)),
         body: Center(child: CircularProgressIndicator(color: b.slate)),
       ),
-      error: (e, _) => Scaffold(body: Center(child: Text('Erreur : $e'))),
+      error: (e, _) =>
+          Scaffold(body: Center(child: Text(l10n.referentielLoadError(e.toString())))),
       data: (lang) {
         if (lang == null || !lang.grammarProfile.hasDeclensions) {
           return Scaffold(
-            appBar: AppBar(title: const Text('DÉCLINAISON')),
-            body: const Center(child: Text('Les déclinaisons ne sont pas activées pour cette langue.')),
+            appBar: AppBar(title: Text(l10n.declensionTitle)),
+            body: Center(child: Text(l10n.studioDeclensionsDisabled)),
           );
         }
 
@@ -89,13 +93,15 @@ class _DeclensionEditorScreenState extends ConsumerState<DeclensionEditorScreen>
         return Scaffold(
           appBar: AppBar(
             title: Text(
-              widget.initialRecord == null ? 'NOUVELLE DÉCLINAISON' : 'ÉDITER ${widget.initialRecord!.lemma}',
+              widget.initialRecord == null
+                  ? l10n.referentielNewDeclension
+                  : l10n.studioEditRecord(widget.initialRecord!.lemma),
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
             actions: [
               TextButton.icon(
                 icon: const Icon(Icons.save_outlined),
-                label: const Text('ENREGISTRER'),
+                label: Text(l10n.studioSave),
                 onPressed: () => _save(lang),
               ),
             ],
@@ -115,14 +121,18 @@ class _DeclensionEditorScreenState extends ConsumerState<DeclensionEditorScreen>
                   children: [
                     TextField(
                       controller: _lemmaCtrl,
-                      decoration: const InputDecoration(labelText: 'Lemme'),
+                      decoration: InputDecoration(labelText: l10n.studioLemma),
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<DeclensionPos>(
                       initialValue: _pos,
-                      decoration: const InputDecoration(labelText: 'Partie du discours (POS)'),
+                      decoration:
+                          InputDecoration(labelText: l10n.studioPos),
                       items: availablePos
-                          .map((p) => DropdownMenuItem(value: p, child: Text('${p.code} — ${p.labelFr}')))
+                          .map((p) => DropdownMenuItem(
+                              value: p,
+                              child: Text(
+                                  '${p.code} — ${declensionPosLabel(l10n, p)}')))
                           .toList(),
                       onChanged: (v) {
                         if (v == null) return;
@@ -140,7 +150,8 @@ class _DeclensionEditorScreenState extends ConsumerState<DeclensionEditorScreen>
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
                           initialValue: profile.genders.contains(_gender) ? _gender : null,
-                          decoration: const InputDecoration(labelText: 'Genre intrinsèque'),
+                          decoration:
+                              InputDecoration(labelText: l10n.studioIntrinsicGender),
                           items: profile.genders
                               .map((g) => DropdownMenuItem(value: g, child: Text(g)))
                               .toList(),
@@ -153,7 +164,8 @@ class _DeclensionEditorScreenState extends ConsumerState<DeclensionEditorScreen>
                           initialValue: profile.declensionClasses.contains(_declensionClass)
                               ? _declensionClass
                               : null,
-                          decoration: const InputDecoration(labelText: 'Classe de déclinaison (NOUN)'),
+                          decoration: InputDecoration(
+                              labelText: l10n.studioDeclensionClass),
                           items: profile.declensionClasses
                               .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                               .toList(),
@@ -163,13 +175,13 @@ class _DeclensionEditorScreenState extends ConsumerState<DeclensionEditorScreen>
                     ],
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Mot irrégulier'),
+                      title: Text(l10n.studioIrregularWord),
                       value: _isIrregular,
                       onChanged: (v) => setState(() => _isIrregular = v),
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Mot invariable'),
+                      title: Text(l10n.studioInvariableWord),
                       value: _isInvariable,
                       onChanged: (v) => setState(() => _isInvariable = v),
                     ),
@@ -177,8 +189,8 @@ class _DeclensionEditorScreenState extends ConsumerState<DeclensionEditorScreen>
                       contentPadding: EdgeInsets.zero,
                       title: Text(
                         hasNeedsReview
-                            ? 'Publié (verrouillé : formes à relire)'
-                            : 'Publié (visible aux apprenants)',
+                            ? l10n.studioPublishedLocked
+                            : l10n.studioPublishedVisible,
                       ),
                       value: hasNeedsReview ? false : _isPublished,
                       onChanged: hasNeedsReview
@@ -189,7 +201,8 @@ class _DeclensionEditorScreenState extends ConsumerState<DeclensionEditorScreen>
                     TextField(
                       controller: _noteCtrl,
                       maxLines: 2,
-                      decoration: const InputDecoration(labelText: 'Note pédagogique (FR)'),
+                      decoration:
+                          InputDecoration(labelText: l10n.studioTeachingNote),
                     ),
                   ],
                 ),
@@ -197,7 +210,8 @@ class _DeclensionEditorScreenState extends ConsumerState<DeclensionEditorScreen>
               const SizedBox(height: 16),
               Row(
                 children: [
-                  const Text('GRILLE DES FORMES', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                  Text(l10n.studioFormsGrid,
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                   const Spacer(),
                   Chip(label: Text('$filledCount / ${slots.length}')),
                 ],
@@ -262,15 +276,15 @@ class _DeclensionEditorScreenState extends ConsumerState<DeclensionEditorScreen>
                                   child: TextFormField(
                                     key: ValueKey('decl_form_$key'),
                                     initialValue: existing?.form ?? '',
-                                    decoration: const InputDecoration(
+                                    decoration: InputDecoration(
                                       isDense: true,
-                                      hintText: 'Forme complète...',
+                                      hintText: l10n.studioCompleteFormHint,
                                     ),
                                     onChanged: (val) => _upsertSlot(paradigm, slot, form: val),
                                   ),
                                 ),
                                 IconButton(
-                                  tooltip: 'Irrégulier',
+                                  tooltip: l10n.conjugationIrregular,
                                   icon: Icon(
                                     Icons.bolt,
                                     color: (existing?.isIrregular ?? false) ? b.pastelRed : b.lineGrey,
@@ -280,7 +294,7 @@ class _DeclensionEditorScreenState extends ConsumerState<DeclensionEditorScreen>
                                       : () => _toggleFlag(idx, irregular: true),
                                 ),
                                 IconButton(
-                                  tooltip: 'À relire',
+                                  tooltip: l10n.studioNeedsReviewShort,
                                   icon: Icon(
                                     Icons.flag,
                                     color: (existing?.needsReview ?? false) ? b.pastelRed : b.lineGrey,
@@ -299,7 +313,9 @@ class _DeclensionEditorScreenState extends ConsumerState<DeclensionEditorScreen>
                                     child: TextFormField(
                                       key: ValueKey('decl_art_$key'),
                                       initialValue: existing.article ?? '',
-                                      decoration: const InputDecoration(isDense: true, labelText: 'Article'),
+                                      decoration: InputDecoration(
+                                          isDense: true,
+                                          labelText: l10n.studioArticle),
                                       onChanged: (val) => _upsertSlot(paradigm, slot, article: val),
                                     ),
                                   ),
@@ -308,7 +324,9 @@ class _DeclensionEditorScreenState extends ConsumerState<DeclensionEditorScreen>
                                     child: TextFormField(
                                       key: ValueKey('decl_bare_$key'),
                                       initialValue: existing.bareForm ?? '',
-                                      decoration: const InputDecoration(isDense: true, labelText: 'Mot nu'),
+                                      decoration: InputDecoration(
+                                          isDense: true,
+                                          labelText: l10n.studioBareWord),
                                       onChanged: (val) => _upsertSlot(paradigm, slot, bareForm: val),
                                     ),
                                   ),
@@ -320,9 +338,9 @@ class _DeclensionEditorScreenState extends ConsumerState<DeclensionEditorScreen>
                               TextFormField(
                                 key: ValueKey('decl_note_$key'),
                                 initialValue: existing.exceptionNote?['fr'] ?? '',
-                                decoration: const InputDecoration(
+                                decoration: InputDecoration(
                                   isDense: true,
-                                  labelText: "Note d'exception (FR)",
+                                  labelText: l10n.studioExceptionNote,
                                 ),
                                 onChanged: (val) => _upsertSlot(paradigm, slot, note: val),
                               ),

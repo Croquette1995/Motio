@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lexiflow/src/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lexiflow/l10n/generated/app_localizations.dart';
 
 void main() {
   setUp(() {
@@ -16,7 +17,7 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
-        const ProviderScope(child: MaterialApp(home: OnboardingScreen())),
+        const ProviderScope(child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), home: OnboardingScreen())),
       );
       await tester.pumpAndSettle();
 

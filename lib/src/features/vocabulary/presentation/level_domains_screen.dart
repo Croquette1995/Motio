@@ -11,7 +11,10 @@ import '../../settings/presentation/level_unlock_dialog.dart';
 import '../application/category_progress_service.dart';
 import '../application/level_coverage_controller.dart';
 import '../domain/level_coverage_service.dart';
+import '../../../../l10n/generated/app_localizations.dart';
+import '../../settings/presentation/cefr_l10n.dart';
 import '../domain/word.dart';
+import '../domain/word_categorizer_service.dart';
 import 'vocabulary_controller.dart';
 import 'widgets/tatoeba_examples_sheet.dart';
 
@@ -30,6 +33,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
   Widget build(BuildContext context) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final activeUserLevel = ref.watch(userLevelProvider);
     final unlockState = ref.watch(levelUnlockDisplayProvider);
     final currentLevel = _selectedLevel ?? activeUserLevel;
@@ -52,21 +56,22 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
               ),
             ),
             const SizedBox(width: 10),
-            const Text(
-              'DOMAINES & PROGRESSION',
-              style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.5, fontSize: 16),
+            Text(
+              l10n.domainsTitle,
+              style: const TextStyle(
+                  fontWeight: FontWeight.w800, letterSpacing: 0.5, fontSize: 16),
             ),
           ],
         ),
         actions: [
           IconButton(
             icon: const Icon(Icons.bolt),
-            tooltip: 'Enrichir mon niveau',
+            tooltip: l10n.commonEnrichTooltip,
             onPressed: () => context.push('/enrichment'),
           ),
           IconButton(
             icon: const Icon(Icons.settings),
-            tooltip: 'Paramètres',
+            tooltip: l10n.commonSettingsTooltip,
             onPressed: () => context.push('/settings'),
           ),
         ],
@@ -160,7 +165,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
               error: (err, _) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(20),
-                  child: Text('Erreur lors du calcul de la progression: $err'),
+                  child: Text(l10n.domainsProgressError(err.toString())),
                 ),
               ),
               data: (data) {
@@ -176,7 +181,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
                     Row(
                       children: [
                         Text(
-                          'DOMAINES (${data.categories.length})',
+                          l10n.domainsCount(data.categories.length),
                           style: t.labelSmall?.copyWith(
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.2,
@@ -185,7 +190,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
                         ),
                         const Spacer(),
                         Text(
-                          'Niveau ${data.level.code}',
+                          l10n.domainsLevelLabel(data.level.code),
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -210,7 +215,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
                             Icon(Icons.inbox, size: 40, color: b.slate.withValues(alpha: 0.5)),
                             const SizedBox(height: 10),
                             Text(
-                              'Aucun mot répertorié dans ce niveau pour l\'instant.',
+                              l10n.domainsEmpty,
                               style: t.bodyMedium?.copyWith(
                                 color: b.slate.withValues(alpha: 0.8),
                                 fontWeight: FontWeight.w600,
@@ -223,7 +228,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
                                 foregroundColor: b.cardSurface,
                               ),
                               icon: const Icon(Icons.bolt, size: 18),
-                              label: const Text('Enrichir ce niveau en 1 clic'),
+                              label: Text(l10n.domainsEnrichCta),
                               onPressed: () => context.push('/enrichment'),
                             ),
                           ],
@@ -252,6 +257,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
   ) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -274,7 +280,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
             children: [
               Expanded(
                 child: Text(
-                  data.level.label.toUpperCase(),
+                  cefrLevelLabel(l10n, data.level).toUpperCase(),
                   style: t.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                     color: b.slate,
@@ -292,8 +298,8 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
                       borderRadius: BorderRadius.circular(4),
                       border: Border.all(color: b.slate, width: 1),
                     ),
-                    child: Text(
-                      'RÉVISION ${data.level.code}',
+                                        child: Text(
+                      l10n.domainsLevelRevision(data.level.code),
                       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11),
                     ),
                   ),
@@ -306,7 +312,8 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
                   border: Border.all(color: b.slate, width: 1),
                 ),
                 child: Text(
-                  '${data.totalWords} / ${data.level.levelWordQuota} mots',
+                  l10n.domainsWordQuota(
+                      data.totalWords, data.level.levelWordQuota),
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11),
                 ),
               ),
@@ -314,7 +321,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            data.level.description,
+            cefrLevelDescription(l10n, data.level),
             style: t.bodySmall?.copyWith(color: b.slate.withValues(alpha: 0.7)),
           ),
           const SizedBox(height: 12),
@@ -329,7 +336,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'COUVERTURE ${coverage.languageCode.toUpperCase()}',
+                      l10n.domainsCoverage(coverage.languageCode.toUpperCase()),
                       style: t.labelSmall?.copyWith(
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.2,
@@ -338,8 +345,8 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
                     ),
                     Text(
                       coverage.isQuotaReached
-                          ? 'Quota atteint'
-                          : 'Reste ${coverage.remainingWords} mots',
+                          ? l10n.domainsQuotaReached
+                          : l10n.domainsRemaining(coverage.remainingWords),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -363,7 +370,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
             ),
             loading: () => const SizedBox.shrink(),
             error: (err, _) => Text(
-              'Couverture indisponible : $err',
+              l10n.domainsCoverageError(err.toString()),
               style: t.bodySmall?.copyWith(color: b.slate.withValues(alpha: 0.6)),
             ),
           ),
@@ -384,10 +391,10 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildStatBadge(b.pastelMint, 'MAÎTRISÉS : ${data.totalMastered}'),
-              _buildStatBadge(b.pastelYellow, 'RÉVISION : ${data.totalReview}'),
-              _buildStatBadge(b.pastelBlue, 'EN COURS : ${data.totalLearning}'),
-              _buildStatBadge(b.chalk, 'NOUVEAUX : ${data.totalNew}'),
+              _buildStatBadge(b.pastelMint, l10n.domainsMasteredBadge(data.totalMastered)),
+              _buildStatBadge(b.pastelYellow, l10n.domainsReviewBadge(data.totalReview)),
+              _buildStatBadge(b.pastelBlue, l10n.domainsLearningBadge(data.totalLearning)),
+              _buildStatBadge(b.chalk, l10n.domainsNewBadge(data.totalNew)),
             ],
           ),
         ],
@@ -419,6 +426,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
   ) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final isExpanded = _expandedCategories.contains(cat.categoryName);
 
     return Container(
@@ -471,7 +479,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              cat.domain.labelFr,
+                              _semanticDomainLabel(l10n, cat.domain),
                               style: t.titleMedium?.copyWith(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 16,
@@ -479,7 +487,8 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
                               ),
                             ),
                             Text(
-                              '${cat.categoryName} · ${cat.totalCount} mot(s)',
+                              l10n.domainsCategorySubtitle(
+                                  cat.categoryName, cat.totalCount),
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
@@ -497,7 +506,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
                           border: Border.all(color: b.slate, width: 1),
                         ),
                         child: Text(
-                          cat.statusLabel.toUpperCase(),
+                          _categoryStatusLabel(l10n, cat).toUpperCase(),
                           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 9),
                         ),
                       ),
@@ -519,7 +528,8 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Maîtrise : ${(cat.masteryRate * 100).toInt()}% (${cat.masteredCount}/${cat.totalCount})',
+                        l10n.domainsMastery((cat.masteryRate * 100).toInt(),
+                            cat.masteredCount, cat.totalCount),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -527,7 +537,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
                         ),
                       ),
                       Text(
-                        '${cat.totalCount - cat.newCount} étudié(s)',
+                        l10n.domainsStudied(cat.totalCount - cat.newCount),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -550,7 +560,8 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
               child: Column(
                 children: [
                   for (final word in cat.words)
-                    _buildWordLearningCard(context, word, progressMap[word.id] ?? 'Nouveau'),
+                    _buildWordLearningCard(
+                        context, word, progressMap[word.id] ?? statusNew),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
@@ -558,7 +569,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
                       side: BorderSide(color: b.slate, width: 1.2),
                     ),
                     icon: const Icon(Icons.bolt, size: 16),
-                    label: const Text('Enrichir mon niveau en 1 clic'),
+                    label: Text(l10n.domainsEnrichExpandedCta),
                     onPressed: () => context.push('/enrichment'),
                   ),
                 ],
@@ -621,13 +632,14 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
   Widget _buildWordLearningCard(BuildContext context, Word word, String status) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final voiceNotifier = ref.read(voiceSettingsProvider.notifier);
 
     final (Color statusBg, Color statusFg) = switch (status) {
-      'Maîtrisé' => (b.pastelMint, b.slate),
-      'À réviser' => (b.pastelRed, b.slate),
-      'En révision' => (b.pastelYellow, b.slate),
-      'En apprentissage' => (b.pastelBlue, b.slate),
+      statusMastered => (b.pastelMint, b.slate),
+      statusDue => (b.pastelRed, b.slate),
+      statusReview => (b.pastelYellow, b.slate),
+      statusLearning => (b.pastelBlue, b.slate),
       _ => (b.chalk, b.slate),
     };
 
@@ -678,7 +690,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
                   border: Border.all(color: b.slate, width: 0.8),
                 ),
                 child: Text(
-                  status.toUpperCase(),
+                  vocabularyStatusLabel(l10n, status).toUpperCase(),
                   style: TextStyle(
                     fontSize: 9,
                     fontWeight: FontWeight.w800,
@@ -718,7 +730,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
             children: [
               IconButton(
                 icon: const Icon(Icons.volume_up, size: 18),
-                tooltip: 'Écouter le mot',
+                tooltip: l10n.domainsListenWord,
                 constraints: const BoxConstraints(),
                 padding: const EdgeInsets.only(right: 12),
                 onPressed: () {
@@ -733,7 +745,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
                 ),
                 icon: Icon(Icons.library_books, size: 14, color: b.slate),
                 label: Text(
-                  'Autres exemples Tatoeba',
+                  l10n.domainsOtherTatoebaExamples,
                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: b.slate),
                 ),
                 onPressed: () {
@@ -743,7 +755,7 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
               const Spacer(),
               IconButton(
                 icon: const Icon(Icons.edit_note, size: 20),
-                tooltip: 'S\'entraîner sur cette carte',
+                tooltip: l10n.domainsPracticeTooltip,
                 constraints: const BoxConstraints(),
                 padding: EdgeInsets.zero,
                 onPressed: () async {
@@ -762,4 +774,17 @@ class _LevelDomainsScreenState extends ConsumerState<LevelDomainsScreen> {
       ),
     );
   }
+}
+
+String _categoryStatusLabel(AppLocalizations l10n, CategoryProgressData cat) {
+  return switch (cat.statusKey) {
+    'empty' => l10n.domainsStatusEmpty,
+    'mastered' => l10n.domainsStatusMastered,
+    'inProgress' => l10n.domainsStatusInProgress,
+    _ => l10n.domainsStatusNotStarted,
+  };
+}
+
+String _semanticDomainLabel(AppLocalizations l10n, SemanticDomain domain) {
+  return l10n.localeName == 'en' ? domain.labelEn : domain.labelFr;
 }

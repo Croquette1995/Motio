@@ -10,6 +10,7 @@ import 'package:lexiflow/src/features/settings/application/user_level_controller
 import 'package:lexiflow/src/features/vocabulary/data/tatoeba_service.dart';
 import 'package:lexiflow/src/features/vocabulary/domain/tatoeba_sentence.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lexiflow/l10n/generated/app_localizations.dart';
 
 class _TatoebaOfflineStub extends TatoebaService {
   @override
@@ -63,7 +64,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        const ProviderScope(child: MaterialApp(home: OnboardingScreen())),
+        const ProviderScope(child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), home: OnboardingScreen())),
       );
 
       expect(find.text('Bienvenue dans Motio'), findsOneWidget);
@@ -82,7 +83,7 @@ void main() {
     ) async {
       useTallViewport(tester);
       await tester.pumpWidget(
-        const ProviderScope(child: MaterialApp(home: OnboardingScreen())),
+        const ProviderScope(child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), home: OnboardingScreen())),
       );
 
       await tester.tap(find.text('Niveau B2 · Avancé'));
@@ -113,7 +114,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp.router(routerConfig: router),
+          child: MaterialApp.router(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), routerConfig: router),
         ),
       );
       await tester.pumpAndSettle();
@@ -150,7 +151,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp.router(routerConfig: router),
+          child: MaterialApp.router(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), routerConfig: router),
         ),
       );
       await tester.pumpAndSettle();
