@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../core/theme/bauhaus_theme.dart';
 import '../application/level_up_suggestion_controller.dart';
+import 'settings_l10n.dart';
 
 /// Bannière de suggestion de montée en niveau affichée sur le dashboard
 /// quand les critères de maîtrise du niveau actif sont atteints. Se replie
@@ -13,6 +15,7 @@ class LevelUpBanner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(levelUpSuggestionDisplayProvider);
     if (!state.isBannerVisible) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
     final suggestion = state.suggestion!;
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
@@ -40,7 +43,7 @@ class LevelUpBanner extends ConsumerWidget {
               Icon(Icons.emoji_events, size: 18, color: b.slate),
               const SizedBox(width: 8),
               Text(
-                'MONTÉE EN NIVEAU',
+                l10n.levelUpBannerTitle,
                 style: t.labelSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.8,
@@ -51,7 +54,7 @@ class LevelUpBanner extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            suggestion.message(),
+            levelUpSuggestionMessage(l10n, suggestion),
             style: t.bodyMedium?.copyWith(
               fontWeight: FontWeight.w700,
               color: b.slate,
@@ -65,7 +68,7 @@ class LevelUpBanner extends ConsumerWidget {
                   onPressed: () => ref
                       .read(levelUpSuggestionStateProvider.notifier)
                       .accept(),
-                  child: Text('PASSER AU ${suggestion.targetLevel.code}'),
+                  child: Text(l10n.levelUpBannerAccept(suggestion.targetLevel.code)),
                 ),
               ),
               const SizedBox(width: 12),
@@ -74,7 +77,7 @@ class LevelUpBanner extends ConsumerWidget {
                   onPressed: () => ref
                       .read(levelUpSuggestionStateProvider.notifier)
                       .decline(),
-                  child: const Text('PLUS TARD'),
+                  child: Text(l10n.levelUpBannerLater),
                 ),
               ),
             ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../core/theme/bauhaus_theme.dart';
 import '../../vocabulary/application/category_progress_service.dart';
 import '../../vocabulary/presentation/vocabulary_controller.dart';
@@ -8,6 +9,7 @@ import '../application/learning_reset_service.dart';
 import '../application/level_up_suggestion_controller.dart';
 import '../application/level_unlock_controller.dart';
 import '../application/user_level_controller.dart';
+import 'settings_l10n.dart';
 
 /// Dialogue « Recommencer » en deux étapes :
 /// 1. choix explicite de ce qui est réinitialisé (cases à cocher) ;
@@ -42,6 +44,7 @@ class _LearningResetDialogState extends ConsumerState<LearningResetDialog> {
 
   Future<void> _runReset() async {
     setState(() => _running = true);
+    final l10n = AppLocalizations.of(context);
     final options = _options;
     final navigator = Navigator.of(context, rootNavigator: true);
     final messenger = ScaffoldMessenger.maybeOf(context);
@@ -68,7 +71,7 @@ class _LearningResetDialogState extends ConsumerState<LearningResetDialog> {
       router?.go('/onboarding');
     } else {
       messenger?.showSnackBar(
-        SnackBar(content: Text(summary.message())),
+        SnackBar(content: Text(learningResetSummaryMessage(l10n, summary))),
       );
     }
   }
@@ -77,6 +80,7 @@ class _LearningResetDialogState extends ConsumerState<LearningResetDialog> {
   Widget build(BuildContext context) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(10),
       side: BorderSide(color: b.slate, width: 1.5),
@@ -114,24 +118,20 @@ class _LearningResetDialogState extends ConsumerState<LearningResetDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Récapitulatif de l\u2019opération :',
+                l10n.settingsResetRecapTitle,
                 style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 10),
               if (_resetProgress)
-                _recapRow(context, Icons.spa, 'La progression SRS repart de zéro.'),
+                _recapRow(context, Icons.spa, l10n.settingsResetRecapProgress),
               if (_deleteTatoebaWords)
-                _recapRow(
-                    context,
-                    Icons.delete_outline,
-                    'Les mots ajoutés depuis Tatoeba seront supprimés '
-                    '(le référentiel embarqué est conservé).'),
+                _recapRow(context, Icons.delete_outline,
+                    l10n.settingsResetRecapTatoeba),
               if (_relaunchOnboarding)
-                _recapRow(context, Icons.school,
-                    'L\u2019onboarding sera relancé : nouvelle langue et nouveau niveau de départ.'),
+                _recapRow(context, Icons.school, l10n.settingsResetRecapOnboarding),
               const SizedBox(height: 12),
               Text(
-                'Cette action est définitive.',
+                l10n.settingsResetIrreversible,
                 style: t.bodySmall?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: b.pastelRed,
@@ -144,28 +144,25 @@ class _LearningResetDialogState extends ConsumerState<LearningResetDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Choisis ce que tu veux réinitialiser. Tu peux tout annuler '
-                'jusqu\u2019à l\u2019étape finale. Le référentiel embarqué '
-                '(vocabulaire intégré, grammaire, conjugaisons, déclinaisons) '
-                'n\u2019est jamais supprimé.',
+                l10n.settingsResetIntro,
                 style: t.bodySmall?.copyWith(height: 1.4),
               ),
               const SizedBox(height: 8),
               checkboxTile(
-                'Réinitialiser la progression',
-                'Raz de la progression SRS (révisions, maîtrise) et des leçons.',
+                l10n.settingsResetProgressTitle,
+                l10n.settingsResetProgressSubtitle,
                 _resetProgress,
                 (v) => setState(() => _resetProgress = v ?? false),
               ),
               checkboxTile(
-                'Supprimer les mots ajoutés depuis Tatoeba',
-                'Les mots que tu as ajoutés toi-même ; le référentiel intégré est conservé.',
+                l10n.settingsResetTatoebaTitle,
+                l10n.settingsResetTatoebaSubtitle,
                 _deleteTatoebaWords,
                 (v) => setState(() => _deleteTatoebaWords = v ?? false),
               ),
               checkboxTile(
-                'Relancer l\u2019onboarding',
-                'Re-choisir la langue apprise et le niveau de départ (A1→B2).',
+                l10n.settingsResetOnboardingTitle,
+                l10n.settingsResetOnboardingSubtitle,
                 _relaunchOnboarding,
                 (v) => setState(() => _relaunchOnboarding = v ?? false),
               ),
@@ -182,7 +179,7 @@ class _LearningResetDialogState extends ConsumerState<LearningResetDialog> {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'Tout recommencer ?',
+                    l10n.settingsResetFinalTitle,
                     style: t.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800),
                   ),
@@ -195,7 +192,7 @@ class _LearningResetDialogState extends ConsumerState<LearningResetDialog> {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'Recommencer ?',
+                    l10n.settingsResetDialogTitle,
                     style:
                         t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
                   ),
@@ -220,13 +217,13 @@ class _LearningResetDialogState extends ConsumerState<LearningResetDialog> {
           : [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Annuler'),
+                child: Text(l10n.commonCancel),
               ),
               if (_showFinalConfirmation)
                 TextButton(
                   onPressed: () =>
                       setState(() => _showFinalConfirmation = false),
-                  child: const Text('Retour'),
+                  child: Text(l10n.commonBack),
                 ),
               FilledButton(
                 style: FilledButton.styleFrom(
@@ -239,7 +236,9 @@ class _LearningResetDialogState extends ConsumerState<LearningResetDialog> {
                         ? _runReset
                         : () =>
                             setState(() => _showFinalConfirmation = true),
-                child: Text(_showFinalConfirmation ? 'RECOMMENCER' : 'CONTINUER'),
+                child: Text(_showFinalConfirmation
+                    ? l10n.settingsResetConfirm
+                    : l10n.settingsResetContinue),
               ),
             ],
     );

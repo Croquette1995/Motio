@@ -158,7 +158,7 @@ class VocabEnrichmentNotifier extends Notifier<VocabEnrichmentState> {
     } catch (e) {
       state = state.copyWith(
         phase: VocabEnrichmentPhase.failed,
-        errorMessage: 'Erreur pendant l\u2019enrichissement : $e',
+        errorMessage: e.toString(),
       );
     }
   }

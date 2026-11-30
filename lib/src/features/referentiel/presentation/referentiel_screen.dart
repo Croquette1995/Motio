@@ -5,6 +5,7 @@ import '../../../core/theme/bauhaus_theme.dart';
 import '../application/referentiel_controllers.dart';
 import '../domain/declension.dart';
 import '../domain/grammar_profile.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 
 enum _ReferentielSection { lessons, conjugations, declensions }
 
@@ -27,6 +28,7 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
     final langsAsync = ref.watch(referentielLanguagesProvider);
     final activeLangAsync = ref.watch(activeLanguageRecordProvider);
     final isStudio = ref.watch(referentielStudioModeProvider);
+    final l10n = AppLocalizations.of(context);
 
     final activeLang = activeLangAsync.valueOrNull;
     final hasDeclensions = activeLang?.grammarProfile.hasDeclensions ?? false;
@@ -49,8 +51,8 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
               ),
             ),
             const SizedBox(width: 10),
-            const Text(
-              'RÉFÉRENTIEL',
+            Text(
+              l10n.referentielTitle,
               style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.5, fontSize: 16),
             ),
           ],
@@ -64,7 +66,7 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
                 size: 15,
                 color: b.slate,
               ),
-              label: Text(isStudio ? 'STUDIO' : 'APPRENANT'),
+              label: Text(isStudio ? l10n.referentielStudioMode : l10n.referentielLearnerMode),
               selected: isStudio,
               selectedColor: b.pastelYellow,
               onSelected: (v) =>
@@ -73,7 +75,7 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.settings),
-            tooltip: 'Paramètres',
+            tooltip: l10n.commonSettingsTooltip,
             onPressed: () => context.push('/settings'),
           ),
         ],
@@ -99,7 +101,8 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
-                        label: Text('${lang.code.toUpperCase()} · ${lang.displayName()}'),
+                        label: Text(
+                            '${lang.code.toUpperCase()} · ${lang.displayName()}'),
                         selected: selected,
                         selectedColor: b.pastelBlue,
                         onSelected: (_) {
@@ -120,7 +123,7 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
               children: [
                 _subTabButton(
                   context,
-                  label: 'LEÇONS',
+                  label: l10n.referentielLessonsTab,
                   selected: effectiveSection == _ReferentielSection.lessons,
                   accent: b.pastelYellow,
                   onTap: () => setState(() => _section = _ReferentielSection.lessons),
@@ -128,7 +131,7 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
                 const SizedBox(width: 8),
                 _subTabButton(
                   context,
-                  label: 'CONJUGAISONS',
+                  label: l10n.referentielConjugationsTab,
                   selected: effectiveSection == _ReferentielSection.conjugations,
                   accent: b.pastelBlue,
                   onTap: () => setState(() => _section = _ReferentielSection.conjugations),
@@ -137,7 +140,7 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
                   const SizedBox(width: 8),
                   _subTabButton(
                     context,
-                    label: 'DÉCLINAISONS',
+                    label: l10n.referentielDeclensionsTab,
                     selected: effectiveSection == _ReferentielSection.declensions,
                     accent: b.pastelMint,
                     onTap: () => setState(() => _section = _ReferentielSection.declensions),
@@ -158,9 +161,10 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
                       icon: const Icon(Icons.add, size: 16),
                       label: Text(
                         switch (effectiveSection) {
-                          _ReferentielSection.lessons => 'NOUVELLE LEÇON',
-                          _ReferentielSection.conjugations => 'NOUVEAU VERBE',
-                          _ReferentielSection.declensions => 'NOUVELLE DÉCLINAISON',
+                          _ReferentielSection.lessons => l10n.referentielNewLesson,
+                          _ReferentielSection.conjugations => l10n.referentielNewVerb,
+                          _ReferentielSection.declensions =>
+                              l10n.referentielNewDeclension,
                         },
                         style: const TextStyle(fontSize: 11),
                       ),
@@ -179,7 +183,8 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
                   const SizedBox(width: 8),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.code, size: 16),
-                    label: const Text('JSON & IA', style: TextStyle(fontSize: 11)),
+                    label: Text(l10n.referentielJsonAndAi,
+                        style: const TextStyle(fontSize: 11)),
                     onPressed: () => context.push('/referentiel/studio/import'),
                   ),
                 ],
@@ -193,10 +198,10 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
               children: [
                 Expanded(
                   child: TextField(
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       isDense: true,
-                      hintText: 'Filtrer...',
-                      prefixIcon: Icon(Icons.search, size: 18),
+                      hintText: l10n.referentielFilterHint,
+                      prefixIcon: const Icon(Icons.search, size: 18),
                     ),
                     onChanged: (v) => setState(() => _search = v.trim().toLowerCase()),
                   ),
@@ -204,7 +209,7 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
                 if (effectiveSection != _ReferentielSection.lessons) ...[
                   const SizedBox(width: 8),
                   FilterChip(
-                    label: const Text('IRR.'),
+                    label: Text(l10n.referentielIrregularFilter),
                     selected: _onlyIrregular,
                     selectedColor: b.pastelRed,
                     onSelected: (v) => setState(() => _onlyIrregular = v),
@@ -220,7 +225,7 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
               child: Row(
                 children: [
                   ChoiceChip(
-                    label: const Text('TOUS POS'),
+                    label: Text(l10n.referentielAllPos),
                     selected: _posFilter == null,
                     onSelected: (_) => setState(() => _posFilter = null),
                   ),
@@ -291,12 +296,13 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
 
   Widget _buildLessonsList(BuildContext context, bool isStudio) {
     final b = context.bauhaus;
+    final l10n = AppLocalizations.of(context);
     final lessonsAsync = ref.watch(referentielLessonsProvider);
     final progressMap = ref.watch(lessonProgressMapProvider).valueOrNull ?? const {};
 
     return lessonsAsync.when(
       loading: () => Center(child: CircularProgressIndicator(color: b.slate)),
-      error: (e, _) => Center(child: Text('Erreur : $e')),
+      error: (e, _) => Center(child: Text(l10n.referentielLoadError(e.toString()))),
       data: (lessons) {
         final filtered = lessons.where((l) {
           if (_search.isEmpty) return true;
@@ -305,7 +311,8 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
         }).toList();
 
         if (filtered.isEmpty) {
-          return const Center(child: Text('Aucune leçon disponible pour cette langue.'));
+          return Center(
+              child: Text(l10n.referentielNoLessons));
         }
 
         return ListView.builder(
@@ -317,13 +324,17 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
             return _cardItem(
               context,
               title: lesson.titleText(),
-              subtitle:
-                  '${lesson.level} · Ordre ${lesson.order} · ${lesson.blocks.length} bloc(s) · ${lesson.exercises.length} exercice(s)',
+              subtitle: l10n.referentielLessonSubtitle(
+                lesson.level,
+                lesson.order,
+                lesson.blocks.length,
+                lesson.exercises.length,
+              ),
               badges: [
                 if (prog != null)
                   _miniBadge(context, '${(prog.score * 100).round()}%', b.pastelMint),
                 if (!lesson.isPublished)
-                  _miniBadge(context, 'BROUILLON', b.pastelRed),
+                  _miniBadge(context, l10n.referentielDraft, b.pastelRed),
               ],
               onTap: () {
                 if (isStudio) {
@@ -345,11 +356,12 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
     bool isStudio,
   ) {
     final b = context.bauhaus;
+    final l10n = AppLocalizations.of(context);
     final conjAsync = ref.watch(referentielConjugationsProvider);
 
     return conjAsync.when(
       loading: () => Center(child: CircularProgressIndicator(color: b.slate)),
-      error: (e, _) => Center(child: Text('Erreur : $e')),
+      error: (e, _) => Center(child: Text(l10n.referentielLoadError(e.toString()))),
       data: (list) {
         final filtered = list.where((c) {
           if (_onlyIrregular && !c.isIrregular) return false;
@@ -358,7 +370,8 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
         }).toList();
 
         if (filtered.isEmpty) {
-          return const Center(child: Text('Aucune conjugaison trouvée.'));
+          return Center(
+              child: Text(l10n.referentielNoConjugations));
         }
 
         return ListView.builder(
@@ -368,19 +381,29 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
             final c = filtered[index];
             final subtitleParts = <String>[
               if (c.group != null) c.group!,
-              if (c.auxiliaries.isNotEmpty) 'aux: ${c.auxiliaries.join('/')}',
-              '${c.forms.length} forme(s)',
+              if (c.auxiliaries.isNotEmpty)
+                l10n.referentielAuxiliaries(c.auxiliaries.join('/')),
+              l10n.referentielFormCount(c.forms.length),
             ];
             return _cardItem(
               context,
               title: c.lemma,
               subtitle: subtitleParts.join(' · '),
               badges: [
-                if (c.isIrregular) _miniBadge(context, 'IRR', b.pastelRed.withValues(alpha: 0.4)),
-                if (c.isDefective) _miniBadge(context, 'DÉF', b.pastelYellow),
-                if (c.isPronominal) _miniBadge(context, 'PRON', b.pastelMint.withValues(alpha: 0.4)),
-                if (c.hasNeedsReview) _miniBadge(context, 'À RELIRE', b.pastelRed),
-                if (!c.isPublished) _miniBadge(context, 'BROUILLON', b.chalk),
+                if (c.isIrregular)
+                  _miniBadge(
+                      context, l10n.referentielIrregularBadge,
+                      b.pastelRed.withValues(alpha: 0.4)),
+                if (c.isDefective)
+                  _miniBadge(context, l10n.referentielDefectiveBadge, b.pastelYellow),
+                if (c.isPronominal)
+                  _miniBadge(
+                      context, l10n.referentielPronominalBadge,
+                      b.pastelMint.withValues(alpha: 0.4)),
+                if (c.hasNeedsReview)
+                  _miniBadge(context, l10n.referentielNeedsReviewBadge, b.pastelRed),
+                if (!c.isPublished)
+                  _miniBadge(context, l10n.referentielDraft, b.chalk),
               ],
               onTap: () {
                 if (isStudio) {
@@ -398,11 +421,12 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
 
   Widget _buildDeclensionsList(BuildContext context, bool isStudio) {
     final b = context.bauhaus;
+    final l10n = AppLocalizations.of(context);
     final declAsync = ref.watch(referentielDeclensionsProvider);
 
     return declAsync.when(
       loading: () => Center(child: CircularProgressIndicator(color: b.slate)),
-      error: (e, _) => Center(child: Text('Erreur : $e')),
+      error: (e, _) => Center(child: Text(l10n.referentielLoadError(e.toString()))),
       data: (list) {
         final filtered = list.where((d) {
           if (_onlyIrregular && !d.isIrregular) return false;
@@ -412,7 +436,8 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
         }).toList();
 
         if (filtered.isEmpty) {
-          return const Center(child: Text('Aucune déclinaison trouvée.'));
+          return Center(
+              child: Text(l10n.referentielNoDeclensions));
         }
 
         return ListView.builder(
@@ -424,7 +449,7 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
               d.pos.code,
               if (d.gender != null) d.gender!,
               if (d.declensionClass != null) d.declensionClass!,
-              '${d.forms.length} forme(s)',
+              l10n.referentielFormCount(d.forms.length),
             ];
             return _cardItem(
               context,
@@ -432,10 +457,18 @@ class _ReferentielScreenState extends ConsumerState<ReferentielScreen> {
               subtitle: subtitleParts.join(' · '),
               badges: [
                 _miniBadge(context, d.pos.code, b.pastelBlue.withValues(alpha: 0.3)),
-                if (d.isIrregular) _miniBadge(context, 'IRR', b.pastelRed.withValues(alpha: 0.4)),
-                if (d.isInvariable) _miniBadge(context, 'INV', b.pastelMint.withValues(alpha: 0.4)),
-                if (d.hasNeedsReview) _miniBadge(context, 'À RELIRE', b.pastelRed),
-                if (!d.isPublished) _miniBadge(context, 'BROUILLON', b.chalk),
+                if (d.isIrregular)
+                  _miniBadge(
+                      context, l10n.referentielIrregularBadge,
+                      b.pastelRed.withValues(alpha: 0.4)),
+                if (d.isInvariable)
+                  _miniBadge(
+                      context, l10n.referentielInvariableBadge,
+                      b.pastelMint.withValues(alpha: 0.4)),
+                if (d.hasNeedsReview)
+                  _miniBadge(context, l10n.referentielNeedsReviewBadge, b.pastelRed),
+                if (!d.isPublished)
+                  _miniBadge(context, l10n.referentielDraft, b.chalk),
               ],
               onTap: () {
                 if (isStudio) {

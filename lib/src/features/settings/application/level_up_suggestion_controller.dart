@@ -21,13 +21,6 @@ class LevelUpSuggestion {
   });
 
   CefrLevel get targetLevel => CefrLevel.values[currentLevel.index + 1];
-
-  String message() {
-    final percent =
-        totalWords == 0 ? 0 : ((masteredWords / totalWords) * 100).round();
-    return 'Bravo, tu maîtrises $percent % du niveau ${currentLevel.code} '
-        '→ passer au ${targetLevel.code} ?';
-  }
 }
 
 class LevelUpSuggestionService {

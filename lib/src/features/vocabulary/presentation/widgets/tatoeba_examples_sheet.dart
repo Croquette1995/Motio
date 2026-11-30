@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../../l10n/generated/app_localizations.dart';
 import '../../../../core/theme/bauhaus_theme.dart';
 import '../../../settings/application/voice_settings_controller.dart';
 import '../../domain/tatoeba_sentence.dart';
@@ -52,6 +53,7 @@ class _TatoebaExamplesSheetState extends ConsumerState<TatoebaExamplesSheet> {
   Widget build(BuildContext context) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final voiceNotifier = ref.read(voiceSettingsProvider.notifier);
 
     return Container(
@@ -83,7 +85,7 @@ class _TatoebaExamplesSheetState extends ConsumerState<TatoebaExamplesSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'EXEMPLES EN CONTEXTE TATOEBA',
+                        l10n.tatoebaSheetTitle,
                         style: t.labelSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1.0,
@@ -115,7 +117,7 @@ class _TatoebaExamplesSheetState extends ConsumerState<TatoebaExamplesSheet> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.refresh),
-                  tooltip: 'Tirer d\'autres phrases',
+                  tooltip: l10n.tatoebaReloadTooltip,
                   onPressed: _reloadRandom,
                 ),
                 IconButton(
@@ -141,7 +143,7 @@ class _TatoebaExamplesSheetState extends ConsumerState<TatoebaExamplesSheet> {
                     child: Padding(
                       padding: const EdgeInsets.all(20),
                       child: Text(
-                        'Impossible de charger les exemples de phrases.\nVérifiez votre connexion internet.',
+                        l10n.tatoebaLoadError,
                         textAlign: TextAlign.center,
                         style: t.bodyMedium?.copyWith(color: b.pastelRed),
                       ),
@@ -160,7 +162,7 @@ class _TatoebaExamplesSheetState extends ConsumerState<TatoebaExamplesSheet> {
                           Icon(Icons.search_off, size: 40, color: b.slate.withValues(alpha: 0.4)),
                           const SizedBox(height: 12),
                           Text(
-                            'Aucun exemple supplémentaire trouvé sur Tatoeba pour "${widget.word.term}".',
+                            l10n.tatoebaNoExamples(widget.word.term),
                             textAlign: TextAlign.center,
                             style: t.bodyMedium?.copyWith(color: b.slate.withValues(alpha: 0.7)),
                           ),
@@ -208,7 +210,7 @@ class _TatoebaExamplesSheetState extends ConsumerState<TatoebaExamplesSheet> {
                               ),
                               IconButton(
                                 icon: const Icon(Icons.volume_up, size: 20),
-                                tooltip: 'Écouter la phrase',
+                                tooltip: l10n.tatoebaListenSentence,
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints(),
                                 onPressed: () {
@@ -238,7 +240,7 @@ class _TatoebaExamplesSheetState extends ConsumerState<TatoebaExamplesSheet> {
                           Align(
                             alignment: Alignment.centerRight,
                             child: Text(
-                              'Tatoeba #${s.id} · ${s.license}',
+                              l10n.tatoebaSentenceLicense(s.id, s.license),
                               style: TextStyle(
                                 fontSize: 9,
                                 color: b.slate.withValues(alpha: 0.5),

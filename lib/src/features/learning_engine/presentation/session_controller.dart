@@ -4,14 +4,7 @@ import '../../settings/application/user_level_controller.dart';
 import '../../vocabulary/presentation/vocabulary_controller.dart';
 import '../domain/study_session.dart';
 
-enum PracticeMode {
-  canvas('Écriture manuscrite'),
-  cloze('Phrases à trous'),
-  matching('Association');
-
-  final String label;
-  const PracticeMode(this.label);
-}
+enum PracticeMode { canvas, cloze, matching }
 
 class SessionState {
   final StudySession? studySession;

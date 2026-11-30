@@ -10,6 +10,7 @@ import 'package:lexiflow/src/features/settings/application/user_level_controller
 import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
 import 'package:lexiflow/src/features/vocabulary/presentation/level_domains_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lexiflow/l10n/generated/app_localizations.dart';
 
 class _FixedLevelNotifier extends UserLevelNotifier {
   _FixedLevelNotifier(this.level);
@@ -35,7 +36,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [appDatabaseProvider.overrideWithValue(testDb)],
-        child: MaterialApp(
+        child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), 
           theme: bauhausTheme(),
           home: const LevelDomainsScreen(),
         ),
@@ -75,7 +76,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [appDatabaseProvider.overrideWithValue(testDb)],
-        child: MaterialApp(
+        child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), 
           theme: bauhausTheme(),
           home: Consumer(
             builder: (context, ref, _) {
@@ -128,7 +129,7 @@ void main() {
           appDatabaseProvider.overrideWithValue(testDb),
           userLevelProvider.overrideWith(() => _FixedLevelNotifier(CefrLevel.a2)),
         ],
-        child: MaterialApp(
+        child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), 
           theme: bauhausTheme(),
           home: const LevelDomainsScreen(),
         ),

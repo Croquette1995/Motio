@@ -5,6 +5,7 @@ import '../../../core/theme/bauhaus_theme.dart';
 import '../../settings/application/user_level_controller.dart';
 import '../../settings/domain/cefr_level.dart';
 import '../../../core/database/database_providers.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../application/vocab_enrichment_service.dart';
 import 'vocab_enrichment_controller.dart';
 
@@ -23,6 +24,7 @@ class VocabEnrichmentScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final b = context.bauhaus;
+    final l10n = AppLocalizations.of(context);
     final state = ref.watch(vocabEnrichmentProvider);
     final activeLevel = ref.watch(userLevelProvider);
     final notifier = ref.read(vocabEnrichmentProvider.notifier);
@@ -41,9 +43,9 @@ class VocabEnrichmentScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 10),
-            const Text(
-              'ENRICHISSEMENT',
-              style: TextStyle(
+            Text(
+              l10n.enrichTitle,
+              style: const TextStyle(
                   fontWeight: FontWeight.w800, letterSpacing: 0.5, fontSize: 16),
             ),
           ],
@@ -56,21 +58,22 @@ class VocabEnrichmentScreen extends ConsumerWidget {
             VocabEnrichmentPhase.running =>
               _ProgressView(state: state, level: state.level ?? activeLevel),
             VocabEnrichmentPhase.done => _ResultView(
-                title: 'Enrichissement terminé',
+                title: l10n.enrichDoneTitle,
                 level: state.level ?? activeLevel,
                 addedWords: state.addedWords,
                 sentencesAnalyzed: state.sentencesAnalyzed,
               ),
             VocabEnrichmentPhase.cancelled => _ResultView(
-                title: 'Enrichissement interrompu',
+                title: l10n.enrichCancelledTitle,
                 level: state.level ?? activeLevel,
                 addedWords: state.addedWords,
                 sentencesAnalyzed: state.sentencesAnalyzed,
-                message:
-                    'Les mots déjà ajoutés sont conservés. Relance « Enrichir mon niveau » pour compléter.',
+                message: l10n.enrichCancelledMessage,
               ),
             VocabEnrichmentPhase.failed => _ErrorView(
-                message: state.errorMessage ?? 'Erreur inconnue.',
+                message: state.errorMessage == null
+                    ? l10n.enrichUnknownError
+                    : l10n.enrichFailedMessage(state.errorMessage!),
               ),
             VocabEnrichmentPhase.idle =>
               _IdleView(level: activeLevel, notifier: notifier),
@@ -91,6 +94,7 @@ class _IdleView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final coverageAsync = ref.watch(_levelWordCountProvider(level));
     final quota = VocabEnrichmentService.levelQuota(level);
 
@@ -118,7 +122,7 @@ class _IdleView extends ConsumerWidget {
                 Icon(Icons.auto_awesome, size: 40, color: b.pastelYellow),
                 const SizedBox(height: 12),
                 Text(
-                  'ENRICHIR MON NIVEAU ${level.code}',
+                  l10n.enrichIdleTitle(level.code),
                   style: t.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                     color: b.slate,
@@ -126,9 +130,7 @@ class _IdleView extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Motio récupère automatiquement des phrases Tatoeba, en extrait '
-                  'les mots du niveau ${level.code}, les traduit et les ajoute à ta '
-                  'collection — sans aucun choix à faire.',
+                  l10n.enrichIdleDescription(level.code),
                   style: t.bodyMedium?.copyWith(
                     color: b.slate.withValues(alpha: 0.8),
                     height: 1.4,
@@ -145,7 +147,7 @@ class _IdleView extends ConsumerWidget {
                       border: Border.all(color: b.slate, width: 1),
                     ),
                     child: Text(
-                      'Couverture du ${level.code} : $count / $quota mots',
+                      l10n.enrichCoverage(level.code, count, quota),
                       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
                     ),
                   ),
@@ -170,7 +172,7 @@ class _IdleView extends ConsumerWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Quota du niveau ${level.code} déjà couvert : rien à enrichir pour le moment.',
+                      l10n.enrichQuotaReached(level.code),
                       style: t.bodySmall?.copyWith(
                         fontWeight: FontWeight.w700,
                         color: b.slate,
@@ -188,10 +190,10 @@ class _IdleView extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),
               icon: const Icon(Icons.bolt, size: 20),
-              label: const Text(
-                'ENRICHIR MON NIVEAU',
-                style:
-                    TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.8),
+              label: Text(
+                l10n.enrichCta,
+                style: const TextStyle(
+                    fontWeight: FontWeight.w800, letterSpacing: 0.8),
               ),
               onPressed: () => notifier.startEnrichment(),
             ),
@@ -211,6 +213,7 @@ class _ProgressView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final covered = state.baseWords + state.addedWords;
     final target = state.targetWords;
     final progress =
@@ -225,7 +228,7 @@ class _ProgressView extends ConsumerWidget {
           Icon(Icons.hourglass_top, size: 40, color: b.pastelBlue),
           const SizedBox(height: 12),
           Text(
-            'ENRICHISSEMENT DU ${level.code}',
+            l10n.enrichProgressTitle(level.code),
             style: t.titleMedium?.copyWith(
               fontWeight: FontWeight.w800,
               color: b.slate,
@@ -234,7 +237,7 @@ class _ProgressView extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'L\u2019opération peut prendre quelques minutes : elle est automatique.',
+            l10n.enrichProgressHint,
             style: t.bodySmall?.copyWith(
               color: b.slate.withValues(alpha: 0.7),
             ),
@@ -252,7 +255,7 @@ class _ProgressView extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            '$covered / $target mots ajoutés',
+            l10n.enrichProgressCounter(covered, target),
             style: t.titleSmall?.copyWith(
               fontWeight: FontWeight.w800,
               color: b.slate,
@@ -261,7 +264,7 @@ class _ProgressView extends ConsumerWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${state.sentencesAnalyzed} phrases analysées',
+            l10n.enrichSentences(state.sentencesAnalyzed),
             style: t.bodySmall?.copyWith(
               fontWeight: FontWeight.w600,
               color: b.slate.withValues(alpha: 0.7),
@@ -275,9 +278,9 @@ class _ProgressView extends ConsumerWidget {
               side: const BorderSide(),
             ),
             icon: const Icon(Icons.stop, size: 20),
-            label: const Text(
-              'ANNULER',
-              style: TextStyle(fontWeight: FontWeight.w800),
+            label: Text(
+              l10n.enrichCancel,
+              style: const TextStyle(fontWeight: FontWeight.w800),
             ),
             onPressed: () => ref.read(vocabEnrichmentProvider.notifier).cancel(),
           ),
@@ -306,6 +309,7 @@ class _ResultView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return Padding(
       padding: const EdgeInsets.all(20),
@@ -333,8 +337,8 @@ class _ResultView extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '$addedWords mots ajoutés au ${level.code} · '
-                  '$sentencesAnalyzed phrases analysées',
+                  l10n.enrichResultSummary(
+                      addedWords, level.code, sentencesAnalyzed),
                   style: t.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: b.slate,
@@ -363,9 +367,9 @@ class _ResultView extends ConsumerWidget {
                 side: const BorderSide(),
               ),
               icon: const Icon(Icons.bolt, size: 20),
-              label: const Text(
-                'CONTINUER L\u2019ENRICHISSEMENT',
-                style: TextStyle(fontWeight: FontWeight.w800),
+              label: Text(
+                l10n.enrichContinueCta,
+                style: const TextStyle(fontWeight: FontWeight.w800),
               ),
               onPressed: () => ref.read(vocabEnrichmentProvider.notifier).startEnrichment(),
             ),
@@ -384,6 +388,7 @@ class _ErrorView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return Padding(
       padding: const EdgeInsets.all(20),
@@ -394,7 +399,7 @@ class _ErrorView extends ConsumerWidget {
           Icon(Icons.error_outline, size: 40, color: b.pastelRed),
           const SizedBox(height: 12),
           Text(
-            'ENRICHISSEMENT SUSPENDU',
+            l10n.enrichSuspendedTitle,
             style: t.titleMedium?.copyWith(
               fontWeight: FontWeight.w800,
               color: b.slate,
@@ -418,9 +423,9 @@ class _ErrorView extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(vertical: 14),
             ),
             icon: const Icon(Icons.refresh, size: 20),
-            label: const Text(
-              'RÉESSAYER',
-              style: TextStyle(fontWeight: FontWeight.w800),
+            label: Text(
+              l10n.enrichRetry,
+              style: const TextStyle(fontWeight: FontWeight.w800),
             ),
             onPressed: () =>
                 ref.read(vocabEnrichmentProvider.notifier).startEnrichment(),

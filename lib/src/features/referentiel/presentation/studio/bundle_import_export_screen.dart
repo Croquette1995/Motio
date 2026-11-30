@@ -7,6 +7,7 @@ import '../../../../core/theme/bauhaus_theme.dart';
 import '../../application/ai_prompt_generator.dart';
 import '../../application/referentiel_controllers.dart';
 import '../../application/referentiel_import_service.dart';
+import '../../../../../l10n/generated/app_localizations.dart';
 
 class BundleImportExportScreen extends ConsumerStatefulWidget {
   const BundleImportExportScreen({super.key});
@@ -31,22 +32,25 @@ class _BundleImportExportScreenState extends ConsumerState<BundleImportExportScr
     final langAsync = ref.watch(activeLanguageRecordProvider);
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return langAsync.when(
       loading: () => Scaffold(
-        appBar: AppBar(title: const Text('IMPORT / EXPORT & IA')),
+        appBar: AppBar(title: Text(l10n.studioImportExportTitle)),
         body: Center(child: CircularProgressIndicator(color: b.slate)),
       ),
-      error: (e, _) => Scaffold(body: Center(child: Text('Erreur : $e'))),
+      error: (e, _) =>
+          Scaffold(body: Center(child: Text(l10n.referentielLoadError(e.toString())))),
       data: (lang) {
         if (lang == null) {
-          return const Scaffold(body: Center(child: Text('Aucune langue active.')));
+          return Scaffold(
+              body: Center(child: Text(l10n.studioNoActiveLanguage)));
         }
 
         return Scaffold(
           appBar: AppBar(
             title: Text(
-              'BUNDLE ${lang.code.toUpperCase()} · IMPORT / EXPORT',
+              l10n.studioBundleTitle(lang.code.toUpperCase()),
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
             ),
           ),
@@ -59,7 +63,7 @@ class _BundleImportExportScreenState extends ConsumerState<BundleImportExportScr
                 children: [
                   FilledButton.icon(
                     icon: const Icon(Icons.auto_awesome, size: 18),
-                    label: const Text('COPIER LE PROMPT IA'),
+                    label: Text(l10n.studioCopyAiPrompt),
                     onPressed: () async {
                       final repo = ref.read(referentielRepositoryProvider);
                       final conjs = await repo.getConjugations(lang.id, publishedOnly: false);
@@ -74,14 +78,16 @@ class _BundleImportExportScreenState extends ConsumerState<BundleImportExportScr
                       await Clipboard.setData(ClipboardData(text: prompt));
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Prompt IA (${lang.code}) copié dans le presse-papiers.')),
+                          SnackBar(
+                              content: Text(
+                                  l10n.studioAiPromptCopied(lang.code))),
                         );
                       }
                     },
                   ),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.download_outlined, size: 18),
-                    label: const Text('EXPORTER JSON'),
+                    label: Text(l10n.studioExportJson),
                     onPressed: () async {
                       final repo = ref.read(referentielRepositoryProvider);
                       final bundle = await repo.exportBundle(lang, publishedOnly: false);
@@ -90,7 +96,8 @@ class _BundleImportExportScreenState extends ConsumerState<BundleImportExportScr
                       await Clipboard.setData(ClipboardData(text: pretty));
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Bundle JSON exporté et copié.')),
+                          SnackBar(
+                              content: Text(l10n.studioBundleExported)),
                         );
                       }
                     },
@@ -102,15 +109,17 @@ class _BundleImportExportScreenState extends ConsumerState<BundleImportExportScr
                 controller: _jsonCtrl,
                 maxLines: 14,
                 style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-                decoration: const InputDecoration(
-                  labelText: 'JSON Bundle v1.3 (coller ou éditer)',
+                decoration: InputDecoration(
+                  labelText: l10n.studioJsonBundleLabel,
                   alignLabelWithHint: true,
                 ),
               ),
               const SizedBox(height: 12),
               FilledButton.icon(
                 icon: const Icon(Icons.upload_file),
-                label: Text(_isBusy ? 'IMPORTATION...' : 'IMPORTER (UPSERT)'),
+                label: Text(_isBusy
+                    ? l10n.studioImporting
+                    : l10n.studioImportUpsert),
                 onPressed: _isBusy
                     ? null
                     : () async {
@@ -146,15 +155,19 @@ class _BundleImportExportScreenState extends ConsumerState<BundleImportExportScr
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _report!.success ? 'IMPORT RÉUSSI (BROUILLONS)' : 'ERREURS BLOQUANTES',
+                        _report!.success
+                            ? l10n.studioImportSuccess
+                            : l10n.studioImportErrors,
                         style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 6),
                       if (_report!.success)
                         Text(
-                          'Upsert : ${_report!.upsertedConjugations} conjugaison(s), '
-                          '${_report!.upsertedDeclensions} déclinaison(s), '
-                          '${_report!.upsertedLessons} leçon(s).',
+                          l10n.studioImportUpsertReport(
+                            _report!.upsertedConjugations,
+                            _report!.upsertedDeclensions,
+                            _report!.upsertedLessons,
+                          ),
                         ),
                       if (_report!.errors.isNotEmpty) ...[
                         const SizedBox(height: 8),
@@ -162,20 +175,24 @@ class _BundleImportExportScreenState extends ConsumerState<BundleImportExportScr
                       ],
                       if (_report!.warnings.isNotEmpty) ...[
                         const SizedBox(height: 8),
-                        const Text('Avertissements de complétude :', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                        Text(l10n.studioCompletenessWarnings,
+                            style: TextStyle(
+                                fontWeight: FontWeight.w700, fontSize: 12)),
                         ..._report!.warnings.map((w) => Text('• $w', style: const TextStyle(fontSize: 12))),
                       ],
                       if (_report!.createdSkeletons.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Text(
-                          'Squelettes créés : ${_report!.createdSkeletons.join(', ')}',
+                          l10n.studioCreatedSkeletons(
+                              _report!.createdSkeletons.join(', ')),
                           style: const TextStyle(fontSize: 12),
                         ),
                       ],
                       if (_report!.unpublishedRecords.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Text(
-                          'Repassés en brouillon : ${_report!.unpublishedRecords.join(', ')}',
+                          l10n.studioBackToDrafts(
+                              _report!.unpublishedRecords.join(', ')),
                           style: const TextStyle(fontSize: 12),
                         ),
                       ],

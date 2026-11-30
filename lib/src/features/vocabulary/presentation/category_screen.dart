@@ -7,6 +7,7 @@ import '../../settings/application/level_unlock_controller.dart';
 import '../../settings/domain/cefr_level.dart';
 import '../../settings/presentation/level_unlock_dialog.dart';
 import '../domain/word.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import 'vocabulary_controller.dart';
 import 'widgets/tatoeba_examples_sheet.dart';
 import 'wiktionary_enrichment_widget.dart';
@@ -16,11 +17,12 @@ class CategoryScreen extends ConsumerWidget {
 
   Widget _buildStatusBadge(BuildContext context, String status) {
     final b = context.bauhaus;
+    final l10n = AppLocalizations.of(context);
     final (Color bg, Color fg) = switch (status) {
-      'À réviser' => (b.pastelRed, b.slate),
-      'Maîtrisé' => (b.pastelMint, b.slate),
-      'En révision' => (b.pastelYellow, b.slate),
-      'En apprentissage' => (b.pastelBlue, b.slate),
+      statusDue => (b.pastelRed, b.slate),
+      statusMastered => (b.pastelMint, b.slate),
+      statusReview => (b.pastelYellow, b.slate),
+      statusLearning => (b.pastelBlue, b.slate),
       _ => (b.chalk, b.slate),
     };
 
@@ -32,7 +34,7 @@ class CategoryScreen extends ConsumerWidget {
         border: Border.all(color: b.slate, width: 1),
       ),
       child: Text(
-        status.toUpperCase(),
+        vocabularyStatusLabel(l10n, status).toUpperCase(),
         style: TextStyle(
           fontWeight: FontWeight.w800,
           color: fg,
@@ -54,6 +56,7 @@ class CategoryScreen extends ConsumerWidget {
     final selectedStatus = ref.watch(selectedStatusFilterProvider);
     final progressMapAsync = ref.watch(wordProgressMapProvider);
     final unlockState = ref.watch(levelUnlockDisplayProvider);
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -69,8 +72,8 @@ class CategoryScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 10),
-            const Text(
-              'VOCABULAIRE',
+            Text(
+              l10n.vocabularyTitle,
               style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.5, fontSize: 16),
             ),
           ],
@@ -78,12 +81,12 @@ class CategoryScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.bolt),
-            tooltip: 'Enrichir mon niveau',
+            tooltip: l10n.commonEnrichTooltip,
             onPressed: () => context.push('/enrichment'),
           ),
           IconButton(
             icon: const Icon(Icons.settings),
-            tooltip: 'Paramètres',
+            tooltip: l10n.commonSettingsTooltip,
             onPressed: () => context.push('/settings'),
           ),
         ],
@@ -95,7 +98,7 @@ class CategoryScreen extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
             child: TextField(
               decoration: InputDecoration(
-                hintText: 'Rechercher un mot ou une traduction...',
+                hintText: l10n.vocabularySearchHint,
                 prefixIcon: Icon(Icons.search, color: b.slate),
               ),
               onChanged: (val) {
@@ -112,7 +115,7 @@ class CategoryScreen extends ConsumerWidget {
                   child: Row(
                     children: [
                       ChoiceChip(
-                        label: const Text('TOUTES'),
+                        label: Text(l10n.vocabularyAllCategories),
                         selected: selectedCategory == null,
                         selectedColor: b.pastelYellow,
                         onSelected: (_) {
@@ -160,8 +163,8 @@ class CategoryScreen extends ConsumerWidget {
                     };
 
                     final chipLabel = unlocked && isReview
-                        ? 'RÉVISION ${lvl.code}'
-                        : 'NIVEAU ${lvl.code}';
+                        ? l10n.vocabularyReviewLevelChip(lvl.code)
+                        : l10n.vocabularyLevelChip(lvl.code);
 
                     return Padding(
                       padding: const EdgeInsets.only(right: 8.0),
@@ -195,7 +198,7 @@ class CategoryScreen extends ConsumerWidget {
                 child: Row(
                   children: [
                     FilterChip(
-                      label: const Text('TOUS STATUTS'),
+                      label: Text(l10n.vocabularyAllStatuses),
                       selected: selectedStatus == null,
                       selectedColor: b.pastelBlue,
                       onSelected: (_) {
@@ -203,22 +206,22 @@ class CategoryScreen extends ConsumerWidget {
                       },
                     ),
                     const SizedBox(width: 8),
-                    ...['À réviser', 'En apprentissage', 'En révision', 'Maîtrisé', 'Nouveau'].map((st) {
+                    ...statusLabelKeys.map((st) {
                       final isSelected = selectedStatus == st;
                       final chipAccent = switch (st) {
-                        'À réviser' => b.pastelRed,
-                        'Maîtrisé' => b.pastelMint,
-                        'En révision' => b.pastelYellow,
+                        statusDue => b.pastelRed,
+                        statusMastered => b.pastelMint,
+                        statusReview => b.pastelYellow,
                         _ => b.pastelBlue,
                       };
 
                       return Padding(
                         padding: const EdgeInsets.only(right: 8.0),
                         child: FilterChip(
-                          avatar: st == 'À réviser'
+                          avatar: st == statusDue
                               ? Icon(Icons.alarm, size: 14, color: b.slate)
                               : null,
-                          label: Text(st.toUpperCase()),
+                          label: Text(vocabularyStatusLabel(l10n, st).toUpperCase()),
                           selected: isSelected,
                           selectedColor: chipAccent,
                           onSelected: (selected) {
@@ -242,7 +245,7 @@ class CategoryScreen extends ConsumerWidget {
                     if (words.isEmpty) {
                       return Center(
                         child: Text(
-                          'Aucun mot ne correspond à votre recherche.',
+                          l10n.vocabularyEmptySearch,
                           style: t.bodyMedium?.copyWith(color: b.slate.withValues(alpha: 0.6)),
                         ),
                       );
@@ -289,7 +292,7 @@ class CategoryScreen extends ConsumerWidget {
                                         if (progressMapAsync.hasValue) ...[
                                           _buildStatusBadge(
                                             context,
-                                            progressMapAsync.value![word.id] ?? 'Nouveau',
+                                            progressMapAsync.value![word.id] ?? statusNew,
                                           ),
                                           const SizedBox(width: 8),
                                         ],
@@ -374,7 +377,7 @@ class CategoryScreen extends ConsumerWidget {
                                     ),
                                     icon: Icon(Icons.library_books, size: 14, color: b.slate),
                                     label: Text(
-                                      'Autres phrases Tatoeba',
+                                      l10n.vocabularyOtherTatoebaSentences,
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
@@ -396,7 +399,8 @@ class CategoryScreen extends ConsumerWidget {
                   loading: () => Center(
                     child: CircularProgressIndicator(color: b.slate),
                   ),
-                  error: (err, __) => Center(child: Text('Erreur: $err')),
+                  error: (err, __) =>
+                      Center(child: Text(l10n.vocabularyLoadError(err.toString()))),
                 ),
               ),
             ],
@@ -412,6 +416,7 @@ class _WordMorphologyBridgeRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final b = context.bauhaus;
+    final l10n = AppLocalizations.of(context);
     final linksAsync = ref.watch(wordMorphologyLinksProvider(word));
     final links = linksAsync.valueOrNull;
     if (links == null || !links.hasAny) return const SizedBox.shrink();
@@ -426,7 +431,7 @@ class _WordMorphologyBridgeRow extends ConsumerWidget {
             ActionChip(
               avatar: Icon(Icons.menu_book, size: 14, color: b.slate),
               backgroundColor: b.pastelYellow,
-              label: const Text('Voir la conjugaison'),
+              label: Text(l10n.vocabularySeeConjugation),
               onPressed: () =>
                   context.push('/referentiel/conjugation/${links.conjugation!.id}'),
             ),
@@ -434,7 +439,7 @@ class _WordMorphologyBridgeRow extends ConsumerWidget {
             (d) => ActionChip(
               avatar: Icon(Icons.table_chart_outlined, size: 14, color: b.slate),
               backgroundColor: b.pastelMint,
-              label: Text('Voir la déclinaison (${d.pos.code})'),
+              label: Text(l10n.vocabularySeeDeclension(d.pos.code)),
               onPressed: () => context.push('/referentiel/declension/${d.id}'),
             ),
           ),

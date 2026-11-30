@@ -10,6 +10,7 @@ import 'package:lexiflow/src/features/settings/presentation/learning_reset_dialo
 import 'package:lexiflow/src/features/vocabulary/data/drift_word_repository.dart';
 import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lexiflow/l10n/generated/app_localizations.dart';
 
 void main() {
   setUp(() {
@@ -56,7 +57,7 @@ void main() {
     );
     return UncontrolledProviderScope(
       container: container,
-      child: MaterialApp.router(routerConfig: appRouter),
+      child: MaterialApp.router(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), routerConfig: appRouter),
     );
   }
 

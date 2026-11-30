@@ -33,17 +33,6 @@ class LearningResetSummary {
     this.wordsDeleted = 0,
   });
 
-  String message() {
-    final parts = <String>[
-      if (wordProgressRowsDeleted > 0)
-        '$wordProgressRowsDeleted états de révision réinitialisés',
-      if (lessonProgressRowsDeleted > 0)
-        '$lessonProgressRowsDeleted leçons réinitialisées',
-      if (wordsDeleted > 0) '$wordsDeleted mots ajoutés supprimés',
-    ];
-    if (parts.isEmpty) return 'Recommencement effectué.';
-    return 'Recommencement effectué : ${parts.join(' · ')}.';
-  }
 }
 
 /// Réinitialisation des données utilisateur.

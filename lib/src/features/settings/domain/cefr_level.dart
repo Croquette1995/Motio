@@ -26,45 +26,30 @@
 enum CefrLevel {
   a1(
     code: 'A1',
-    label: 'Niveau A1 \u00b7 D\u00e9butant',
-    shortLabel: 'A1 D\u00e9butant',
-    description: 'Vocabulaire de base du quotidien (salutations, chiffres, nourriture, verbes courants).',
     targetWordCount: 500,
     levelWordQuota: 500,
     minZipf: 5.1,
   ),
   a2(
     code: 'A2',
-    label: 'Niveau A2 \u00b7 \u00c9l\u00e9mentaire',
-    shortLabel: 'A2 \u00c9l\u00e9mentaire',
-    description: 'Situations courantes (routine, achats, m\u00e9t\u00e9o, pass\u00e9 simple).',
     targetWordCount: 1200,
     levelWordQuota: 700,
     minZipf: 4.5,
   ),
   b1(
     code: 'B1',
-    label: 'Niveau B1 \u00b7 Interm\u00e9diaire',
-    shortLabel: 'B1 Interm\u00e9diaire',
-    description: 'Autonomie et expression (voyages, travail, opinions).',
     targetWordCount: 2200,
     levelWordQuota: 1000,
     minZipf: 3.5,
   ),
   b2(
     code: 'B2',
-    label: 'Niveau B2 \u00b7 Avanc\u00e9',
-    shortLabel: 'B2 Avanc\u00e9',
-    description: 'Ma\u00eetrise avanc\u00e9e (nuances, discussions techniques).',
     targetWordCount: 3500,
     levelWordQuota: 1300,
     minZipf: 2.5,
   );
 
   final String code;
-  final String label;
-  final String shortLabel;
-  final String description;
 
   /// Volume cumul\u00e9 vis\u00e9 en fin de niveau (500 / 1200 / 2200 / 3500).
   final int targetWordCount;
@@ -77,9 +62,6 @@ enum CefrLevel {
 
   const CefrLevel({
     required this.code,
-    required this.label,
-    required this.shortLabel,
-    required this.description,
     required this.targetWordCount,
     required this.levelWordQuota,
     required this.minZipf,

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../core/theme/bauhaus_theme.dart';
 import '../application/level_unlock_controller.dart';
 import '../domain/cefr_level.dart';
+import 'settings_l10n.dart';
 
 /// Dialogue affichant le critère de déblocage d'un niveau supérieur verrouillé,
 /// avec un déverrouillage manuel explicite (« Je suis certain de mon niveau »).
@@ -16,19 +18,19 @@ class LevelUnlockDialog extends ConsumerWidget {
 
   Future<void> _confirmManualUnlock(BuildContext context, WidgetRef ref) async {
     final b = context.bauhaus;
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Débloquer le ${level.code} immédiatement ?'),
+        title: Text(l10n.settingsUnlockNowTitle(level.code)),
         content: Text(
-          'Vous accéderez à tout le contenu du ${level.code} sans avoir atteint '
-          'le critère de maîtrise. Cette action est définitive.',
+          l10n.settingsUnlockNowContent(level.code),
           style: const TextStyle(height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Annuler'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -36,7 +38,7 @@ class LevelUnlockDialog extends ConsumerWidget {
               foregroundColor: b.cardSurface,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text('Débloquer le ${level.code}'),
+            child: Text(l10n.settingsUnlockNowConfirm(level.code)),
           ),
         ],
       ),
@@ -55,6 +57,7 @@ class LevelUnlockDialog extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final requirement = ref
         .watch(levelUnlockStateProvider)
         .valueOrNull
@@ -71,7 +74,7 @@ class LevelUnlockDialog extends ConsumerWidget {
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              'Niveau ${level.code} verrouillé',
+              l10n.settingsUnlockTitle(level.code),
               style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
             ),
           ),
@@ -88,7 +91,7 @@ class LevelUnlockDialog extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  requirement.message(target: level),
+                  levelUnlockMessage(l10n, requirement, target: level),
                   style: t.bodyMedium?.copyWith(height: 1.4),
                 ),
                 const SizedBox(height: 14),
@@ -103,7 +106,8 @@ class LevelUnlockDialog extends ConsumerWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${requirement.masteredWords}/${requirement.requiredWords} mots maîtrisés',
+                  l10n.settingsUnlockProgress(
+                      requirement.masteredWords, requirement.requiredWords),
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -115,15 +119,15 @@ class LevelUnlockDialog extends ConsumerWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Plus tard'),
+          child: Text(l10n.settingsUnlockLater),
         ),
         TextButton(
           onPressed: requirement == null
               ? null
               : () => _confirmManualUnlock(context, ref),
-          child: const Text(
-            'Je suis certain de mon niveau',
-            style: TextStyle(fontWeight: FontWeight.w800),
+          child: Text(
+            l10n.settingsUnlockManualConfirm,
+            style: const TextStyle(fontWeight: FontWeight.w800),
           ),
         ),
       ],

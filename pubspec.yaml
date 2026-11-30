@@ -1,7 +1,7 @@
 name: lexiflow
 description: "Motio - Application d'apprentissage de vocabulaire anglais (A1-B2) avec répétition espacée et écriture manuscrite."
 publish_to: 'none'
-version: 1.2.0+2
+version: 1.2.2+4
 
 environment:
   sdk: '>=3.11.0 <4.0.0'
@@ -10,6 +10,11 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
+
+  # i18n (localisation Flutter standard)
+  flutter_localizations:
+    sdk: flutter
+  intl: any
 
   # State Management & DI (Riverpod)
   flutter_riverpod: ^2.5.1
@@ -45,6 +50,8 @@ dev_dependencies:
   drift_dev: ^2.20.0
 
 flutter:
+  generate: true
+
   uses-material-design: true
 
   assets:

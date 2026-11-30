@@ -9,6 +9,7 @@ import 'package:lexiflow/src/features/settings/application/user_level_controller
 import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
 import 'package:lexiflow/src/features/vocabulary/presentation/category_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lexiflow/l10n/generated/app_localizations.dart';
 
 class _FixedLevelNotifier extends UserLevelNotifier {
   _FixedLevelNotifier(this.level);
@@ -31,7 +32,7 @@ Future<void> pumpCategoryScreen(
         if (userLevel != CefrLevel.a1)
           userLevelProvider.overrideWith(() => _FixedLevelNotifier(userLevel)),
       ],
-      child: MaterialApp(
+      child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), 
         theme: bauhausTheme(),
         home: const CategoryScreen(),
       ),

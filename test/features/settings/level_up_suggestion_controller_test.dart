@@ -7,6 +7,8 @@ import 'package:lexiflow/src/features/settings/application/level_unlock_controll
 import 'package:lexiflow/src/features/settings/application/level_up_suggestion_controller.dart';
 import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
 import 'package:lexiflow/src/features/vocabulary/application/category_progress_service.dart';
+import 'package:lexiflow/l10n/generated/app_localizations_fr.dart';
+import 'package:lexiflow/src/features/settings/presentation/settings_l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 LevelProgressData fakeProgress(CefrLevel level, int total, int mastered) =>
@@ -64,7 +66,10 @@ void main() {
       expect(suggestion!.targetLevel, CefrLevel.a2);
       expect(suggestion.requiredWords, 7);
       expect(suggestion.masteredWords, 8);
-      expect(suggestion.message(), contains('maîtrises 80 % du niveau A1'));
+      expect(
+        levelUpSuggestionMessage(AppLocalizationsFr(), suggestion),
+        contains('maîtrises 80 % du niveau A1'),
+      );
     });
   });
 

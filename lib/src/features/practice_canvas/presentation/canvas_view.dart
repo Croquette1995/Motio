@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../core/theme/bauhaus_theme.dart';
 import '../../vocabulary/domain/word.dart';
 import 'canvas_controller.dart';
@@ -76,6 +77,7 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
   Widget build(BuildContext context) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final inkService = ref.watch(digitalInkServiceProvider);
     _controller.strokeColor = b.slate;
 
@@ -161,7 +163,7 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Sens en français : ${widget.word.translation}',
+                      l10n.canvasTranslation(widget.word.translation),
                       style: t.bodyMedium?.copyWith(
                         fontSize: 14,
                         fontStyle: FontStyle.italic,
@@ -179,7 +181,7 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
                           border: Border.all(color: b.slate, width: 1.2),
                         ),
                         child: Text(
-                          'MOT CIBLE : ${widget.word.term.toUpperCase()}',
+                          l10n.canvasTargetWord(widget.word.term.toUpperCase()),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
@@ -256,7 +258,7 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        'Analyse de l\'écriture en cours...',
+                        l10n.canvasAnalyzing,
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
@@ -299,8 +301,11 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
                           children: [
                             Text(
                               state.isMatch!
-                                  ? 'Reconnu : "${state.recognizedText}" ✓ Mot validé !'
-                                  : 'Reconnu : "${(state.recognizedText ?? '').isEmpty ? 'Non reconnu' : state.recognizedText}" ✗',
+                                  ? l10n.canvasRecognizedMatch(state.recognizedText ?? '')
+                                  : l10n.canvasRecognizedMismatch(
+                                      (state.recognizedText ?? '').isEmpty
+                                          ? l10n.canvasNotRecognized
+                                          : state.recognizedText!),
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
@@ -310,8 +315,8 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
                             const SizedBox(height: 2),
                             Text(
                               state.isMatch!
-                                  ? 'Passage automatique à la suite...'
-                                  : 'Attendu : "${widget.word.term}". Effacez pour réessayer ou cliquez sur RÉVÉLER.',
+                                  ? l10n.canvasAutoAdvance
+                                  : l10n.canvasExpected(widget.word.term),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -321,7 +326,8 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
                             if (!state.isMatch! && state.candidates.length > 1) ...[
                               const SizedBox(height: 4),
                               Text(
-                                'Suggestions : [${state.candidates.take(3).join(', ')}]',
+                                l10n.canvasSuggestions(
+                                    state.candidates.take(3).join(', ')),
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontStyle: FontStyle.italic,
@@ -347,9 +353,10 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
                               _autoAdvanceTimer?.cancel();
                               widget.onSelfEvaluation?.call(true);
                             },
-                            child: const Text(
-                              'CONTINUER',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                            child: Text(
+                              l10n.canvasContinue,
+                              style: const TextStyle(
+                                  fontSize: 11, fontWeight: FontWeight.w800),
                             ),
                           ),
                         ),
@@ -380,7 +387,7 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
                           _controller.clearCanvas();
                         },
                         icon: const Icon(Icons.clear, size: 18),
-                        label: const Text('EFFACER'),
+                        label: Text(l10n.canvasClear),
                       ),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
@@ -392,7 +399,9 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
                           state.showWatermark ? Icons.visibility_off : Icons.visibility,
                           size: 18,
                         ),
-                        label: Text(state.showWatermark ? 'MASQUER' : 'CALQUE'),
+                        label: Text(state.showWatermark
+                            ? l10n.canvasHide
+                            : l10n.canvasTracing),
                       ),
                       if (inkService.isPlatformSupported)
                         OutlinedButton.icon(
@@ -421,7 +430,9 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
                                   ),
                                 )
                               : const Icon(Icons.draw, size: 18),
-                          label: Text(state.isRecognizing ? 'ANALYSE...' : 'VÉRIFIER'),
+                          label: Text(state.isRecognizing
+                              ? l10n.canvasAnalyzingShort
+                              : l10n.canvasCheck),
                         ),
                       if (!state.isRevealed)
                         FilledButton.icon(
@@ -432,7 +443,7 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
                           ),
                           onPressed: _controller.revealAnswer,
                           icon: const Icon(Icons.check_circle_outline, size: 18),
-                          label: const Text('RÉVÉLER'),
+                          label: Text(l10n.canvasReveal),
                         ),
                     ],
                   ),
@@ -451,9 +462,10 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
                             ),
                             onPressed: () => widget.onSelfEvaluation?.call(false),
                             icon: const Icon(Icons.close, size: 20),
-                            label: const Text(
-                              'À REVOIR',
-                              style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.5),
+                            label: Text(
+                              l10n.canvasToReview,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w800, letterSpacing: 0.5),
                             ),
                           ),
                         ),
@@ -469,9 +481,10 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
                             ),
                             onPressed: () => widget.onSelfEvaluation?.call(true),
                             icon: const Icon(Icons.check, size: 20),
-                            label: const Text(
-                              'MÉMORISÉ',
-                              style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.5),
+                            label: Text(
+                              l10n.canvasMemorized,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w800, letterSpacing: 0.5),
                             ),
                           ),
                         ),

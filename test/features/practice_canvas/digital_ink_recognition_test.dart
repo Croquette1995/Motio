@@ -8,6 +8,7 @@ import 'package:lexiflow/src/features/practice_canvas/presentation/canvas_view.d
 import 'package:lexiflow/src/features/practice_canvas/presentation/tracing_painter.dart';
 import 'package:lexiflow/src/features/practice_canvas/services/digital_ink_service.dart';
 import 'package:lexiflow/src/features/vocabulary/domain/word.dart';
+import 'package:lexiflow/l10n/generated/app_localizations.dart';
 
 void main() {
   group('DigitalInkRecognitionService Unit Tests', () {
@@ -152,7 +153,7 @@ void main() {
     testWidgets('CanvasPracticeView renders header, canvas, and action buttons',
         (WidgetTester tester) async {
       await tester.pumpWidget(
-        MaterialApp(
+        MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), 
           home: Scaffold(
             body: ProviderScope(
               child: CanvasPracticeView(

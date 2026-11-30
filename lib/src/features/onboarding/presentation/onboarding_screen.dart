@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/bauhaus_theme.dart';
 import '../../settings/application/user_level_controller.dart';
 import '../../settings/application/voice_settings_controller.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../settings/domain/cefr_level.dart';
+import '../../settings/presentation/cefr_l10n.dart';
 import '../../settings/domain/voice_settings.dart';
 import '../../vocabulary/presentation/vocab_enrichment_controller.dart';
 import 'placement_quiz_card.dart';
@@ -48,6 +50,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget build(BuildContext context) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     Widget sectionTitle(String text) => Padding(
           padding: const EdgeInsets.only(top: 24, bottom: 8),
@@ -83,7 +86,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               color: selected ? b.pastelBlue : b.slate,
             ),
             title: Text(
-              comingSoon ? '${lang.label} · bientôt disponible' : lang.label,
+              comingSoon
+                  ? l10n.onboardingLanguageComingSoon(l10n.onboardingOtherLanguage)
+                  : learningLanguageName(l10n, lang.code),
               style: t.titleSmall?.copyWith(
                 fontWeight: FontWeight.w700,
                 color: b.slate,
@@ -128,7 +133,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Bienvenue dans Motio',
+                    l10n.onboardingWelcome,
                     style: t.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                       color: b.slate,
@@ -137,7 +142,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Apprends du vocabulaire grâce à la répétition espacée et à l\'écriture manuscrite.',
+                    l10n.onboardingSubtitle,
                     style: t.bodyMedium?.copyWith(
                       color: b.slate.withValues(alpha: 0.75),
                     ),
@@ -145,13 +150,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                   const SizedBox(height: 16),
                   const BauhausRule(),
-                  sectionTitle('LANGUE APPRISE'),
+                  sectionTitle(l10n.onboardingLearnedLanguageSection),
                   for (final lang in LearningLanguage.all) languageCard(lang),
                   languageCard(
-                    const LearningLanguage('xx', 'Autre langue', ''),
+                    const LearningLanguage('xx', '', ''),
                     comingSoon: true,
                   ),
-                  sectionTitle('NIVEAU DE DÉPART'),
+                  sectionTitle(l10n.onboardingStartingLevelSection),
                   if (_recommendedLevel != null)
                     Container(
                       margin: const EdgeInsets.only(bottom: 8),
@@ -171,7 +176,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Test de positionnement · niveau recommandé : ${_recommendedLevel!.code}',
+                              l10n.onboardingRecommendedLevel(_recommendedLevel!.code),
                               style: t.bodySmall?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: b.slate,
@@ -195,14 +200,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               contentPadding: EdgeInsets.zero,
                               dense: true,
                               title: Text(
-                                lvl.label,
+                                cefrLevelLabel(l10n, lvl),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 14,
                                 ),
                               ),
                               subtitle: Text(
-                                lvl.description,
+                                cefrLevelDescription(l10n, lvl),
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: b.slate.withValues(alpha: 0.7),
@@ -216,7 +221,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Tu apprends l\'${_language.label.toLowerCase()} · niveau ${_level.code}',
+                    l10n.onboardingLearningSummary(
+                        learningLanguageName(l10n, _language.code).toLowerCase(),
+                        _level.code),
                     style: t.titleSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                       color: b.pastelBlue,
@@ -229,14 +236,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => setState(() => _showQuiz = true),
-                          child: const Text('JE NE SAIS PAS'),
+                          child: Text(l10n.onboardingIDontKnow),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: FilledButton(
                           onPressed: () => _complete(_level),
-                          child: const Text('COMMENCER'),
+                          child: Text(l10n.onboardingStart),
                         ),
                       ),
                     ],

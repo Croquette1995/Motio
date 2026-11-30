@@ -1,0 +1,1166 @@
+{
+  "@@locale": "fr",
+  "appTitle": "Motio",
+  "commonEnrichTooltip": "Enrichir mon niveau",
+  "commonSettingsTooltip": "Paramètres",
+  "vocabularyTitle": "VOCABULAIRE",
+  "vocabularySearchHint": "Rechercher un mot ou une traduction...",
+  "vocabularyAllCategories": "TOUTES",
+  "vocabularyReviewLevelChip": "RÉVISION {code}",
+  "vocabularyLevelChip": "NIVEAU {code}",
+  "vocabularyAllStatuses": "TOUS STATUTS",
+  "vocabularyStatusDue": "À réviser",
+  "vocabularyStatusLearning": "En apprentissage",
+  "vocabularyStatusReview": "En révision",
+  "vocabularyStatusMastered": "Maîtrisé",
+  "vocabularyStatusNew": "Nouveau",
+  "vocabularyEmptySearch": "Aucun mot ne correspond à votre recherche.",
+  "vocabularyLoadError": "Erreur : {error}",
+  "vocabularyOtherTatoebaSentences": "Autres phrases Tatoeba",
+  "vocabularySeeConjugation": "Voir la conjugaison",
+  "vocabularySeeDeclension": "Voir la déclinaison ({pos})",
+  "dashboardCurrentLevel": "NIVEAU ACTUEL",
+  "dashboardQuota": "Quota : {count} mots",
+  "dashboardCoverage": "COUVERTURE {lang}",
+  "dashboardCoverageDetails": "{wordCount} / {quota} mots · reste {remaining}",
+  "dashboardCoverageUnavailable": "Couverture indisponible : {error}",
+  "dashboardDueTitle": "À réviser",
+  "dashboardNewTitle": "Nouveaux",
+  "dashboardLevelCardTitle": "Niveau {code}",
+  "dashboardDomainsProgression": "DOMAINES & PROGRESSION",
+  "dashboardExploreCategories": "Explorer les catégories du niveau {code}",
+  "dashboardView": "VOIR",
+  "dashboardExercises": "EXERCICES",
+  "dashboardChooseMode": "Choisissez un mode d'exercice",
+  "dashboardModeCanvasDesc": "Écrire le mot à la main et vérifier",
+  "dashboardModeClozeDesc": "Compléter une phrase avec le bon mot",
+  "dashboardModeMatchingDesc": "Associer chaque mot anglais à sa traduction",
+  "dashboardStartSession": "LANCER UNE SÉANCE",
+  "dashboardStartSessionDue": "LANCER LA SÉANCE ({count} À RÉVISER)",
+  "cefrA1Label": "Niveau A1 · Débutant",
+  "cefrA2Label": "Niveau A2 · Élémentaire",
+  "cefrB1Label": "Niveau B1 · Intermédiaire",
+  "cefrB2Label": "Niveau B2 · Avancé",
+  "cefrA1ShortLabel": "A1 Débutant",
+  "cefrA2ShortLabel": "A2 Élémentaire",
+  "cefrB1ShortLabel": "B1 Intermédiaire",
+  "cefrB2ShortLabel": "B2 Avancé",
+  "cefrA1Description": "Vocabulaire de base du quotidien (salutations, chiffres, nourriture, verbes courants).",
+  "cefrA2Description": "Situations courantes (routine, achats, météo, passé simple).",
+  "cefrB1Description": "Autonomie et expression (voyages, travail, opinions).",
+  "cefrB2Description": "Maîtrise avancée (nuances, discussions techniques).",
+  "learningLanguageEn": "Anglais",
+  "practiceModeCanvas": "Écriture manuscrite",
+  "practiceModeCloze": "Phrases à trous",
+  "practiceModeMatching": "Association",
+  "sessionPreparing": "Préparation de votre séance...",
+  "sessionFinishedTitle": "SÉANCE TERMINÉE",
+  "sessionCongratulations": "FÉLICITATIONS !",
+  "sessionCompletedAllWords": "Vous avez complété tous les mots prévus pour cette session.",
+  "sessionValidated": "VALIDÉS",
+  "sessionToReview": "À REVOIR",
+  "sessionBackHome": "RETOUR À L'ACCUEIL",
+  "sessionCardCounter": "CARTE {current} / {total}",
+  "sessionDisableTts": "Désactiver la lecture vocale",
+  "sessionEnableTts": "Activer la lecture vocale",
+  "sessionModeCanvasShort": "ÉCRITURE",
+  "sessionModeClozeShort": "PHRASES À TROUS",
+  "sessionModeMatchingShort": "ASSOCIATION",
+  "sessionLoadError": "Erreur de chargement",
+  "dockTabHome": "Accueil",
+  "dockTabVocabulary": "Vocabulaire",
+  "dockTabReferentiel": "Référentiel",
+  "dockTabDomains": "Domaines",
+  "onboardingLanguageComingSoon": "{name} · bientôt disponible",
+  "onboardingWelcome": "Bienvenue dans Motio",
+  "onboardingSubtitle": "Apprends du vocabulaire grâce à la répétition espacée et à l'écriture manuscrite.",
+  "onboardingLearnedLanguageSection": "LANGUE APPRISE",
+  "onboardingOtherLanguage": "Autre langue",
+  "onboardingStartingLevelSection": "NIVEAU DE DÉPART",
+  "onboardingRecommendedLevel": "Test de positionnement · niveau recommandé : {code}",
+  "onboardingLearningSummary": "Tu apprends l'{language} · niveau {code}",
+  "onboardingIDontKnow": "JE NE SAIS PAS",
+  "onboardingStart": "COMMENCER",
+  "placementRecommendedLevel": "NIVEAU RECOMMANDÉ",
+  "placementUseLevel": "UTILISER CE NIVEAU",
+  "placementChooseOtherLevel": "CHOISIR UN AUTRE NIVEAU",
+  "placementTitle": "TEST DE POSITIONNEMENT",
+  "placementSkip": "PASSER",
+  "placementProgress": "Niveau {code} · mot {index}/{total}",
+  "placementDoYouKnowWord": "Connais-tu ce mot ?",
+  "placementDontKnow": "JE NE CONNAIS PAS",
+  "placementKnow": "JE CONNAIS",
+  "referentielTitle": "RÉFÉRENTIEL",
+  "referentielStudioMode": "STUDIO",
+  "referentielLearnerMode": "APPRENANT",
+  "referentielLessonsTab": "LEÇONS",
+  "referentielConjugationsTab": "CONJUGAISONS",
+  "referentielDeclensionsTab": "DÉCLINAISONS",
+  "referentielNewLesson": "NOUVELLE LEÇON",
+  "referentielNewVerb": "NOUVEAU VERBE",
+  "referentielNewDeclension": "NOUVELLE DÉCLINAISON",
+  "referentielJsonAndAi": "JSON & IA",
+  "referentielFilterHint": "Filtrer...",
+  "referentielIrregularFilter": "IRR.",
+  "referentielAllPos": "TOUS POS",
+  "referentielLoadError": "Erreur : {error}",
+  "referentielNoLessons": "Aucune leçon disponible pour cette langue.",
+  "referentielLessonSubtitle": "{level} · Ordre {order} · {blocks} bloc(s) · {exercises} exercice(s)",
+  "referentielDraft": "BROUILLON",
+  "referentielNoConjugations": "Aucune conjugaison trouvée.",
+  "referentielAuxiliaries": "aux : {aux}",
+  "referentielFormCount": "{count} forme(s)",
+  "referentielIrregularBadge": "IRR",
+  "referentielDefectiveBadge": "DÉF",
+  "referentielPronominalBadge": "PRON",
+  "referentielNeedsReviewBadge": "À RELIRE",
+  "referentielInvariableBadge": "INV",
+  "referentielNoDeclensions": "Aucune déclinaison trouvée.",
+  "lessonTitle": "LEÇON",
+  "lessonNotFound": "Leçon introuvable.",
+  "lessonStudentPreview": "APERÇU ÉLÈVE",
+  "lessonLevelTitle": "LEÇON {level}",
+  "lessonEditInStudio": "Éditer dans le Studio",
+  "lessonPreviewBadge": "APERÇU",
+  "lessonLinkedConjugations": "CONJUGAISONS LIÉES",
+  "lessonLinkedDeclensions": "DÉCLINAISONS LIÉES",
+  "lessonPractice": "S'ENTRAÎNER",
+  "lessonBlockTypeRule": "Règle",
+  "lessonBlockTypeException": "Exception",
+  "lessonBlockTypeTip": "Astuce",
+  "lessonBlockTypeTable": "Tableau",
+  "exerciseTypeCloze": "Texte à trou",
+  "exerciseTypeQcm": "QCM",
+  "exerciseTypeTransformation": "Transformation",
+  "declensionPosNoun": "Nom",
+  "declensionPosAdj": "Adjectif",
+  "declensionPosDet": "Déterminant",
+  "declensionTitle": "DÉCLINAISON",
+  "declensionNotFound": "Fiche de déclinaison introuvable.",
+  "declensionInvariable": "Invariable",
+  "declensionWeak": "Faible (DEF)",
+  "declensionMixed": "Mixte (INDEF)",
+  "declensionStrong": "Forte (ZERO)",
+  "conjugationTitle": "CONJUGAISON",
+  "conjugationNotFound": "Fiche de conjugaison introuvable.",
+  "conjugationSeeInVocabulary": "Voir « {term} » dans le Vocabulaire",
+  "conjugationNotAttested": "— (non attesté pour ce verbe défectif)",
+  "conjugationAuxiliaries": "Aux : {aux}",
+  "conjugationPronominal": "Pronominal",
+  "conjugationPronominalWithCase": "Pronominal ({reflexiveCase})",
+  "conjugationIrregular": "Irrégulier",
+  "conjugationDefective": "Défectif",
+  "conjugationVariants": "Variantes : {variants}",
+  "practiceTitle": "ENTRAÎNEMENT",
+  "practiceNoExercises": "Aucun exercice disponible pour cette leçon.",
+  "practiceResultsTitle": "RÉSULTATS",
+  "practiceScore": "Score : {points} / {total}",
+  "practiceFinish": "TERMINER",
+  "practiceExerciseCounter": "EXERCICE {index}/{total}",
+  "practiceDynamicQuiz": "QUIZ DYNAMIQUE",
+  "practiceIrregularWord": "IRRÉGULIER",
+  "practiceYourAnswer": "Votre réponse",
+  "practiceTypeExactForm": "Saisir la forme exacte...",
+  "practiceSubmit": "VALIDER",
+  "practiceExpectedAnswer": "Réponse attendue : {answer}",
+  "practiceNext": "SUIVANT",
+  "practiceSeeScore": "VOIR LE SCORE",
+  "@dashboardQuota": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@dashboardCoverageDetails": {
+    "placeholders": {
+      "wordCount": {
+        "type": "int"
+      },
+      "quota": {
+        "type": "int"
+      },
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "@dashboardStartSessionDue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@sessionCardCounter": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@placementProgress": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@referentielLessonSubtitle": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "order": {
+        "type": "int"
+      },
+      "blocks": {
+        "type": "int"
+      },
+      "exercises": {
+        "type": "int"
+      }
+    }
+  },
+  "@referentielFormCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@practiceScore": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@practiceExerciseCounter": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@vocabularyReviewLevelChip": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@vocabularyLevelChip": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@vocabularyLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@vocabularySeeDeclension": {
+    "placeholders": {
+      "pos": {
+        "type": "String"
+      }
+    }
+  },
+  "@dashboardCoverage": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "@dashboardCoverageUnavailable": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@dashboardLevelCardTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@dashboardExploreCategories": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@onboardingLanguageComingSoon": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@onboardingRecommendedLevel": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@onboardingLearningSummary": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@referentielLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@referentielAuxiliaries": {
+    "placeholders": {
+      "aux": {
+        "type": "String"
+      }
+    }
+  },
+  "@conjugationSeeInVocabulary": {
+    "placeholders": {
+      "term": {
+        "type": "String"
+      }
+    }
+  },
+  "@conjugationAuxiliaries": {
+    "placeholders": {
+      "aux": {
+        "type": "String"
+      }
+    }
+  },
+  "@conjugationPronominalWithCase": {
+    "placeholders": {
+      "reflexiveCase": {
+        "type": "String"
+      }
+    }
+  },
+  "@conjugationVariants": {
+    "placeholders": {
+      "variants": {
+        "type": "String"
+      }
+    }
+  },
+  "@lessonLevelTitle": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "@practiceExpectedAnswer": {
+    "placeholders": {
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "@studioBundleTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@studioAiPromptCopied": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@studioImportUpsertReport": {
+    "placeholders": {
+      "conjugations": {
+        "type": "int"
+      },
+      "declensions": {
+        "type": "int"
+      },
+      "lessons": {
+        "type": "int"
+      }
+    }
+  },
+  "@studioCreatedSkeletons": {
+    "placeholders": {
+      "skeletons": {
+        "type": "String"
+      }
+    }
+  },
+  "@studioBackToDrafts": {
+    "placeholders": {
+      "records": {
+        "type": "String"
+      }
+    }
+  },
+  "studioImportExportTitle": "IMPORT / EXPORT & IA",
+  "studioNoActiveLanguage": "Aucune langue active.",
+  "studioBundleTitle": "BUNDLE {code} · IMPORT / EXPORT",
+  "studioCopyAiPrompt": "COPIER LE PROMPT IA",
+  "studioAiPromptCopied": "Prompt IA ({code}) copié dans le presse-papiers.",
+  "studioExportJson": "EXPORTER JSON",
+  "studioBundleExported": "Bundle JSON exporté et copié.",
+  "studioJsonBundleLabel": "JSON Bundle v1.3 (coller ou éditer)",
+  "studioImporting": "IMPORTATION...",
+  "studioImportUpsert": "IMPORTER (UPSERT)",
+  "studioImportSuccess": "IMPORT RÉUSSI (BROUILLONS)",
+  "studioImportErrors": "ERREURS BLOQUANTES",
+  "studioImportUpsertReport": "Upsert : {conjugations} conjugaison(s), {declensions} déclinaison(s), {lessons} leçon(s).",
+  "studioCompletenessWarnings": "Avertissements de complétude :",
+  "studioCreatedSkeletons": "Squelettes créés : {skeletons}",
+  "studioBackToDrafts": "Repassés en brouillon : {records}",
+  "@studioEditRecord": {
+    "placeholders": {
+      "lemma": {
+        "type": "String"
+      }
+    }
+  },
+  "studioConjugationEditorTitle": "ÉDITEUR CONJUGAISON",
+  "studioDeclensionEditorTitle": "ÉDITEUR DÉCLINAISON",
+  "studioLessonEditorTitle": "ÉDITEUR LEÇON",
+  "studioEditRecord": "ÉDITER {lemma}",
+  "studioSave": "ENREGISTRER",
+  "studioLemmaInfinitive": "Lemme / Infinitif",
+  "studioVerbGroup": "Groupe verbal",
+  "studioAuxiliaries": "Auxiliaires",
+  "studioPronominalVerb": "Verbe pronominal",
+  "studioReflexiveCase": "Cas réfléchi",
+  "studioIrregularVerb": "Verbe irrégulier",
+  "studioDefectiveVerb": "Verbe défectif (cases absentes affichées —)",
+  "studioPublishedLocked": "Publié (verrouillé : formes à relire)",
+  "studioPublishedVisible": "Publié (visible aux apprenants)",
+  "studioTeachingNote": "Note pédagogique (FR)",
+  "studioFormsByParadigm": "FORMES PAR PARADIGME",
+  "studioFormSlotDefault": "Forme",
+  "studioAdd": "Ajouter",
+  "studioInflectedFormHint": "Forme fléchie...",
+  "studioNeedsReviewTooltip": "À relire (needs_review)",
+  "studioPronoun": "Pronom",
+  "studioVerbPart": "Partie verbale",
+  "studioExceptionNote": "Note d'exception (FR)",
+  "studioDeclensionsDisabled": "Les déclinaisons ne sont pas activées pour cette langue.",
+  "studioLemma": "Lemme",
+  "studioPos": "Partie du discours (POS)",
+  "studioIntrinsicGender": "Genre intrinsèque",
+  "studioDeclensionClass": "Classe de déclinaison (NOUN)",
+  "studioIrregularWord": "Mot irrégulier",
+  "studioInvariableWord": "Mot invariable",
+  "studioFormsGrid": "GRILLE DES FORMES",
+  "studioCompleteFormHint": "Forme complète...",
+  "studioNeedsReviewShort": "À relire",
+  "studioArticle": "Article",
+  "studioBareWord": "Mot nu",
+  "@studioLinkedVerbs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@studioLinkedDeclensions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studioLessonTitleFr": "Titre (FR)",
+  "studioLessonSlug": "Slug ASCII (ex: subjonctif-present)",
+  "studioLevel": "Niveau",
+  "studioOrder": "Ordre",
+  "studioLinkedVerbs": "Verbes liés ({count}) & Temps cibles",
+  "studioLinkedDeclensions": "Déclinaisons liées ({count}) & Cas cibles",
+  "studioTeachingBlocks": "BLOCS PÉDAGOGIQUES",
+  "studioAddBlock": "AJOUTER BLOC",
+  "studioAddExercise": "AJOUTER EXERCICE",
+  "studioNewBlock": "Nouveau bloc",
+  "studioNewExercise": "Nouvel exercice",
+  "studioType": "Type",
+  "studioTitle": "Titre",
+  "studioContent": "Contenu",
+  "studioHeadersCsv": "En-têtes (séparés par virgule)",
+  "studioRowsCsv": "Lignes (1 par ligne, colonnes par virgule)",
+  "studioCancel": "ANNULER",
+  "studioPrompt": "Consigne",
+  "studioBeforeGap": "Avant le trou",
+  "studioAfterGap": "Après le trou",
+  "practiceExpectedAnswerLabel": "Réponse attendue",
+  "studioDistractorsCsv": "Distracteurs (séparés par virgule)",
+  "studioExplanation": "Explication",
+  "commonCancel": "Annuler",
+  "commonBack": "Retour",
+  "settingsTitle": "PARAMÈTRES",
+  "settingsSectionLearning": "APPRENTISSAGE",
+  "settingsLearnedLanguage": "Langue apprise",
+  "settingsLearnedLanguageSubtitle": "{lang} · source de vérité pour la voix de synthèse et le contenu.",
+  "settingsRechooseOnboarding": "RECHOISIR VIA L’ONBOARDING",
+  "settingsActiveCecrLevel": "NIVEAU CECRL ACTIF : {code}",
+  "settingsReviewableView": "Consultable en révision.",
+  "settingsSectionLevelUp": "MONTÉE EN NIVEAU",
+  "settingsLevelUpAccept": "PASSER AU {code}",
+  "settingsLevelUpLater": "PLUS TARD",
+  "settingsSectionInterfaceLanguage": "LANGUE DE L’INTERFACE",
+  "settingsInterfaceLanguageFr": "Français",
+  "settingsInterfaceLanguageEn": "English",
+  "settingsSectionTts": "VOIX & LECTURE (TTS)",
+  "settingsAutoPlayTitle": "Lecture vocale des phrases",
+  "settingsAutoPlaySubtitle": "Lit la phrase une fois le mot validé (réussi ou échoué).",
+  "settingsAvailableVoices": "VOIX DISPONIBLES",
+  "settingsVoicesLoadError": "Impossible de charger les voix.",
+  "settingsNoVoices": "Aucune voix détectée pour cette langue. La voix par défaut du système sera utilisée.",
+  "settingsDefaultVoice": "Voix par défaut du système",
+  "settingsVoiceFemale": "voix féminine",
+  "settingsVoiceMale": "voix masculine",
+  "settingsVoiceUnknownGender": "genre non précisé",
+  "settingsListenToVoice": "Écouter cette voix",
+  "settingsSpeed": "Vitesse",
+  "settingsPitch": "Tonalité",
+  "settingsVolume": "Volume",
+  "settingsListenExample": "ÉCOUTER UN EXEMPLE",
+  "settingsSectionData": "DONNÉES",
+  "settingsResetEntryTitle": "Recommencer",
+  "settingsResetEntrySubtitle": "Réinitialiser la progression SRS, supprimer les mots ajoutés depuis Tatoeba ou relancer l’onboarding.",
+  "settingsSectionAbout": "À PROPOS",
+  "settingsVersion": "Motio · version {version}",
+  "settingsContentSources": "Sources des contenus embarqués :",
+  "settingsCredits": "Wiktionnaire (CC BY-SA 4.0) · wiktionary.org\nTatoeba (CC BY 2.0 FR) · tatoeba.org\nUniMorph (CC BY-SA 4.0) · unimorph.github.io\nWordlists de fréquence wordfreq — © Robyn Speer 2022, rspeer/wordfreq v3.0.2 (CC BY-SA 4.0) · doi.org/10.5281/zenodo.7199437",
+  "settingsRestartOnboardingTitle": "Relancer l’onboarding ?",
+  "settingsRestartOnboardingContent": "Tu vas re-choisir la langue apprise et le niveau de départ. Ta progression n’est pas supprimée.",
+  "settingsRestartOnboardingConfirm": "Relancer",
+  "settingsSwitchLevelTitle": "Passer au {code} ?",
+  "settingsSwitchLevelContent": "Le contenu du {code} deviendra ton niveau actif. Les niveaux déjà couverts restent consultables en révision.",
+  "settingsSwitchLevelConfirm": "Passer au {code}",
+  "settingsResetDialogTitle": "Recommencer ?",
+  "settingsResetFinalTitle": "Tout recommencer ?",
+  "settingsResetIntro": "Choisis ce que tu veux réinitialiser. Tu peux tout annuler jusqu’à l’étape finale. Le référentiel embarqué (vocabulaire intégré, grammaire, conjugaisons, déclinaisons) n’est jamais supprimé.",
+  "settingsResetProgressTitle": "Réinitialiser la progression",
+  "settingsResetProgressSubtitle": "Raz de la progression SRS (révisions, maîtrise) et des leçons.",
+  "settingsResetTatoebaTitle": "Supprimer les mots ajoutés depuis Tatoeba",
+  "settingsResetTatoebaSubtitle": "Les mots que tu as ajoutés toi-même ; le référentiel intégré est conservé.",
+  "settingsResetOnboardingTitle": "Relancer l’onboarding",
+  "settingsResetOnboardingSubtitle": "Re-choisir la langue apprise et le niveau de départ (A1→B2).",
+  "settingsResetRecapTitle": "Récapitulatif de l’opération :",
+  "settingsResetRecapProgress": "La progression SRS repart de zéro.",
+  "settingsResetRecapTatoeba": "Les mots ajoutés depuis Tatoeba seront supprimés (le référentiel embarqué est conservé).",
+  "settingsResetRecapOnboarding": "L’onboarding sera relancé : nouvelle langue et nouveau niveau de départ.",
+  "settingsResetIrreversible": "Cette action est définitive.",
+  "settingsResetContinue": "CONTINUER",
+  "settingsResetConfirm": "RECOMMENCER",
+  "settingsUnlockTitle": "Niveau {code} verrouillé",
+  "settingsUnlockProgress": "{masteredWords}/{requiredWords} mots maîtrisés",
+  "settingsUnlockLater": "Plus tard",
+  "settingsUnlockManualConfirm": "Je suis certain de mon niveau",
+  "settingsUnlockNowTitle": "Débloquer le {code} immédiatement ?",
+  "settingsUnlockNowContent": "Vous accéderez à tout le contenu du {code} sans avoir atteint le critère de maîtrise. Cette action est définitive.",
+  "settingsUnlockNowConfirm": "Débloquer le {code}",
+  "levelUpBannerTitle": "MONTÉE EN NIVEAU",
+  "levelUpBannerAccept": "PASSER AU {code}",
+  "levelUpBannerLater": "PLUS TARD",
+  "levelUnlockRequirement": "Maîtrisez {percent} % du corpus {prerequisite} ({masteredWords}/{requiredWords} mots) pour débloquer le {target}.",
+  "levelUpSuggestionMessage": "Bravo, tu maîtrises {percent} % du niveau {current} → passer au {target} ?",
+  "learningResetDone": "Recommencement effectué.",
+  "learningResetDoneDetails": "Recommencement effectué : {details}.",
+  "learningResetProgressPart": "{count} états de révision réinitialisés",
+  "learningResetLessonsPart": "{count} leçons réinitialisées",
+  "learningResetWordsPart": "{count} mots ajoutés supprimés",
+  "@settingsLearnedLanguageSubtitle": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsActiveCecrLevel": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsLevelUpAccept": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsSwitchLevelTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsSwitchLevelContent": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsSwitchLevelConfirm": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsUnlockTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsUnlockProgress": {
+    "placeholders": {
+      "masteredWords": {
+        "type": "int"
+      },
+      "requiredWords": {
+        "type": "int"
+      }
+    }
+  },
+  "@settingsUnlockNowTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsUnlockNowContent": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsUnlockNowConfirm": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@levelUpBannerAccept": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@levelUnlockRequirement": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "prerequisite": {
+        "type": "String"
+      },
+      "masteredWords": {
+        "type": "int"
+      },
+      "requiredWords": {
+        "type": "int"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "@levelUpSuggestionMessage": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "current": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "@learningResetDoneDetails": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "@learningResetProgressPart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@learningResetLessonsPart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@learningResetWordsPart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "domainsTitle": "DOMAINES & PROGRESSION",
+  "domainsLevelRevision": "RÉVISION {code}",
+  "domainsWordQuota": "{count} / {quota} mots",
+  "domainsCoverage": "COUVERTURE {lang}",
+  "domainsQuotaReached": "Quota atteint",
+  "domainsRemaining": "Reste {count} mots",
+  "domainsCoverageError": "Couverture indisponible : {err}",
+  "domainsMasteredBadge": "MAÎTRISÉS : {count}",
+  "domainsReviewBadge": "RÉVISION : {count}",
+  "domainsLearningBadge": "EN COURS : {count}",
+  "domainsNewBadge": "NOUVEAUX : {count}",
+  "domainsProgressError": "Erreur lors du calcul de la progression : {err}",
+  "domainsCount": "DOMAINES ({count})",
+  "domainsLevelLabel": "Niveau {code}",
+  "domainsEmpty": "Aucun mot répertorié dans ce niveau pour l'instant.",
+  "domainsEnrichCta": "Enrichir ce niveau en 1 clic",
+  "domainsEnrichExpandedCta": "Enrichir mon niveau en 1 clic",
+  "domainsCategorySubtitle": "{name} · {count} mot(s)",
+  "domainsMastery": "Maîtrise : {percent}% ({masteredCount}/{totalCount})",
+  "domainsStudied": "{count} étudié(s)",
+  "domainsStatusEmpty": "Vide",
+  "domainsStatusMastered": "Maîtrisée",
+  "domainsStatusInProgress": "En cours d'exploration",
+  "domainsStatusNotStarted": "Non commencée",
+  "domainsListenWord": "Écouter le mot",
+  "domainsOtherTatoebaExamples": "Autres exemples Tatoeba",
+  "domainsPracticeTooltip": "S'entraîner sur cette carte",
+  "@domainsLevelRevision": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@domainsWordQuota": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "quota": {
+        "type": "int"
+      }
+    }
+  },
+  "@domainsCoverage": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "@domainsRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@domainsCoverageError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "@domainsMasteredBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@domainsReviewBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@domainsLearningBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@domainsNewBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@domainsProgressError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "@domainsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@domainsLevelLabel": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@domainsCategorySubtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@domainsMastery": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "masteredCount": {
+        "type": "int"
+      },
+      "totalCount": {
+        "type": "int"
+      }
+    }
+  },
+  "@domainsStudied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "enrichTitle": "ENRICHISSEMENT",
+  "enrichDoneTitle": "Enrichissement terminé",
+  "enrichCancelledTitle": "Enrichissement interrompu",
+  "enrichCancelledMessage": "Les mots déjà ajoutés sont conservés. Relance « Enrichir mon niveau » pour compléter.",
+  "enrichUnknownError": "Erreur inconnue.",
+  "enrichFailedMessage": "Erreur pendant l’enrichissement : {err}",
+  "enrichIdleTitle": "ENRICHIR MON NIVEAU {code}",
+  "enrichIdleDescription": "Motio récupère automatiquement des phrases Tatoeba, en extrait les mots du niveau {code}, les traduit et les ajoute à ta collection — sans aucun choix à faire.",
+  "enrichCoverage": "Couverture du {code} : {count} / {quota} mots",
+  "enrichQuotaReached": "Quota du niveau {code} déjà couvert : rien à enrichir pour le moment.",
+  "enrichCta": "ENRICHIR MON NIVEAU",
+  "enrichProgressTitle": "ENRICHISSEMENT DU {code}",
+  "enrichProgressHint": "L’opération peut prendre quelques minutes : elle est automatique.",
+  "enrichProgressCounter": "{covered} / {target} mots ajoutés",
+  "enrichSentences": "{count} phrases analysées",
+  "enrichCancel": "ANNULER",
+  "enrichResultSummary": "{added} mots ajoutés au {code} · {sentences} phrases analysées",
+  "enrichContinueCta": "CONTINUER L’ENRICHISSEMENT",
+  "enrichSuspendedTitle": "ENRICHISSEMENT SUSPENDU",
+  "enrichRetry": "RÉESSAYER",
+  "wiktionaryDetailsTitle": "Définitions et détails",
+  "wiktionaryNoData": "Aucune donnée complémentaire disponible sur Wiktionnaire.",
+  "wiktionaryFrenchBridge": "LIEN AVEC LE FRANÇAIS",
+  "wiktionaryDefinitions": "Définitions :",
+  "wiktionaryExample": "Ex. \"{example}\"",
+  "wiktionarySynonyms": "Synonymes :",
+  "wiktionaryTranslations": "Traductions :",
+  "wiktionaryEtymology": "Étymologie : {etymology}",
+  "wiktionaryLoading": "Chargement depuis Wiktionnaire...",
+  "wiktionaryLoadError": "Erreur lors du chargement des données complémentaires.",
+  "tatoebaSheetTitle": "EXEMPLES EN CONTEXTE TATOEBA",
+  "tatoebaReloadTooltip": "Tirer d’autres phrases",
+  "tatoebaLoadError": "Impossible de charger les exemples de phrases.\nVérifiez votre connexion internet.",
+  "tatoebaNoExamples": "Aucun exemple supplémentaire trouvé sur Tatoeba pour \"{term}\".",
+  "tatoebaListenSentence": "Écouter la phrase",
+  "tatoebaSentenceLicense": "Tatoeba #{id} · {license}",
+  "@enrichFailedMessage": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "@enrichIdleTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@enrichIdleDescription": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@enrichCoverage": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "quota": {
+        "type": "int"
+      }
+    }
+  },
+  "@enrichQuotaReached": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@enrichProgressTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@enrichProgressCounter": {
+    "placeholders": {
+      "covered": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "@enrichSentences": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@enrichResultSummary": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "code": {
+        "type": "String"
+      },
+      "sentences": {
+        "type": "int"
+      }
+    }
+  },
+  "@wiktionaryExample": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "@wiktionaryEtymology": {
+    "placeholders": {
+      "etymology": {
+        "type": "String"
+      }
+    }
+  },
+  "@tatoebaNoExamples": {
+    "placeholders": {
+      "term": {
+        "type": "String"
+      }
+    }
+  },
+  "@tatoebaSentenceLicense": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      },
+      "license": {
+        "type": "String"
+      }
+    }
+  },
+  "canvasTranslation": "Sens en français : {translation}",
+  "canvasTargetWord": "MOT CIBLE : {term}",
+  "canvasAnalyzing": "Analyse de l'écriture en cours...",
+  "canvasRecognizedMatch": "Reconnu : \"{recognized}\" ✓ Mot validé !",
+  "canvasRecognizedMismatch": "Reconnu : \"{recognized}\" ✗",
+  "canvasNotRecognized": "Non reconnu",
+  "canvasAutoAdvance": "Passage automatique à la suite...",
+  "canvasExpected": "Attendu : \"{term}\". Effacez pour réessayer ou cliquez sur RÉVÉLER.",
+  "canvasSuggestions": "Suggestions : [{candidates}]",
+  "canvasContinue": "CONTINUER",
+  "canvasClear": "EFFACER",
+  "canvasHide": "MASQUER",
+  "canvasTracing": "CALQUE",
+  "canvasAnalyzingShort": "ANALYSE...",
+  "canvasCheck": "VÉRIFIER",
+  "canvasReveal": "RÉVÉLER",
+  "canvasToReview": "À REVOIR",
+  "canvasMemorized": "MÉMORISÉ",
+  "clozeTranslation": "Traduction : {translation}",
+  "clozeChooseExact": "CHOISISSEZ LE TERME EXACT :",
+  "clozeCorrect": "Excellent ! Le mot est validé en contexte.",
+  "clozeRecall": "Rappel : \"{term}\" = {translation}",
+  "matchingPairsCounter": "PAIRES ASSOCIÉES : {matched} / {total}",
+  "matchingReset": "Réinitialiser",
+  "matchingEnglish": "ANGLAIS",
+  "matchingFrench": "FRANÇAIS",
+  "inkSubtitle": "Reconnaissance d'écriture manuscrite",
+  "inkChecking": "Vérification des modèles de langue...",
+  "inkDownloading": "Téléchargement du modèle ({lang})...",
+  "inkDownloadHint": "Une connexion est requise pour initialiser la reconnaissance manuscrite (Anglais / Français).",
+  "inkDownloadError": "Une erreur est survenue lors du téléchargement.",
+  "inkIgnore": "IGNORER",
+  "inkRetry": "RÉESSAYER",
+  "inkReady": "Modèles de reconnaissance prêts !",
+  "inkContinue": "CONTINUER",
+  "@canvasTranslation": {
+    "placeholders": {
+      "translation": {
+        "type": "String"
+      }
+    }
+  },
+  "@canvasTargetWord": {
+    "placeholders": {
+      "term": {
+        "type": "String"
+      }
+    }
+  },
+  "@canvasRecognizedMatch": {
+    "placeholders": {
+      "recognized": {
+        "type": "String"
+      }
+    }
+  },
+  "@canvasRecognizedMismatch": {
+    "placeholders": {
+      "recognized": {
+        "type": "String"
+      }
+    }
+  },
+  "@canvasExpected": {
+    "placeholders": {
+      "term": {
+        "type": "String"
+      }
+    }
+  },
+  "@canvasSuggestions": {
+    "placeholders": {
+      "candidates": {
+        "type": "String"
+      }
+    }
+  },
+  "@clozeTranslation": {
+    "placeholders": {
+      "translation": {
+        "type": "String"
+      }
+    }
+  },
+  "@clozeRecall": {
+    "placeholders": {
+      "term": {
+        "type": "String"
+      },
+      "translation": {
+        "type": "String"
+      }
+    }
+  },
+  "@matchingPairsCounter": {
+    "placeholders": {
+      "matched": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@inkDownloading": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "practiceFeedbackExact": "Exact !",
+  "practiceFeedbackAlmost": "Presque — attention aux accents",
+  "practiceFeedbackIncorrect": "Incorrect."
+}

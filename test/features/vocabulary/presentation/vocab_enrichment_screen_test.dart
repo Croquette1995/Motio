@@ -13,6 +13,7 @@ import 'package:lexiflow/src/features/vocabulary/domain/tatoeba_sentence.dart';
 import 'package:lexiflow/src/features/vocabulary/presentation/vocab_enrichment_controller.dart';
 import 'package:lexiflow/src/features/vocabulary/presentation/vocab_enrichment_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lexiflow/l10n/generated/app_localizations.dart';
 
 class _ScriptedTatoebaService extends TatoebaService {
   _ScriptedTatoebaService(this.fetchScript);
@@ -68,7 +69,7 @@ void main() {
           );
         }),
       ],
-      child: MaterialApp(theme: bauhausTheme(), home: child),
+      child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), theme: bauhausTheme(), home: child),
     );
   }
 

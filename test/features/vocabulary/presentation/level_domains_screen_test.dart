@@ -10,6 +10,7 @@ import 'package:lexiflow/src/core/theme/bauhaus_theme.dart';
 import 'package:lexiflow/src/features/settings/application/user_level_controller.dart';
 import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
 import 'package:lexiflow/src/features/vocabulary/presentation/level_domains_screen.dart';
+import 'package:lexiflow/l10n/generated/app_localizations.dart';
 
 void main() {
   late AppDatabase testDb;
@@ -30,7 +31,7 @@ void main() {
         if (userLevel != CefrLevel.a1)
           userLevelProvider.overrideWith(() => _FixedLevelNotifier(userLevel)),
       ],
-      child: MaterialApp(
+      child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), 
         theme: bauhausTheme(),
         home: const LevelDomainsScreen(),
       ),

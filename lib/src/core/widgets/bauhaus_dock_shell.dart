@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../theme/bauhaus_theme.dart';
 
 class MainShellScreen extends StatelessWidget {
@@ -13,28 +14,29 @@ class MainShellScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = context.bauhaus;
+    final l10n = AppLocalizations.of(context);
 
     final tabs = [
       (
-        label: 'Accueil',
+        label: l10n.dockTabHome,
         icon: Icons.home_outlined,
         activeIcon: Icons.home_rounded,
         accent: b.pastelRed,
       ),
       (
-        label: 'Vocabulaire',
+        label: l10n.dockTabVocabulary,
         icon: Icons.list_alt_outlined,
         activeIcon: Icons.list_alt_rounded,
         accent: b.pastelBlue,
       ),
       (
-        label: 'Référentiel',
+        label: l10n.dockTabReferentiel,
         icon: Icons.menu_book_outlined,
         activeIcon: Icons.menu_book_rounded,
         accent: b.pastelYellow,
       ),
       (
-        label: 'Domaines',
+        label: l10n.dockTabDomains,
         icon: Icons.auto_stories_outlined,
         activeIcon: Icons.auto_stories_rounded,
         accent: b.pastelMint,

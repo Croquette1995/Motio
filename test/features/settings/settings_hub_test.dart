@@ -11,6 +11,7 @@ import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
 import 'package:lexiflow/src/features/settings/domain/voice_settings.dart';
 import 'package:lexiflow/src/features/settings/presentation/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lexiflow/l10n/generated/app_localizations.dart';
 
 void main() {
   setUp(() {
@@ -35,7 +36,7 @@ void main() {
 
   Widget buildApp(ProviderContainer container) => UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(home: Scaffold(body: SettingsScreen())),
+        child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), home: Scaffold(body: SettingsScreen())),
       );
 
   testWidgets('le hub expose les sections apprentissage, TTS, données et à propos',

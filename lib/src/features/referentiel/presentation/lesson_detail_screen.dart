@@ -8,6 +8,8 @@ import '../domain/conjugation.dart';
 import '../domain/declension.dart';
 import '../domain/grammar_lesson.dart';
 import '../domain/grammar_profile.dart';
+import '../../../../l10n/generated/app_localizations.dart';
+import 'grammar_type_l10n.dart';
 
 class LessonDetailScreen extends ConsumerWidget {
   final int lessonId;
@@ -24,6 +26,7 @@ class LessonDetailScreen extends ConsumerWidget {
     final repo = ref.watch(referentielRepositoryProvider);
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return FutureBuilder<(GrammarLessonRecord?, LanguageRecord?, List<ConjugationRecord>, List<DeclensionRecord>)>(
       future: () async {
@@ -45,7 +48,7 @@ class LessonDetailScreen extends ConsumerWidget {
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
           return Scaffold(
-            appBar: AppBar(title: const Text('LEÇON')),
+            appBar: AppBar(title: Text(l10n.lessonTitle)),
             body: Center(child: CircularProgressIndicator(color: b.slate)),
           );
         }
@@ -57,8 +60,8 @@ class LessonDetailScreen extends ConsumerWidget {
 
         if (lesson == null || lang == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('LEÇON')),
-            body: const Center(child: Text('Leçon introuvable.')),
+            appBar: AppBar(title: Text(l10n.lessonTitle)),
+            body: Center(child: Text(l10n.lessonNotFound)),
           );
         }
 
@@ -68,14 +71,16 @@ class LessonDetailScreen extends ConsumerWidget {
         return Scaffold(
           appBar: AppBar(
             title: Text(
-              isPreview ? 'APERÇU ÉLÈVE' : 'LEÇON ${lesson.level}',
+              isPreview
+                  ? l10n.lessonStudentPreview
+                  : l10n.lessonLevelTitle(lesson.level),
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
             actions: [
               if (!isPreview)
                 IconButton(
                   icon: const Icon(Icons.edit_outlined),
-                  tooltip: 'Éditer dans le Studio',
+                  tooltip: l10n.lessonEditInStudio,
                   onPressed: () => context.push('/referentiel/studio/lesson', extra: lesson),
                 ),
             ],
@@ -103,7 +108,7 @@ class LessonDetailScreen extends ConsumerWidget {
                         _pill(context, lesson.level, b.pastelBlue.withValues(alpha: 0.35)),
                         if (isPreview) ...[
                           const SizedBox(width: 6),
-                          _pill(context, 'APERÇU', b.pastelMint),
+                          _pill(context, l10n.lessonPreviewBadge, b.pastelMint),
                         ],
                       ],
                     ),
@@ -120,7 +125,7 @@ class LessonDetailScreen extends ConsumerWidget {
               if (verbs.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'CONJUGAISONS LIÉES',
+                  l10n.lessonLinkedConjugations,
                   style: t.labelLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1),
                 ),
                 const SizedBox(height: 8),
@@ -129,7 +134,7 @@ class LessonDetailScreen extends ConsumerWidget {
               if (decls.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'DÉCLINAISONS LIÉES',
+                  l10n.lessonLinkedDeclensions,
                   style: t.labelLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1),
                 ),
                 const SizedBox(height: 8),
@@ -150,7 +155,7 @@ class LessonDetailScreen extends ConsumerWidget {
                         ),
                         child: FilledButton.icon(
                           icon: const Icon(Icons.play_arrow_rounded),
-                          label: const Text("S'ENTRAÎNER"),
+                          label: Text(l10n.lessonPractice),
                           onPressed: () {
                             context.push(
                               '/referentiel/lesson/${lesson.id}/practice',
@@ -169,6 +174,7 @@ class LessonDetailScreen extends ConsumerWidget {
   Widget _buildBlockCard(BuildContext context, LessonBlock block) {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final bg = switch (block.type) {
       LessonBlockType.exception => b.pastelRed.withValues(alpha: 0.16),
       LessonBlockType.tip => b.pastelYellow.withValues(alpha: 0.2),
@@ -191,7 +197,7 @@ class LessonDetailScreen extends ConsumerWidget {
             children: [
               _pill(
                 context,
-                block.type.labelFr.toUpperCase(),
+                lessonBlockTypeLabel(l10n, block.type).toUpperCase(),
                 block.type == LessonBlockType.exception ? b.pastelRed : b.pastelBlue.withValues(alpha: 0.3),
               ),
               const SizedBox(width: 8),
