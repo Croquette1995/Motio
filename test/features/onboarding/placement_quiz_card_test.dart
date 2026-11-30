@@ -81,7 +81,7 @@ void main() {
       expect(find.text('TEST DE POSITIONNEMENT'), findsNothing);
       expect(find.textContaining('niveau recommandé : A2'), findsOneWidget);
       expect(
-        find.textContaining("Tu apprends l'anglais · niveau A2"),
+        find.textContaining('Langue apprise : Anglais · niveau A2'),
         findsOneWidget,
       );
     });

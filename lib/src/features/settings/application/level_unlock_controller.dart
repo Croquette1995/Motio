@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../vocabulary/application/category_progress_service.dart';
 import '../domain/cefr_level.dart';
+import 'voice_settings_controller.dart';
 import 'user_level_controller.dart';
 
 /// État de verrouillage des niveaux CECRL pour l'utilisateur courant.
@@ -47,6 +48,10 @@ class LevelUnlockService {
   static const double requiredMasteryRate = 0.7;
   static const String prefsKey = 'unlocked_cefr_levels';
 
+  /// Clé de déblocage scopée par langue apprise (Issue 74) ; la clé
+  /// historique reste utilisée pour l'anglais (fallback compat v1.3).
+  static String prefsKeyFor(String language) => 'unlocked_cefr_levels_$language';
+
   static bool isUnlocked({
     required CefrLevel level,
     required CefrLevel userLevel,
@@ -77,6 +82,8 @@ class LevelUnlockNotifier extends AsyncNotifier<LevelUnlockState> {
   @override
   Future<LevelUnlockState> build() async {
     final userLevel = ref.watch(userLevelProvider);
+    // Recharge les déblocages lorsque la langue apprise change (Issue 74).
+    final language = ref.watch(learnedLanguageCodeProvider);
 
     final progressByLevel = <CefrLevel, LevelProgressData>{};
     for (final level in CefrLevel.values) {
@@ -84,7 +91,7 @@ class LevelUnlockNotifier extends AsyncNotifier<LevelUnlockState> {
           await ref.watch(levelCategoryProgressProvider(level).future);
     }
 
-    var persisted = await _readPersistedUnlocks();
+    var persisted = await _readPersistedUnlocks(language);
 
     final requirements = <CefrLevel, UnlockRequirement>{};
     final criterionUnlocked = <CefrLevel>{};
@@ -99,7 +106,7 @@ class LevelUnlockNotifier extends AsyncNotifier<LevelUnlockState> {
     final missing = criterionUnlocked.difference(persisted);
     if (missing.isNotEmpty) {
       persisted = {...persisted, ...missing};
-      await _persistUnlocks(persisted);
+      await _persistUnlocks(persisted, language);
     }
 
     return LevelUnlockState(
@@ -112,7 +119,7 @@ class LevelUnlockNotifier extends AsyncNotifier<LevelUnlockState> {
   Future<void> unlockManually(CefrLevel level) async {
     final current = state.valueOrNull;
     final unlockedLevels = {...?current?.unlockedLevels, level};
-    await _persistUnlocks(unlockedLevels);
+    await _persistUnlocks(unlockedLevels, ref.read(learnedLanguageCodeProvider));
     state = AsyncData(
       LevelUnlockState(
         userLevel: ref.read(userLevelProvider),
@@ -122,22 +129,26 @@ class LevelUnlockNotifier extends AsyncNotifier<LevelUnlockState> {
     );
   }
 
-  Future<Set<CefrLevel>> _readPersistedUnlocks() async {
+  Future<Set<CefrLevel>> _readPersistedUnlocks(String language) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final codes = prefs.getStringList(LevelUnlockService.prefsKey) ?? const [];
+      final codes = {
+        ...?prefs.getStringList(LevelUnlockService.prefsKeyFor(language)),
+        if (language == 'en')
+          ...?prefs.getStringList(LevelUnlockService.prefsKey),
+      };
       return codes.map((c) => CefrLevel.fromCode(c)).toSet();
     } catch (_) {
       return {};
     }
   }
 
-  Future<void> _persistUnlocks(Set<CefrLevel> levels) async {
+  Future<void> _persistUnlocks(Set<CefrLevel> levels, String language) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final codes =
           levels.map((l) => l.code).toList()..sort();
-      await prefs.setStringList(LevelUnlockService.prefsKey, codes);
+      await prefs.setStringList(LevelUnlockService.prefsKeyFor(language), codes);
     } catch (_) {
       // Tests sans mock SharedPreferences : l'état reste uniquement applicatif.
     }

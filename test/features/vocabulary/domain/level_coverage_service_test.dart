@@ -135,6 +135,9 @@ void main() {
     });
 
     test('les snapshots restent séparés par langue apprise', () async {
+      final frA1Words = await (db.select(db.wordsTable)
+            ..where((tbl) => tbl.language.equals('fr') & tbl.level.equals('A1')))
+          .get();
       await addWord(term: 'maison_fr', level: 'A1', language: 'fr');
       await service.refreshCoverage(CefrLevel.a1, language: 'en');
       await service.refreshCoverage(CefrLevel.a1, language: 'fr');
@@ -142,7 +145,7 @@ void main() {
       final en = await service.getPersistedCoverage(CefrLevel.a1, language: 'en');
       final fr = await service.getPersistedCoverage(CefrLevel.a1, language: 'fr');
       expect(en, isNotNull);
-      expect(fr!.wordCount, 1);
+      expect(fr!.wordCount, frA1Words.length + 1);
       expect(fr.wordCount != en!.wordCount || fr.languageCode != en.languageCode, isTrue);
     });
 

@@ -40,6 +40,10 @@ class DigitalInkRecognitionService {
         return 'en-US';
       case 'fr':
         return 'fr-FR';
+      case 'de':
+        return 'de-DE';
+      case 'ro':
+        return 'ro-RO';
       default:
         return code;
     }

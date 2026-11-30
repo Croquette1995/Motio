@@ -5,6 +5,7 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../../core/theme/bauhaus_theme.dart';
 import '../../vocabulary/application/category_progress_service.dart';
 import '../../vocabulary/presentation/vocabulary_controller.dart';
+import '../application/learned_language_controller.dart';
 import '../application/learning_reset_service.dart';
 import '../application/level_up_suggestion_controller.dart';
 import '../application/level_unlock_controller.dart';
@@ -50,12 +51,16 @@ class _LearningResetDialogState extends ConsumerState<LearningResetDialog> {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final router = GoRouter.maybeOf(context);
 
-    final summary =
-        await ref.read(learningResetServiceProvider).reset(options: options);
+    // Reset scopé par langue apprise (Issue 74) : les autres langues
+    // conservent leur progression et leur niveau.
+    final language = ref.read(learnedLanguageProvider).code;
+    final summary = await ref
+        .read(learningResetServiceProvider)
+        .reset(options: options, language: language);
 
     if (options.relaunchOnboarding) {
       await ref.read(userLevelProvider.notifier).reset();
-      await ref.read(learningResetServiceProvider).clearUnlocks();
+      await ref.read(learningResetServiceProvider).clearUnlocks(language: language);
     }
     ref.invalidate(allWordsProvider);
     ref.invalidate(categoriesProvider);

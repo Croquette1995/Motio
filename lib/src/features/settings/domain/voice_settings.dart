@@ -57,10 +57,23 @@ class LearningLanguage {
   final String label;
   final String defaultLocale; // ex: 'en-US'
 
-  const LearningLanguage(this.code, this.label, this.defaultLocale);
+  /// Drapeau (emoji) affiché à l'onboarding et dans les Paramètres.
+  final String flag;
 
-  static const english = LearningLanguage('en', 'Anglais', 'en-US');
-  static const all = [english];
+  const LearningLanguage(this.code, this.label, this.defaultLocale,
+      {this.flag = '🌐'});
+
+  /// Langues d'apprentissage ouvertes de bout en bout (Issue 74) : seed
+  /// vocabulaire, référentiel, TTS, CECRL, test de positionnement.
+  static const english = LearningLanguage('en', 'Anglais', 'en-US',
+      flag: '🇬🇧');
+  static const french = LearningLanguage('fr', 'Français', 'fr-FR',
+      flag: '🇫🇷');
+  static const german = LearningLanguage('de', 'Allemand', 'de-DE',
+      flag: '🇩🇪');
+  static const romanian = LearningLanguage('ro', 'Roumain', 'ro-RO',
+      flag: '🇷🇴');
+  static const all = [english, french, german, romanian];
 
   /// Langue apprise par son code : proposée à l'onboarding si présente dans
   /// [all], sinon reconstruite depuis les tables ci-dessus (Issue 73) afin que

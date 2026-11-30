@@ -76,3 +76,9 @@ class VoiceSettingsNotifier extends Notifier<VoiceSettings> {
 
 final voiceSettingsProvider =
     NotifierProvider<VoiceSettingsNotifier, VoiceSettings>(VoiceSettingsNotifier.new);
+
+/// Code de la langue apprise courante, sans rebuild sur les réglages TTS
+/// (voix, vitesse, tonalité) : seuls les changements de langue notifient.
+final learnedLanguageCodeProvider = Provider<String>((ref) {
+  return ref.watch(voiceSettingsProvider.select((s) => s.languageCode));
+});

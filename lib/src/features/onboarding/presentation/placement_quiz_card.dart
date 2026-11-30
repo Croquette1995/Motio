@@ -11,9 +11,14 @@ import '../application/placement_quiz_service.dart';
 class PlacementQuizCard extends StatefulWidget {
   const PlacementQuizCard({
     super.key,
+    required this.language,
     required this.onCompleted,
     required this.onCancelled,
   });
+
+  /// Langue apprise choisie à l'onboarding : le corpus du test est extrait
+  /// des seeds de cette langue (Issue 74).
+  final String language;
 
   /// Appelé quand l'utilisateur valide le niveau recommandé ou passe le test.
   final ValueChanged<CefrLevel> onCompleted;
@@ -36,7 +41,7 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
   @override
   void initState() {
     super.initState();
-    _blocks = PlacementQuizService.blocks();
+    _blocks = PlacementQuizService.blocks(language: widget.language);
   }
 
   List<PlacementQuizWord> get _currentBlock => _blocks[_blockIndex];
@@ -64,7 +69,10 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
       return;
     }
     setState(() {
-      _recommendation = PlacementQuizService.recommendLevel(_knownByLevel);
+      _recommendation = PlacementQuizService.recommendLevel(
+        _knownByLevel,
+        language: widget.language,
+      );
     });
   }
 

@@ -6,9 +6,9 @@
 ![Riverpod](https://img.shields.io/badge/Riverpod-2-00B4AB)
 ![Drift](https://img.shields.io/badge/Drift-SQLite-4479A1?logo=sqlite&logoColor=white)
 
-> **FR** — **Motio** est une application d'apprentissage du vocabulaire anglais (niveaux CECRL A1 à B2). Elle associe répétition espacée, exercices d'écriture manuscrite, phrases à trous, association de paires, consultation de définitions et exploration de phrases bilingues.
+> **FR** — **Motio** est une application d'apprentissage du vocabulaire (niveaux CECRL A1 à B2) multi-langues : anglais, français, allemand et roumain. Elle associe répétition espacée, exercices d'écriture manuscrite, phrases à trous, association de paires, consultation de définitions et exploration de phrases bilingues.
 >
-> **EN** — **Motio** is an English vocabulary learning application (CEFR levels A1 to B2). It combines spaced repetition, handwriting practice, fill-in-the-blank exercises, pair matching, dictionary definitions, and bilingual sentence exploration.
+> **EN** — **Motio** is a multi-language vocabulary learning application (CEFR levels A1 to B2): English, French, German and Romanian. It combines spaced repetition, handwriting practice, fill-in-the-blank exercises, pair matching, dictionary definitions, and bilingual sentence exploration.
 
 ---
 
@@ -22,6 +22,26 @@
 | **Vocabulaire & Définitions** | Catalogue filtrable (catégorie, niveau, statut, recherche) avec définitions, synonymes et étymologie via Wiktionnaire. | Filterable word catalogue (category, level, status, search) with Wiktionary definitions, synonyms, and etymology. |
 | **Explorateur Tatoeba** | Recherche de phrases bilingues anglais/français et ajout de mots extraits à la base locale sans doublon. | Bilingual English/French sentence search with duplicate-free addition of extracted words to the local database. |
 | **Synthèse vocale (TTS)** | Prononciation des mots et phrases d'exemple avec choix de voix, vitesse, tonalité et volume. | Text-to-speech playback for words and example sentences with configurable voice, rate, pitch, and volume. |
+
+---
+
+## Langues d'apprentissage / Learning languages
+
+La langue apprise est choisie à l'onboarding et pilotée de bout en bout (Issue 74) : onboarding, test de positionnement, corpus servi, verrouillage et montée en niveau CECRL, reset d'apprentissage — le tout scopé par langue.
+
+The learning language is selected at onboarding and drives the whole experience (Issue 74): onboarding, placement quiz, served corpus, CEFR level locking and level-up, learning reset — all scoped per language.
+
+| Langue / Language | Code | Vocabulaire embarqué (A1→B2) | Grammaire & référentiel (v1.3) | TTS | Wordlist Zipf | Test de positionnement | Reconnaissance manuscrite |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Anglais / English 🇬🇧 | `en` | 160 mots | ✅ Complet / Full | ✅ | ✅ | ✅ | ✅ (ML Kit) |
+| Français / French 🇫🇷 | `fr` | 40 mots | ✅ Complet / Full | ✅ | ✅ | ✅ | ✅ (ML Kit) |
+| Allemand / German 🇩🇪 | `de` | 40 mots | ✅ Complet / Full | ✅ | ✅ | ✅ | ✅ (ML Kit, `de-DE`) |
+| Roumain / Romanian 🇷🇴 | `ro` | 40 mots | ✅ Complet / Full | ✅ | ✅ | ✅ | ✅ (ML Kit, `ro-RO`) |
+
+Notes :
+
+- L'interface de l'application est localisée en français et en anglais (indépendante de la langue apprise, Issue 70/73).
+- La progression SRS, le niveau CECRL actif, les déblocages et la couverture de niveau sont stockés **par langue** (migration Drift v4 → v5).
 
 ---
 

@@ -67,8 +67,10 @@ void main() {
 
     final db = AppDatabase(executor);
     final words = await db.select(db.wordsTable).get();
-    expect(words.length, 1);
-    expect(words.first.term, 'legacy');
+    // Issue 74 : la migration rejoint directement la v5 et seede le
+    // vocabulaire des 4 langues sans perdre les données utilisateur.
+    expect(words.length, 1 + 160 + 40 + 40 + 40);
+    expect(words.map((w) => w.term), contains('legacy'));
 
     final refRepo = DriftReferentielRepository(db);
     final langs = await refRepo.getLanguages();

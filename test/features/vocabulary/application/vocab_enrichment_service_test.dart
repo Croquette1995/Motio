@@ -204,6 +204,7 @@ void main() {
     });
 
     test('ignores words outside the active level', () async {
+      final a2Seeds = await repo.getWordsByLevel('A2');
       final tatoeba = _PagedTatoebaService([
         [sentenceOf('the station feedback was clear')],
       ]);
@@ -221,7 +222,9 @@ void main() {
       expect(result.addedWords, 0,
           reason: 'station (seed) ignoré, feedback (B1) hors niveau');
       final words = await repo.getWordsByLevel('A2');
-      expect(words, hasLength(10));
+      expect(words, hasLength(a2Seeds.length),
+          reason: 'station (seed) ignoré, feedback (B1) hors niveau : aucun '
+              'nouveau mot A2 ajouté');
     });
 
     test('stops cleanly after consecutive empty fetches without network',

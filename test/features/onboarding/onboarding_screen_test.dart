@@ -69,11 +69,13 @@ void main() {
 
       expect(find.text('Bienvenue dans Motio'), findsOneWidget);
       expect(find.text('Anglais'), findsOneWidget);
-      expect(find.text('Autre langue · bientôt disponible'), findsOneWidget);
+      expect(find.text('Français'), findsOneWidget);
+      expect(find.text('Allemand'), findsOneWidget);
+      expect(find.text('Roumain'), findsOneWidget);
       expect(find.text('Niveau A1 · Débutant'), findsOneWidget);
       expect(find.text('Niveau B2 · Avancé'), findsOneWidget);
       expect(
-        find.textContaining('Tu apprends l\'anglais · niveau A1'),
+        find.textContaining('Langue apprise : Anglais · niveau A1'),
         findsOneWidget,
       );
     });
@@ -90,7 +92,7 @@ void main() {
       await tester.pump();
 
       expect(
-        find.textContaining('Tu apprends l\'anglais · niveau B2'),
+        find.textContaining('Langue apprise : Anglais · niveau B2'),
         findsOneWidget,
       );
     });
@@ -130,6 +132,82 @@ void main() {
       expect(prefs.getString('tts_lang'), equals('en'));
       expect(find.text('Bienvenue dans Motio'), findsNothing);
       expect(find.text('dashboard'), findsOneWidget);
+    });
+
+    testWidgets('choisir Français à l\'onboarding persiste les clés scopées par langue (Issue 74)', (
+      tester,
+    ) async {
+      useTallViewport(tester);
+      final testDb = AppDatabase(NativeDatabase.memory());
+      addTearDown(testDb.close);
+      await testDb.seedInitialData();
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(testDb),
+          tatoebaServiceProvider.overrideWithValue(_TatoebaOfflineStub()),
+        ],
+      );
+      addTearDown(container.dispose);
+      final router = testRouter(container);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Français'));
+      await tester.pump();
+
+      expect(
+        find.textContaining('Langue apprise : Français · niveau A1'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('COMMENCER'));
+      await tester.pumpAndSettle();
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('user_cefr_level_fr'), equals('A1'));
+      expect(prefs.getBool('user_level_onboarded_fr'), isTrue);
+      expect(prefs.getString('user_cefr_level'), isNull);
+      expect(prefs.getString('tts_lang'), equals('fr'));
+      expect(find.text('dashboard'), findsOneWidget);
+    });
+
+    testWidgets('le test de positionnement sert le corpus de la langue choisie (Issue 74)', (
+      tester,
+    ) async {
+      useTallViewport(tester);
+      final testDb = AppDatabase(NativeDatabase.memory());
+      addTearDown(testDb.close);
+      await testDb.seedInitialData();
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(testDb),
+          tatoebaServiceProvider.overrideWithValue(_TatoebaOfflineStub()),
+        ],
+      );
+      addTearDown(container.dispose);
+      final router = testRouter(container);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Français'));
+      await tester.pump();
+      await tester.tap(find.text('JE NE SAIS PAS'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('TEST DE POSITIONNEMENT'), findsOneWidget);
+      expect(find.text('bonjour'), findsOneWidget);
     });
 
     testWidgets('JE NE SAIS PAS opens the placement quiz; PASSER completes with A1', (

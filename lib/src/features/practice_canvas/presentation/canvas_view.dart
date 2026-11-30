@@ -417,7 +417,7 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
                                   _controller.recognizeHandwriting(
                                     inkService,
                                     widget.word.term,
-                                    languageCode: 'en',
+                                    languageCode: widget.word.language,
                                   );
                                 },
                           icon: state.isRecognizing

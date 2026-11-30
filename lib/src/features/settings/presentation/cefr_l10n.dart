@@ -31,6 +31,9 @@ String cefrLevelDescription(AppLocalizations l10n, CefrLevel level) {
 String learningLanguageName(AppLocalizations l10n, String code) {
   return switch (code) {
     'en' => l10n.learningLanguageEn,
+    'fr' => l10n.learningLanguageFr,
+    'de' => l10n.learningLanguageDe,
+    'ro' => l10n.learningLanguageRo,
     _ => l10n.learningLanguageEn,
   };
 }

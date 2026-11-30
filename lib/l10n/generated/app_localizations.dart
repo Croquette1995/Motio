@@ -398,6 +398,24 @@ abstract class AppLocalizations {
   /// **'Anglais'**
   String get learningLanguageEn;
 
+  /// No description provided for @learningLanguageFr.
+  ///
+  /// In fr, this message translates to:
+  /// **'Français'**
+  String get learningLanguageFr;
+
+  /// No description provided for @learningLanguageDe.
+  ///
+  /// In fr, this message translates to:
+  /// **'Allemand'**
+  String get learningLanguageDe;
+
+  /// No description provided for @learningLanguageRo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Roumain'**
+  String get learningLanguageRo;
+
   /// No description provided for @practiceModeCanvas.
   ///
   /// In fr, this message translates to:
@@ -569,7 +587,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingLearningSummary.
   ///
   /// In fr, this message translates to:
-  /// **'Tu apprends l\'{language} · niveau {code}'**
+  /// **'Langue apprise : {language} · niveau {code}'**
   String onboardingLearningSummary(String language, String code);
 
   /// No description provided for @onboardingIDontKnow.
