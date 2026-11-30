@@ -322,6 +322,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get referentielTitle => 'RÉFÉRENTIEL';
 
   @override
+  String referentielLearnedLanguageBanner(String lang) {
+    return 'Langue apprise · $lang';
+  }
+
+  @override
   String get referentielStudioMode => 'STUDIO';
 
   @override
@@ -837,6 +842,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String settingsLearnedLanguageSubtitle(String lang) {
     return '$lang · source de vérité pour la voix de synthèse et le contenu.';
   }
+
+  @override
+  String get settingsChangeLanguageWarning =>
+      'La progression SRS et les leçons sont enregistrées par langue. Changer de langue apprise bascule le vocabulaire, les leçons et les révisions sur la nouvelle langue.';
+
+  @override
+  String get settingsChangeLanguageConfirm => 'Changer de langue';
 
   @override
   String get settingsRechooseOnboarding => 'RECHOISIR VIA L’ONBOARDING';

@@ -5,6 +5,7 @@ import '../../../core/theme/bauhaus_theme.dart';
 import '../../settings/application/user_level_controller.dart';
 import '../../settings/domain/cefr_level.dart';
 import '../../../core/database/database_providers.dart';
+import '../../settings/application/learned_language_controller.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../application/vocab_enrichment_service.dart';
 import 'vocab_enrichment_controller.dart';
@@ -12,7 +13,8 @@ import 'vocab_enrichment_controller.dart';
 final _levelWordCountProvider =
     FutureProvider.family<int, CefrLevel>((ref, level) async {
   final repo = ref.watch(wordRepositoryProvider);
-  final words = await repo.getWordsByLevel(level.code);
+  final language = ref.watch(learnedLanguageProvider).code;
+  final words = await repo.getWordsByLevel(level.code, language: language);
   return words.length;
 });
 

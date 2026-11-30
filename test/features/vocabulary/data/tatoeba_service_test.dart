@@ -8,19 +8,19 @@ class FakeWordRepository implements IWordRepository {
   final Set<String> knownTerms = {'cat', 'house', 'water'};
 
   @override
-  Future<List<Word>> getAllWords() async => [];
+  Future<List<Word>> getAllWords({String? language}) async => [];
 
   @override
   Future<Word?> getWordById(int id) async => null;
 
   @override
-  Future<List<Word>> getWordsByCategory(String category) async => [];
+  Future<List<Word>> getWordsByCategory(String category, {String? language}) async => [];
 
   @override
-  Future<List<Word>> getWordsByLevel(String level) async => [];
+  Future<List<Word>> getWordsByLevel(String level, {String? language}) async => [];
 
   @override
-  Future<List<String>> getCategories() async => [];
+  Future<List<String>> getCategories({String? language}) async => [];
 
   @override
   Future<bool> wordExists(String term, {String language = 'en'}) async {

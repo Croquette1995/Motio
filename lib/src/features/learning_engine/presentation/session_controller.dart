@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/database_providers.dart';
+import '../../settings/application/learned_language_controller.dart';
 import '../../settings/application/user_level_controller.dart';
 import '../../vocabulary/presentation/vocabulary_controller.dart';
 import '../domain/study_session.dart';
@@ -57,11 +58,13 @@ class SessionNotifier extends Notifier<SessionState> {
     state = state.copyWith(isLoading: true, isFinished: false);
 
     final currentLevel = ref.read(userLevelProvider);
+    final learnedLanguage = ref.read(learnedLanguageProvider).code;
     final scheduler = ref.read(sessionSchedulerServiceProvider);
     final session = await scheduler.createSession(
       maxSessionCards: maxCards,
       maxNewCards: maxNewCards,
       targetLevel: overrideLevel ?? currentLevel.code,
+      language: learnedLanguage,
     );
 
     state = SessionState(

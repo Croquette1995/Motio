@@ -7,7 +7,7 @@ import 'package:lexiflow/src/core/database/database_providers.dart';
 import 'package:lexiflow/src/core/widgets/bauhaus_dock_shell.dart';
 
 void main() {
-  testWidgets('Dock displays 4 tabs, navigates to Référentiel, and toggles Déclinaisons by language', (tester) async {
+  testWidgets('Dock displays 4 tabs, navigates to Référentiel, and toggles Déclinaisons in STUDIO', (tester) async {
     final testDb = AppDatabase(NativeDatabase.memory());
     await testDb.seedInitialData();
 
@@ -31,21 +31,31 @@ void main() {
     await tester.tap(find.text('RÉFÉRENTIEL'));
     await tester.pumpAndSettle();
 
-    // Default active language is 'fr' (has_declensions == false -> DÉCLINAISONS hidden)
+    // Côté apprenant : langue apprise imposée ('en' par défaut),
+    // pas de sélecteur de langue indépendant.
+    expect(find.textContaining('Langue apprise'), findsOneWidget);
+    expect(find.text('DE · Allemand'), findsNothing);
+
+    // Langue apprise 'en' : pas de déclinaisons
     expect(find.text('LEÇONS'), findsOneWidget);
     expect(find.text('CONJUGAISONS'), findsOneWidget);
     expect(find.text('DÉCLINAISONS'), findsNothing);
+
+    // Leçon anglaise de la langue apprise
+    expect(find.textContaining('présent simple'), findsOneWidget);
+
+    // En mode STUDIO, le choix de langue reste disponible
+    await tester.tap(find.text('APPRENANT'));
+    await tester.pumpAndSettle();
+    expect(find.text('DE · Allemand'), findsOneWidget);
 
     // Switch to 'de' -> DÉCLINAISONS appears
     await tester.tap(find.text('DE · Allemand'));
     await tester.pumpAndSettle();
     expect(find.text('DÉCLINAISONS'), findsOneWidget);
 
-    // Open German lesson & check content
+    // Leçon allemande listée dans la langue STUDIO choisie
     expect(find.textContaining('Nominatif et Accusatif'), findsOneWidget);
-    await tester.tap(find.textContaining('Nominatif et Accusatif'));
-    await tester.pumpAndSettle();
-    expect(find.text("S'ENTRAÎNER"), findsOneWidget);
 
     await testDb.close();
   });

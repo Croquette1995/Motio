@@ -91,6 +91,7 @@
   "placementDontKnow": "JE NE CONNAIS PAS",
   "placementKnow": "JE CONNAIS",
   "referentielTitle": "RÉFÉRENTIEL",
+  "referentielLearnedLanguageBanner": "Langue apprise · {lang}",
   "referentielStudioMode": "STUDIO",
   "referentielLearnerMode": "APPRENANT",
   "referentielLessonsTab": "LEÇONS",
@@ -536,6 +537,8 @@
   "settingsSectionLearning": "APPRENTISSAGE",
   "settingsLearnedLanguage": "Langue apprise",
   "settingsLearnedLanguageSubtitle": "{lang} · source de vérité pour la voix de synthèse et le contenu.",
+  "settingsChangeLanguageWarning": "La progression SRS et les leçons sont enregistrées par langue. Changer de langue apprise bascule le vocabulaire, les leçons et les révisions sur la nouvelle langue.",
+  "settingsChangeLanguageConfirm": "Changer de langue",
   "settingsRechooseOnboarding": "RECHOISIR VIA L’ONBOARDING",
   "settingsActiveCecrLevel": "NIVEAU CECRL ACTIF : {code}",
   "settingsReviewableView": "Consultable en révision.",
@@ -607,6 +610,13 @@
   "learningResetLessonsPart": "{count} leçons réinitialisées",
   "learningResetWordsPart": "{count} mots ajoutés supprimés",
   "@settingsLearnedLanguageSubtitle": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "@referentielLearnedLanguageBanner": {
     "placeholders": {
       "lang": {
         "type": "String"
