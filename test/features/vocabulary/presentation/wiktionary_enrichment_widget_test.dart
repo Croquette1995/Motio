@@ -1,29 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lexiflow/l10n/generated/app_localizations.dart';
+import 'package:lexiflow/src/core/responsive/responsive.dart';
+import 'package:lexiflow/src/core/theme/app_theme.dart';
 import 'package:lexiflow/src/features/vocabulary/data/wiktionary_provider.dart';
 import 'package:lexiflow/src/features/vocabulary/domain/word_details.dart';
 import 'package:lexiflow/src/features/vocabulary/presentation/wiktionary_enrichment_widget.dart';
-import 'package:lexiflow/l10n/generated/app_localizations.dart';
 
 void main() {
-  testWidgets('WiktionaryEnrichmentWidget renders closed tile initially and expands to show content', (tester) async {
-    const testDetails = WordDetails(
-      term: 'resilient',
-      definitions: [
-        WordDefinition(
-          partOfSpeech: 'Adjective',
-          text: 'Returning quickly to original shape',
-          example: 'A resilient material',
-        ),
-      ],
-      etymology: 'From Latin resiliens',
-      synonyms: ['flexible', 'strong'],
-      translations: [
-        WordTranslation(language: 'Français', term: 'résilient'),
-      ],
-    );
+  const testDetails = WordDetails(
+    term: 'resilient',
+    definitions: [
+      WordDefinition(
+        partOfSpeech: 'Adjective',
+        text: 'Returning quickly to original shape',
+        example: 'A resilient material',
+      ),
+    ],
+    etymology: 'From Latin resiliens',
+    synonyms: ['flexible', 'strong'],
+    translations: [
+      WordTranslation(language: 'Français', term: 'résilient'),
+    ],
+    linguisticBridge: 'Proche du français « résilient ».',
+  );
 
+  testWidgets(
+      'WiktionaryEnrichmentWidget renders closed tile initially and expands to show content',
+      (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -31,8 +36,11 @@ void main() {
             (ref) => Future.value(testDetails),
           ),
         ],
-        child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), 
-          home: Scaffold(
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('fr'),
+          home: const Scaffold(
             body: SingleChildScrollView(
               child: WiktionaryEnrichmentWidget(term: 'resilient'),
             ),
@@ -62,7 +70,9 @@ void main() {
     expect(find.text('Étymologie : From Latin resiliens'), findsOneWidget);
   });
 
-  testWidgets('WiktionaryEnrichmentWidget displays discrete message when 404 / empty details returned', (tester) async {
+  testWidgets(
+      'WiktionaryEnrichmentWidget displays discrete message when 404 / empty details returned',
+      (tester) async {
     const emptyDetails = WordDetails(term: 'nonexistent');
 
     await tester.pumpWidget(
@@ -72,8 +82,11 @@ void main() {
             (ref) => Future.value(emptyDetails),
           ),
         ],
-        child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), 
-          home: Scaffold(
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('fr'),
+          home: const Scaffold(
             body: SingleChildScrollView(
               child: WiktionaryEnrichmentWidget(term: 'nonexistent'),
             ),
@@ -89,5 +102,58 @@ void main() {
       find.text('Aucune donnée complémentaire disponible sur Wiktionnaire.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+      'WiktionaryEnrichmentWidget collapsible=false renders expanded without overflow on narrow pane with TextScaler 1.35',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          wordDetailsProvider('resilient').overrideWith(
+            (ref) => Future.value(testDetails),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('fr'),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(1.35),
+            ),
+            child: Builder(
+              builder: (scopedContext) => ResponsiveScope.fromContext(
+                context: scopedContext,
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
+          ),
+          home: const Scaffold(
+            body: SingleChildScrollView(
+              child: SizedBox(
+                width: 280,
+                child: WiktionaryEnrichmentWidget(
+                  term: 'resilient',
+                  collapsible: false,
+                  initiallyExpanded: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Définitions :'), findsOneWidget);
+    expect(find.text('LIEN AVEC LE FRANÇAIS'), findsOneWidget);
+    expect(find.text('Proche du français « résilient ».'), findsOneWidget);
   });
 }
