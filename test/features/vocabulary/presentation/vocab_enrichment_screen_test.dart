@@ -4,16 +4,18 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lexiflow/l10n/generated/app_localizations.dart';
 import 'package:lexiflow/src/core/database/app_database.dart';
 import 'package:lexiflow/src/core/database/database_providers.dart';
+import 'package:lexiflow/src/core/responsive/responsive.dart';
 import 'package:lexiflow/src/core/theme/bauhaus_theme.dart';
+import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
 import 'package:lexiflow/src/features/vocabulary/application/vocab_enrichment_service.dart';
 import 'package:lexiflow/src/features/vocabulary/data/tatoeba_service.dart';
 import 'package:lexiflow/src/features/vocabulary/domain/tatoeba_sentence.dart';
 import 'package:lexiflow/src/features/vocabulary/presentation/vocab_enrichment_controller.dart';
 import 'package:lexiflow/src/features/vocabulary/presentation/vocab_enrichment_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:lexiflow/l10n/generated/app_localizations.dart';
 
 class _ScriptedTatoebaService extends TatoebaService {
   _ScriptedTatoebaService(this.fetchScript);
@@ -33,7 +35,23 @@ class _ScriptedTatoebaService extends TatoebaService {
       fetchScript();
 }
 
+class _FixedEnrichmentNotifier extends VocabEnrichmentNotifier {
+  _FixedEnrichmentNotifier(this._initialState);
+
+  final VocabEnrichmentState _initialState;
+
+  @override
+  VocabEnrichmentState build() => _initialState;
+}
+
 void main() {
+  const referenceViewports = <(String, Size)>[
+    ('mobile portrait', Size(390, 844)),
+    ('mobile landscape / compact height', Size(844, 390)),
+    ('tablet portrait', Size(768, 1024)),
+    ('desktop', Size(1280, 800)),
+  ];
+
   late AppDatabase testDb;
 
   setUp(() async {
@@ -50,12 +68,18 @@ void main() {
   });
 
   TatoebaSentence sentenceOf(String textSource, int id) =>
-      TatoebaSentence(id: id, textSource: textSource, textTarget: 'traduction $textSource');
+      TatoebaSentence(
+        id: id,
+        textSource: textSource,
+        textTarget: 'traduction $textSource',
+      );
 
   Widget harness({
     required AppDatabase db,
     required TatoebaService tatoeba,
     required Widget child,
+    TextScaler textScaler = TextScaler.noScaling,
+    VocabEnrichmentState? fixedState,
   }) {
     return ProviderScope(
       overrides: [
@@ -68,8 +92,27 @@ void main() {
             translationResolver: (term) async => 'trad-$term',
           );
         }),
+        if (fixedState != null)
+          vocabEnrichmentProvider.overrideWith(
+            () => _FixedEnrichmentNotifier(fixedState),
+          ),
       ],
-      child: MaterialApp(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), theme: bauhausTheme(), home: child),
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('fr'),
+        theme: bauhausTheme(),
+        builder: (context, inner) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+          child: Builder(
+            builder: (scopedContext) => ResponsiveScope.fromContext(
+              context: scopedContext,
+              child: inner ?? const SizedBox.shrink(),
+            ),
+          ),
+        ),
+        home: child,
+      ),
     );
   }
 
@@ -176,6 +219,80 @@ void main() {
         reason: 'le niveau A1 n\'a plus qu\'un mot manquant : 1 page suffit');
     expect(find.text('ENRICHISSEMENT TERMINÉ'), findsOneWidget);
     expect(find.textContaining('1 mots ajoutés au A1'), findsOneWidget);
+  });
+
+  group('VocabEnrichmentScreen multi-breakpoint tests', () {
+    final phaseStates = <(String, VocabEnrichmentState)>[
+      ('idle', const VocabEnrichmentState(phase: VocabEnrichmentPhase.idle)),
+      (
+        'running',
+        const VocabEnrichmentState(
+          phase: VocabEnrichmentPhase.running,
+          level: CefrLevel.a1,
+          baseWords: 20,
+          addedWords: 12,
+          targetWords: 500,
+          sentencesAnalyzed: 45,
+        ),
+      ),
+      (
+        'done',
+        const VocabEnrichmentState(
+          phase: VocabEnrichmentPhase.done,
+          level: CefrLevel.a1,
+          addedWords: 12,
+          sentencesAnalyzed: 45,
+        ),
+      ),
+      (
+        'cancelled',
+        const VocabEnrichmentState(
+          phase: VocabEnrichmentPhase.cancelled,
+          level: CefrLevel.a1,
+          addedWords: 5,
+          sentencesAnalyzed: 18,
+        ),
+      ),
+      (
+        'failed',
+        const VocabEnrichmentState(
+          phase: VocabEnrichmentPhase.failed,
+          level: CefrLevel.a1,
+          errorMessage: 'Impossible de joindre Tatoeba',
+        ),
+      ),
+    ];
+
+    testWidgets(
+      'renders all 5 phases cleanly without overflow across 4 viewports and TextScaler 1.35',
+      (tester) async {
+        for (final (phaseLabel, phaseState) in phaseStates) {
+          for (final (viewportLabel, size) in referenceViewports) {
+            tester.view.physicalSize = size;
+            tester.view.devicePixelRatio = 1.0;
+            addTearDown(tester.view.reset);
+
+            await tester.pumpWidget(
+              harness(
+                db: testDb,
+                tatoeba: _ScriptedTatoebaService(() async => []),
+                textScaler: const TextScaler.linear(1.35),
+                fixedState: phaseState,
+                child: const VocabEnrichmentScreen(),
+              ),
+            );
+            await tester.pumpAndSettle();
+
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: 'Overflow on phase=$phaseLabel, viewport=$viewportLabel',
+            );
+            expect(find.byType(AdaptivePageContainer), findsOneWidget);
+          }
+        }
+      },
+    );
   });
 }
 

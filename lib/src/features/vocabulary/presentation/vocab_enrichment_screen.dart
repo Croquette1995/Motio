@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../l10n/generated/app_localizations.dart';
+import '../../../core/database/database_providers.dart';
+import '../../../core/responsive/responsive.dart';
 import '../../../core/theme/bauhaus_theme.dart';
+import '../../settings/application/learned_language_controller.dart';
 import '../../settings/application/user_level_controller.dart';
 import '../../settings/domain/cefr_level.dart';
-import '../../../core/database/database_providers.dart';
-import '../../settings/application/learned_language_controller.dart';
-import '../../../../l10n/generated/app_localizations.dart';
 import '../application/vocab_enrichment_service.dart';
 import 'vocab_enrichment_controller.dart';
 
@@ -26,13 +27,16 @@ class VocabEnrichmentScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final b = context.bauhaus;
+    final t = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
+    final layout = context.layout;
     final state = ref.watch(vocabEnrichmentProvider);
     final activeLevel = ref.watch(userLevelProvider);
     final notifier = ref.read(vocabEnrichmentProvider.notifier);
 
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: layout.isCompactHeight ? 48.0 : null,
         title: Row(
           children: [
             Container(
@@ -45,42 +49,69 @@ class VocabEnrichmentScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Text(
-              l10n.enrichTitle,
-              style: const TextStyle(
-                  fontWeight: FontWeight.w800, letterSpacing: 0.5, fontSize: 16),
+            Flexible(
+              child: AdaptiveText.title(
+                l10n.enrichTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: t.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.5,
+                  color: b.slate,
+                ),
+              ),
             ),
           ],
         ),
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: switch (state.phase) {
-            VocabEnrichmentPhase.running =>
-              _ProgressView(state: state, level: state.level ?? activeLevel),
-            VocabEnrichmentPhase.done => _ResultView(
-                title: l10n.enrichDoneTitle,
-                level: state.level ?? activeLevel,
-                addedWords: state.addedWords,
-                sentencesAnalyzed: state.sentencesAnalyzed,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Center(
+                child: AdaptivePageContainer(
+                  maxWidth: 600.0,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      vertical: layout.isCompactHeight
+                          ? layout.gutter
+                          : layout.pageMargin,
+                    ),
+                    child: switch (state.phase) {
+                      VocabEnrichmentPhase.running => _ProgressView(
+                          state: state,
+                          level: state.level ?? activeLevel,
+                        ),
+                      VocabEnrichmentPhase.done => _ResultView(
+                          title: l10n.enrichDoneTitle,
+                          level: state.level ?? activeLevel,
+                          addedWords: state.addedWords,
+                          sentencesAnalyzed: state.sentencesAnalyzed,
+                        ),
+                      VocabEnrichmentPhase.cancelled => _ResultView(
+                          title: l10n.enrichCancelledTitle,
+                          level: state.level ?? activeLevel,
+                          addedWords: state.addedWords,
+                          sentencesAnalyzed: state.sentencesAnalyzed,
+                          message: l10n.enrichCancelledMessage,
+                        ),
+                      VocabEnrichmentPhase.failed => _ErrorView(
+                          message: state.errorMessage == null
+                              ? l10n.enrichUnknownError
+                              : l10n.enrichFailedMessage(state.errorMessage!),
+                        ),
+                      VocabEnrichmentPhase.idle => _IdleView(
+                          level: activeLevel,
+                          notifier: notifier,
+                        ),
+                    },
+                  ),
+                ),
               ),
-            VocabEnrichmentPhase.cancelled => _ResultView(
-                title: l10n.enrichCancelledTitle,
-                level: state.level ?? activeLevel,
-                addedWords: state.addedWords,
-                sentencesAnalyzed: state.sentencesAnalyzed,
-                message: l10n.enrichCancelledMessage,
-              ),
-            VocabEnrichmentPhase.failed => _ErrorView(
-                message: state.errorMessage == null
-                    ? l10n.enrichUnknownError
-                    : l10n.enrichFailedMessage(state.errorMessage!),
-              ),
-            VocabEnrichmentPhase.idle =>
-              _IdleView(level: activeLevel, notifier: notifier),
-          },
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -97,60 +128,81 @@ class _IdleView extends ConsumerWidget {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
+    final layout = context.layout;
     final coverageAsync = ref.watch(_levelWordCountProvider(level));
     final quota = VocabEnrichmentService.levelQuota(level);
 
     final wordCount = coverageAsync.asData?.value;
     final quotaReached = wordCount != null && wordCount >= quota;
 
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: b.cardSurface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: b.slate, width: 2),
-              boxShadow: [
-                BoxShadow(color: b.slate, offset: const Offset(3, 3), blurRadius: 0),
-              ],
-            ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: EdgeInsets.all(layout.isCompactHeight ? 16 : 20),
+          decoration: BoxDecoration(
+            color: b.cardSurface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: b.slate, width: 2),
+            boxShadow: [
+              BoxShadow(
+                color: b.slate,
+                offset: const Offset(3, 3),
+                blurRadius: 0,
+              ),
+            ],
+          ),
+          child: ReadableMeasureBox(
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.auto_awesome, size: 40, color: b.pastelYellow),
-                const SizedBox(height: 12),
-                Text(
+                Icon(
+                  Icons.auto_awesome,
+                  size: layout.isCompactHeight ? 32 : 40,
+                  color: b.pastelYellow,
+                ),
+                SizedBox(height: layout.isCompactHeight ? 8 : 12),
+                AdaptiveText.title(
                   l10n.enrichIdleTitle(level.code),
+                  textAlign: TextAlign.center,
                   style: t.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                     color: b.slate,
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
+                AdaptiveText.body(
                   l10n.enrichIdleDescription(level.code),
+                  textAlign: TextAlign.center,
                   style: t.bodyMedium?.copyWith(
                     color: b.slate.withValues(alpha: 0.8),
                     height: 1.4,
                   ),
-                  textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 12),
                 coverageAsync.when(
                   data: (count) => Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: quotaReached ? b.pastelMint : b.chalk,
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(color: b.slate, width: 1),
                     ),
-                    child: Text(
+                    child: AdaptiveText.label(
                       l10n.enrichCoverage(level.code, count, quota),
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                      maxLines: 2,
+                      softWrap: true,
+                      textAlign: TextAlign.center,
+                      minFontSize: 10.5,
+                      maxFontSize: 13.5,
+                      style: t.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: b.slate,
+                      ),
                     ),
                   ),
                   loading: () => const SizedBox(height: 24),
@@ -159,48 +211,61 @@ class _IdleView extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 20),
-          if (quotaReached)
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: b.pastelMint.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: b.slate, width: 1.5),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.check_circle, color: b.slate, size: 20),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      l10n.enrichQuotaReached(level.code),
-                      style: t.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: b.slate,
-                      ),
+        ),
+        SizedBox(height: layout.isCompactHeight ? 14 : 20),
+        if (quotaReached)
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: b.pastelMint.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: b.slate, width: 1.5),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.check_circle, color: b.slate, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: AdaptiveText.body(
+                    l10n.enrichQuotaReached(level.code),
+                    minFontSize: 11.5,
+                    maxFontSize: 14.5,
+                    style: t.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: b.slate,
                     ),
                   ),
-                ],
-              ),
-            )
-          else
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: b.slate,
-                foregroundColor: b.cardSurface,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-              icon: const Icon(Icons.bolt, size: 20),
-              label: Text(
-                l10n.enrichCta,
-                style: const TextStyle(
-                    fontWeight: FontWeight.w800, letterSpacing: 0.8),
-              ),
-              onPressed: () => notifier.startEnrichment(),
+                ),
+              ],
             ),
-        ],
-      ),
+          )
+        else
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: b.slate,
+              foregroundColor: b.cardSurface,
+              padding: EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: layout.isCompactHeight ? 12 : 16,
+              ),
+            ),
+            icon: const Icon(Icons.bolt, size: 20),
+            label: AdaptiveText.label(
+              l10n.enrichCta,
+              maxLines: 2,
+              softWrap: true,
+              textAlign: TextAlign.center,
+              minFontSize: 12.0,
+              maxFontSize: 15.0,
+              style: t.labelLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.8,
+                color: b.cardSurface,
+              ),
+            ),
+            onPressed: () => notifier.startEnrichment(),
+          ),
+      ],
     );
   }
 }
@@ -216,36 +281,41 @@ class _ProgressView extends ConsumerWidget {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
+    final layout = context.layout;
     final covered = state.baseWords + state.addedWords;
     final target = state.targetWords;
-    final progress =
-        target == 0 ? 0.0 : (covered / target).clamp(0.0, 1.0);
+    final progress = target == 0 ? 0.0 : (covered / target).clamp(0.0, 1.0);
 
-    return Padding(
-      padding: const EdgeInsets.all(20),
+    return ReadableMeasureBox(
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.hourglass_top, size: 40, color: b.pastelBlue),
-          const SizedBox(height: 12),
-          Text(
+          Icon(
+            Icons.hourglass_top,
+            size: layout.isCompactHeight ? 32 : 40,
+            color: b.pastelBlue,
+          ),
+          SizedBox(height: layout.isCompactHeight ? 8 : 12),
+          AdaptiveText.title(
             l10n.enrichProgressTitle(level.code),
+            textAlign: TextAlign.center,
             style: t.titleMedium?.copyWith(
               fontWeight: FontWeight.w800,
               color: b.slate,
             ),
-            textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
-          Text(
+          AdaptiveText.body(
             l10n.enrichProgressHint,
+            textAlign: TextAlign.center,
+            minFontSize: 11.5,
+            maxFontSize: 14.5,
             style: t.bodySmall?.copyWith(
               color: b.slate.withValues(alpha: 0.7),
             ),
-            textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: layout.isCompactHeight ? 14 : 20),
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
@@ -256,35 +326,44 @@ class _ProgressView extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 14),
-          Text(
+          AdaptiveText.title(
             l10n.enrichProgressCounter(covered, target),
+            textAlign: TextAlign.center,
             style: t.titleSmall?.copyWith(
               fontWeight: FontWeight.w800,
               color: b.slate,
             ),
-            textAlign: TextAlign.center,
           ),
           const SizedBox(height: 4),
-          Text(
+          AdaptiveText.body(
             l10n.enrichSentences(state.sentencesAnalyzed),
+            textAlign: TextAlign.center,
+            minFontSize: 11.5,
+            maxFontSize: 14.0,
             style: t.bodySmall?.copyWith(
               fontWeight: FontWeight.w600,
               color: b.slate.withValues(alpha: 0.7),
             ),
-            textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: layout.isCompactHeight ? 14 : 20),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               foregroundColor: b.slate,
-              side: const BorderSide(),
+              side: BorderSide(color: b.slate, width: 1.5),
             ),
             icon: const Icon(Icons.stop, size: 20),
-            label: Text(
+            label: AdaptiveText.label(
               l10n.enrichCancel,
-              style: const TextStyle(fontWeight: FontWeight.w800),
+              maxLines: 2,
+              softWrap: true,
+              textAlign: TextAlign.center,
+              style: t.labelLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: b.slate,
+              ),
             ),
-            onPressed: () => ref.read(vocabEnrichmentProvider.notifier).cancel(),
+            onPressed: () =>
+                ref.read(vocabEnrichmentProvider.notifier).cancel(),
           ),
         ],
       ),
@@ -312,71 +391,89 @@ class _ResultView extends ConsumerWidget {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
+    final layout = context.layout;
 
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: b.pastelMint.withValues(alpha: 0.25),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: b.slate, width: 1.5),
-            ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: EdgeInsets.all(layout.isCompactHeight ? 16 : 20),
+          decoration: BoxDecoration(
+            color: b.pastelMint.withValues(alpha: 0.25),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: b.slate, width: 1.5),
+          ),
+          child: ReadableMeasureBox(
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.check_circle_outline, size: 40, color: b.slate),
+                Icon(
+                  Icons.check_circle_outline,
+                  size: layout.isCompactHeight ? 32 : 40,
+                  color: b.slate,
+                ),
                 const SizedBox(height: 10),
-                Text(
+                AdaptiveText.title(
                   title.toUpperCase(),
+                  textAlign: TextAlign.center,
                   style: t.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                     color: b.slate,
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
+                AdaptiveText.body(
                   l10n.enrichResultSummary(
-                      addedWords, level.code, sentencesAnalyzed),
+                    addedWords,
+                    level.code,
+                    sentencesAnalyzed,
+                  ),
+                  textAlign: TextAlign.center,
                   style: t.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: b.slate,
                   ),
-                  textAlign: TextAlign.center,
                 ),
                 if (message != null) ...[
                   const SizedBox(height: 10),
-                  Text(
+                  AdaptiveText.body(
                     message!,
+                    textAlign: TextAlign.center,
+                    minFontSize: 11.5,
+                    maxFontSize: 14.5,
                     style: t.bodySmall?.copyWith(
                       color: b.slate.withValues(alpha: 0.8),
                       height: 1.4,
                     ),
-                    textAlign: TextAlign.center,
                   ),
                 ],
               ],
             ),
           ),
-          const SizedBox(height: 20),
-          if (addedWords > 0)
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: b.slate,
-                side: const BorderSide(),
-              ),
-              icon: const Icon(Icons.bolt, size: 20),
-              label: Text(
-                l10n.enrichContinueCta,
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              onPressed: () => ref.read(vocabEnrichmentProvider.notifier).startEnrichment(),
+        ),
+        SizedBox(height: layout.isCompactHeight ? 14 : 20),
+        if (addedWords > 0)
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: b.slate,
+              side: BorderSide(color: b.slate, width: 1.5),
             ),
-        ],
-      ),
+            icon: const Icon(Icons.bolt, size: 20),
+            label: AdaptiveText.label(
+              l10n.enrichContinueCta,
+              maxLines: 2,
+              softWrap: true,
+              textAlign: TextAlign.center,
+              style: t.labelLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: b.slate,
+              ),
+            ),
+            onPressed: () =>
+                ref.read(vocabEnrichmentProvider.notifier).startEnrichment(),
+          ),
+      ],
     );
   }
 }
@@ -391,43 +488,56 @@ class _ErrorView extends ConsumerWidget {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
+    final layout = context.layout;
 
-    return Padding(
-      padding: const EdgeInsets.all(20),
+    return ReadableMeasureBox(
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.error_outline, size: 40, color: b.pastelRed),
-          const SizedBox(height: 12),
-          Text(
+          Icon(
+            Icons.error_outline,
+            size: layout.isCompactHeight ? 32 : 40,
+            color: b.pastelRed,
+          ),
+          SizedBox(height: layout.isCompactHeight ? 8 : 12),
+          AdaptiveText.title(
             l10n.enrichSuspendedTitle,
+            textAlign: TextAlign.center,
             style: t.titleMedium?.copyWith(
               fontWeight: FontWeight.w800,
               color: b.slate,
             ),
-            textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
-          Text(
+          AdaptiveText.body(
             message,
+            textAlign: TextAlign.center,
             style: t.bodyMedium?.copyWith(
               color: b.slate.withValues(alpha: 0.8),
               height: 1.4,
             ),
-            textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: layout.isCompactHeight ? 14 : 20),
           FilledButton.icon(
             style: FilledButton.styleFrom(
               backgroundColor: b.slate,
               foregroundColor: b.cardSurface,
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              padding: EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: layout.isCompactHeight ? 12 : 14,
+              ),
             ),
             icon: const Icon(Icons.refresh, size: 20),
-            label: Text(
+            label: AdaptiveText.label(
               l10n.enrichRetry,
-              style: const TextStyle(fontWeight: FontWeight.w800),
+              maxLines: 2,
+              softWrap: true,
+              textAlign: TextAlign.center,
+              style: t.labelLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: b.cardSurface,
+              ),
             ),
             onPressed: () =>
                 ref.read(vocabEnrichmentProvider.notifier).startEnrichment(),
