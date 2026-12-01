@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/bauhaus_theme.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../core/responsive/responsive.dart';
+import '../../../core/theme/bauhaus_theme.dart';
+import '../../../core/widgets/adaptive_bauhaus_dialog.dart';
 import '../../settings/domain/cefr_level.dart';
 import '../../settings/presentation/cefr_l10n.dart';
 import '../application/placement_quiz_service.dart';
@@ -58,8 +60,7 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
       return;
     }
     final total = _currentBlock.length;
-    final ratio =
-        total == 0 ? 0.0 : (_knownByLevel[level] ?? 0) / total;
+    final ratio = total == 0 ? 0.0 : (_knownByLevel[level] ?? 0) / total;
     final passed = ratio >= PlacementQuizService.requiredRecognitionRate;
     if (passed && _blockIndex + 1 < _blocks.length) {
       setState(() {
@@ -81,6 +82,7 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
+    final isCompactHeight = context.layout.isCompactHeight;
 
     if (_recommendation != null) {
       final rec = _recommendation!;
@@ -88,8 +90,10 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
+          AdaptiveText.label(
             l10n.placementRecommendedLevel,
+            maxLines: 2,
+            softWrap: true,
             style: t.labelLarge?.copyWith(
               fontWeight: FontWeight.w800,
               letterSpacing: 1.2,
@@ -98,8 +102,10 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),
-          Text(
+          AdaptiveText.metric(
             rec.code,
+            minFontSize: 24.0,
+            maxFontSize: 40.0,
             style: t.displaySmall?.copyWith(
               fontWeight: FontWeight.w800,
               color: b.pastelBlue,
@@ -107,7 +113,7 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 4),
-          Text(
+          AdaptiveText.title(
             cefrLevelLabel(l10n, rec),
             style: t.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
@@ -115,15 +121,32 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: () => widget.onCompleted(rec),
-            child: Text(l10n.placementUseLevel),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton(
-            onPressed: () => widget.onCancelled(rec),
-            child: Text(l10n.placementChooseOtherLevel),
+          SizedBox(height: isCompactHeight ? 14 : 20),
+          AdaptiveActionButtons(
+            stretchOnWide: true,
+            minWideWidth: 380.0,
+            children: [
+              OutlinedButton(
+                onPressed: () => widget.onCancelled(rec),
+                child: AdaptiveText.label(
+                  l10n.placementChooseOtherLevel,
+                  maxLines: 2,
+                  softWrap: true,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: b.slate),
+                ),
+              ),
+              FilledButton(
+                onPressed: () => widget.onCompleted(rec),
+                child: AdaptiveText.label(
+                  l10n.placementUseLevel,
+                  maxLines: 2,
+                  softWrap: true,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: b.cardSurface),
+                ),
+              ),
+            ],
           ),
         ],
       );
@@ -137,8 +160,10 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(
-              child: Text(
+              child: AdaptiveText.label(
                 l10n.placementTitle,
+                maxLines: 2,
+                softWrap: true,
                 style: t.labelLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.2,
@@ -146,24 +171,36 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
                 ),
               ),
             ),
+            const SizedBox(width: 8),
             TextButton(
               onPressed: () => widget.onCompleted(CefrLevel.a1),
-              child: Text(l10n.placementSkip),
+              child: AdaptiveText.label(
+                l10n.placementSkip,
+                style: TextStyle(color: b.slate),
+              ),
             ),
           ],
         ),
         const SizedBox(height: 4),
-        Text(
+        AdaptiveText.body(
           l10n.placementProgress(
-              _currentWord.level.code, _wordIndex + 1, _currentBlock.length),
+            _currentWord.level.code,
+            _wordIndex + 1,
+            _currentBlock.length,
+          ),
+          minFontSize: 11.0,
+          maxFontSize: 14.0,
           style: t.bodySmall?.copyWith(
             color: b.slate.withValues(alpha: 0.7),
           ),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: isCompactHeight ? 12 : 16),
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+          padding: EdgeInsets.symmetric(
+            vertical: isCompactHeight ? 18 : 28,
+            horizontal: 16,
+          ),
           decoration: BoxDecoration(
             color: b.chalk,
             borderRadius: BorderRadius.circular(10),
@@ -171,7 +208,7 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
           ),
           child: Column(
             children: [
-              Text(
+              AdaptiveText.headline(
                 _currentWord.term,
                 style: t.headlineMedium?.copyWith(
                   fontWeight: FontWeight.w800,
@@ -180,7 +217,7 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
-              Text(
+              AdaptiveText.body(
                 l10n.placementDoYouKnowWord,
                 style: t.bodyMedium?.copyWith(
                   color: b.slate.withValues(alpha: 0.7),
@@ -190,20 +227,29 @@ class _PlacementQuizCardState extends State<PlacementQuizCard> {
             ],
           ),
         ),
-        const SizedBox(height: 20),
-        Row(
+        SizedBox(height: isCompactHeight ? 14 : 20),
+        AdaptiveActionButtons(
+          stretchOnWide: true,
+          minWideWidth: 280.0,
           children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () => _answer(false),
-                child: Text(l10n.placementDontKnow),
+            OutlinedButton(
+              onPressed: () => _answer(false),
+              child: AdaptiveText.label(
+                l10n.placementDontKnow,
+                maxLines: 2,
+                softWrap: true,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: b.slate),
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: FilledButton(
-                onPressed: () => _answer(true),
-                child: Text(l10n.placementKnow),
+            FilledButton(
+              onPressed: () => _answer(true),
+              child: AdaptiveText.label(
+                l10n.placementKnow,
+                maxLines: 2,
+                softWrap: true,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: b.cardSurface),
               ),
             ),
           ],

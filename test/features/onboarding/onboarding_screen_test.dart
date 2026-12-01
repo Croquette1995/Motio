@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:drift/native.dart';
 import 'package:lexiflow/src/core/database/app_database.dart';
 import 'package:lexiflow/src/core/database/database_providers.dart';
+import 'package:lexiflow/src/core/responsive/responsive.dart';
+import 'package:lexiflow/src/core/theme/app_theme.dart';
 import 'package:lexiflow/src/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:lexiflow/src/features/settings/application/user_level_controller.dart';
 import 'package:lexiflow/src/features/vocabulary/data/tatoeba_service.dart';
@@ -249,5 +251,149 @@ void main() {
       expect(find.text('Bienvenue dans Motio'), findsNothing);
       expect(find.text('dashboard'), findsOneWidget);
     });
+  });
+
+  group('OnboardingScreen multi-breakpoint tests', () {
+    const referenceViewports = <(String, Size)>[
+      ('mobile portrait', Size(390, 844)),
+      ('mobile landscape / compact height', Size(844, 390)),
+      ('tablet portrait', Size(768, 1024)),
+      ('desktop', Size(1280, 800)),
+    ];
+
+    Widget buildResponsiveHarness({
+      required WidgetTester tester,
+      required Size size,
+      TextScaler textScaler = TextScaler.noScaling,
+    }) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      return ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          locale: const Locale('fr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+            child: Builder(
+              builder: (scopedContext) => ResponsiveScope.fromContext(
+                context: scopedContext,
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
+          ),
+          home: const OnboardingScreen(),
+        ),
+      );
+    }
+
+    testWidgets(
+      'renders without overflow across all 4 reference viewports and TextScaler 1.35',
+      (tester) async {
+        for (final (label, size) in referenceViewports) {
+          for (final scaler in const [
+            TextScaler.noScaling,
+            TextScaler.linear(1.35),
+          ]) {
+            await tester.pumpWidget(
+              buildResponsiveHarness(
+                tester: tester,
+                size: size,
+                textScaler: scaler,
+              ),
+            );
+            await tester.pump();
+
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: 'Overflow on $label with $scaler',
+            );
+            expect(find.text('Bienvenue dans Motio'), findsOneWidget);
+            expect(find.text('LANGUE APPRISE'), findsOneWidget);
+            expect(find.text('NIVEAU DE DÉPART'), findsOneWidget);
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'stacks vertically in compact/medium and splits into 2 columns in expanded+',
+      (tester) async {
+        for (final size in const [Size(390, 844), Size(768, 1024)]) {
+          await tester.pumpWidget(
+            buildResponsiveHarness(tester: tester, size: size),
+          );
+          await tester.pump();
+
+          final langTopLeft = tester.getTopLeft(
+            find.byKey(const ValueKey('onboarding-language-column')),
+          );
+          final levelTopLeft = tester.getTopLeft(
+            find.byKey(const ValueKey('onboarding-level-column')),
+          );
+          expect(levelTopLeft.dy, greaterThan(langTopLeft.dy));
+        }
+
+        for (final size in const [Size(844, 390), Size(1280, 800)]) {
+          await tester.pumpWidget(
+            buildResponsiveHarness(tester: tester, size: size),
+          );
+          await tester.pump();
+
+          final langTopLeft = tester.getTopLeft(
+            find.byKey(const ValueKey('onboarding-language-column')),
+          );
+          final levelTopLeft = tester.getTopLeft(
+            find.byKey(const ValueKey('onboarding-level-column')),
+          );
+          expect(levelTopLeft.dx, greaterThan(langTopLeft.dx));
+          expect(levelTopLeft.dy, closeTo(langTopLeft.dy, 2.0));
+        }
+      },
+    );
+
+    testWidgets(
+      'action buttons stack on compact width with TextScaler 1.35 and align side-by-side on desktop',
+      (tester) async {
+        await tester.pumpWidget(
+          buildResponsiveHarness(
+            tester: tester,
+            size: const Size(390, 844),
+            textScaler: const TextScaler.linear(1.35),
+          ),
+        );
+        await tester.pump();
+
+        final compactQuiz = tester.getTopLeft(
+          find.widgetWithText(OutlinedButton, 'JE NE SAIS PAS'),
+        );
+        final compactStart = tester.getTopLeft(
+          find.widgetWithText(FilledButton, 'COMMENCER'),
+        );
+        expect(compactStart.dy, greaterThan(compactQuiz.dy));
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(
+          buildResponsiveHarness(
+            tester: tester,
+            size: const Size(1280, 800),
+          ),
+        );
+        await tester.pump();
+
+        final desktopQuiz = tester.getCenter(
+          find.widgetWithText(OutlinedButton, 'JE NE SAIS PAS'),
+        );
+        final desktopStart = tester.getCenter(
+          find.widgetWithText(FilledButton, 'COMMENCER'),
+        );
+        expect(desktopStart.dx, greaterThan(desktopQuiz.dx));
+        expect(desktopStart.dy, closeTo(desktopQuiz.dy, 2.0));
+      },
+    );
   });
 }
