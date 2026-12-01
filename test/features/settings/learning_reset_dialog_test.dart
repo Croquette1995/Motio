@@ -9,6 +9,8 @@ import 'package:lexiflow/src/features/settings/application/user_level_controller
 import 'package:lexiflow/src/features/settings/presentation/learning_reset_dialog.dart';
 import 'package:lexiflow/src/features/vocabulary/data/drift_word_repository.dart';
 import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
+import 'package:lexiflow/src/core/responsive/responsive.dart';
+import 'package:lexiflow/src/core/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lexiflow/l10n/generated/app_localizations.dart';
 
@@ -27,7 +29,7 @@ void main() {
     return rows.length.toString();
   }
 
-  Widget buildApp() {
+  Widget buildApp({TextScaler textScaler = TextScaler.noScaling}) {
     final appRouter = GoRouter(
       initialLocation: '/settings',
       routes: [
@@ -57,7 +59,22 @@ void main() {
     );
     return UncontrolledProviderScope(
       container: container,
-      child: MaterialApp.router(localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, locale: const Locale('fr'), routerConfig: appRouter),
+      child: MaterialApp.router(
+        theme: AppTheme.lightTheme,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('fr'),
+        routerConfig: appRouter,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+          child: Builder(
+            builder: (scopedContext) => ResponsiveScope.fromContext(
+              context: scopedContext,
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -171,4 +188,58 @@ void main() {
     );
     expect(testerButton.onPressed, isNull);
   });
+
+  testWidgets(
+    'LearningResetDialog défile sans overflow sur les 4 gabarits et TextScaler 1.35',
+    (tester) async {
+      const viewports = <(String, Size)>[
+        ('mobile portrait', Size(390, 844)),
+        ('mobile landscape / compact height', Size(844, 390)),
+        ('tablet portrait', Size(768, 1024)),
+        ('desktop', Size(1280, 800)),
+      ];
+
+      for (final (label, size) in viewports) {
+        for (final scaler in const [
+          TextScaler.noScaling,
+          TextScaler.linear(1.35),
+        ]) {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+
+          await tester.pumpWidget(buildApp(textScaler: scaler));
+          await tester.pumpAndSettle();
+
+          await tester.tap(find.text('OUVRIR RESET'));
+          await tester.pumpAndSettle();
+
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Step 1 overflow on $label with $scaler',
+          );
+          expect(find.text('Recommencer ?'), findsOneWidget);
+
+          final continueBtn = find.text('CONTINUER');
+          await tester.ensureVisible(continueBtn);
+          await tester.tap(continueBtn);
+          await tester.pumpAndSettle();
+
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Step 2 overflow on $label with $scaler',
+          );
+          expect(find.text('Tout recommencer ?'), findsOneWidget);
+
+          final cancelBtn = find.text('Annuler');
+          await tester.ensureVisible(cancelBtn);
+          await tester.tap(cancelBtn);
+          await tester.pumpAndSettle();
+
+          tester.view.reset();
+        }
+      }
+    },
+  );
 }

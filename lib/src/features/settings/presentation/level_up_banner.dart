@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../core/responsive/responsive.dart';
 import '../../../core/theme/bauhaus_theme.dart';
+import '../../../core/widgets/adaptive_bauhaus_dialog.dart';
 import '../application/level_up_suggestion_controller.dart';
 import 'settings_l10n.dart';
 
@@ -19,10 +22,11 @@ class LevelUpBanner extends ConsumerWidget {
     final suggestion = state.suggestion!;
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
+    final layout = context.layout;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 20),
-      padding: const EdgeInsets.all(16),
+      margin: EdgeInsets.only(bottom: layout.gutter + 4),
+      padding: EdgeInsets.all(layout.isCompactHeight ? 14 : 16),
       decoration: BoxDecoration(
         color: b.pastelMint.withValues(alpha: 0.25),
         borderRadius: BorderRadius.circular(12),
@@ -36,48 +40,77 @@ class LevelUpBanner extends ConsumerWidget {
         ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.emoji_events, size: 18, color: b.slate),
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Icon(Icons.emoji_events, size: 18, color: b.slate),
+              ),
               const SizedBox(width: 8),
-              Text(
-                l10n.levelUpBannerTitle,
-                style: t.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.8,
-                  color: b.slate.withValues(alpha: 0.6),
+              Expanded(
+                child: AdaptiveText.label(
+                  l10n.levelUpBannerTitle,
+                  maxLines: 2,
+                  softWrap: true,
+                  minFontSize: 10.0,
+                  maxFontSize: 13.0,
+                  style: t.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.6,
+                    color: b.slate.withValues(alpha: 0.65),
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            levelUpSuggestionMessage(l10n, suggestion),
-            style: t.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: b.slate,
+          ReadableMeasureBox(
+            alignment: Alignment.centerLeft,
+            child: AdaptiveText.body(
+              levelUpSuggestionMessage(l10n, suggestion),
+              style: t.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: b.slate,
+              ),
             ),
           ),
           const SizedBox(height: 12),
-          Row(
+          AdaptiveActionButtons(
+            stretchOnWide: true,
+            minWideWidth: 340.0,
+            spacing: layout.gutter,
             children: [
-              Expanded(
-                child: FilledButton(
-                  onPressed: () => ref
-                      .read(levelUpSuggestionStateProvider.notifier)
-                      .accept(),
-                  child: Text(l10n.levelUpBannerAccept(suggestion.targetLevel.code)),
+              FilledButton(
+                onPressed: () => ref
+                    .read(levelUpSuggestionStateProvider.notifier)
+                    .accept(),
+                child: AdaptiveText.label(
+                  l10n.levelUpBannerAccept(suggestion.targetLevel.code),
+                  maxLines: 2,
+                  softWrap: true,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: b.cardSurface,
+                  ),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => ref
-                      .read(levelUpSuggestionStateProvider.notifier)
-                      .decline(),
-                  child: Text(l10n.levelUpBannerLater),
+              OutlinedButton(
+                onPressed: () => ref
+                    .read(levelUpSuggestionStateProvider.notifier)
+                    .decline(),
+                child: AdaptiveText.label(
+                  l10n.levelUpBannerLater,
+                  maxLines: 2,
+                  softWrap: true,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: b.slate,
+                  ),
                 ),
               ),
             ],

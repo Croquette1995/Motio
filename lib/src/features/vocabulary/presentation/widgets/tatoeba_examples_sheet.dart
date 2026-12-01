@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../../l10n/generated/app_localizations.dart';
+import '../../../../core/responsive/responsive.dart';
 import '../../../../core/theme/bauhaus_theme.dart';
 import '../../../settings/application/interface_language_controller.dart';
 import '../../../settings/application/learned_language_controller.dart';
 import '../../../settings/application/voice_settings_controller.dart';
+import '../../data/tatoeba_service.dart';
 import '../../domain/tatoeba_sentence.dart';
 import '../../domain/word.dart';
-import '../../data/tatoeba_service.dart';
 
 class TatoebaExamplesSheet extends ConsumerStatefulWidget {
   final Word word;
@@ -15,16 +17,21 @@ class TatoebaExamplesSheet extends ConsumerStatefulWidget {
   const TatoebaExamplesSheet({super.key, required this.word});
 
   static Future<void> show(BuildContext context, Word word) {
-    return showModalBottomSheet(
+    final layout = ResponsiveScope.of(context);
+    return showAdaptiveBauhausModal<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      maxDialogWidth: 620.0,
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: layout.pageMargin,
+        vertical: layout.isCompactHeight ? layout.gutter : layout.pageMargin,
+      ),
       builder: (_) => TatoebaExamplesSheet(word: word),
     );
   }
 
   @override
-  ConsumerState<TatoebaExamplesSheet> createState() => _TatoebaExamplesSheetState();
+  ConsumerState<TatoebaExamplesSheet> createState() =>
+      _TatoebaExamplesSheetState();
 }
 
 class _TatoebaExamplesSheetState extends ConsumerState<TatoebaExamplesSheet> {
@@ -34,9 +41,11 @@ class _TatoebaExamplesSheetState extends ConsumerState<TatoebaExamplesSheet> {
   /// d'interface.
   (String, String) _tatoebaPair() {
     final from = TatoebaService.tatoebaCodeFor(
-        ref.read(learnedLanguageProvider).code);
+      ref.read(learnedLanguageProvider).code,
+    );
     final to = TatoebaService.tatoebaCodeFor(
-        ref.read(interfaceLanguageProvider).languageCode);
+      ref.read(interfaceLanguageProvider).languageCode,
+    );
     return (from, to);
   }
 
@@ -72,205 +81,262 @@ class _TatoebaExamplesSheetState extends ConsumerState<TatoebaExamplesSheet> {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
+    final layout = context.layout;
     final voiceNotifier = ref.read(voiceSettingsProvider.notifier);
+    final closeTooltip = MaterialLocalizations.of(context).closeButtonTooltip;
 
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.75,
-      decoration: BoxDecoration(
-        color: b.cardSurface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-        border: Border.all(color: b.slate, width: 2),
-      ),
-      child: Column(
-        children: [
-          // Header
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: b.pastelBlue,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: b.slate, width: 1.2),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // En-tête adaptatif
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: b.pastelBlue,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: b.slate, width: 1.2),
+              ),
+              child: Icon(Icons.menu_book, color: b.slate, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AdaptiveText.label(
+                    l10n.tatoebaSheetTitle,
+                    maxLines: 2,
+                    minFontSize: 10.0,
+                    maxFontSize: 13.0,
+                    softWrap: true,
+                    style: t.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.0,
+                      color: b.slate.withValues(alpha: 0.65),
+                    ),
                   ),
-                  child: Icon(Icons.menu_book, color: b.slate, size: 20),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.tatoebaSheetTitle,
-                        style: t.labelSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.0,
-                          color: b.slate.withValues(alpha: 0.6),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Row(
+                  const SizedBox(height: 2),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final maxTextWidth = constraints.hasBoundedWidth
+                          ? constraints.maxWidth
+                          : layout.width;
+                      return Wrap(
+                        spacing: 8,
+                        runSpacing: 2,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Text(
-                            widget.word.term,
-                            style: t.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: b.slate,
+                          ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: maxTextWidth),
+                            child: AdaptiveText.title(
+                              widget.word.term,
+                              style: t.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: b.slate,
+                              ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            '(${widget.word.translation})',
-                            style: t.bodySmall?.copyWith(
-                              fontStyle: FontStyle.italic,
-                              color: b.slate.withValues(alpha: 0.7),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: maxTextWidth),
+                            child: AdaptiveText.body(
+                              '(${widget.word.translation})',
+                              minFontSize: 11.0,
+                              maxFontSize: 15.0,
+                              style: t.bodySmall?.copyWith(
+                                fontStyle: FontStyle.italic,
+                                color: b.slate.withValues(alpha: 0.7),
+                              ),
                             ),
                           ),
                         ],
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: l10n.tatoebaReloadTooltip,
+              onPressed: _reloadRandom,
+            ),
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: closeTooltip,
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+          ],
+        ),
+        SizedBox(height: layout.gutter),
+        const Divider(height: 1, thickness: 1),
+        SizedBox(height: layout.gutter),
+
+        // Contenu (intrinsèque pour compatibilité SingleChildScrollView)
+        FutureBuilder<List<TatoebaSentence>>(
+          future: _futureExamples,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 32),
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+
+            if (snapshot.hasError) {
+              return Padding(
+                padding: EdgeInsets.symmetric(vertical: layout.gutter),
+                child: ReadableMeasureBox(
+                  child: AdaptiveText.body(
+                    l10n.tatoebaLoadError,
+                    textAlign: TextAlign.center,
+                    style: t.bodyMedium?.copyWith(color: b.pastelRed),
+                  ),
+                ),
+              );
+            }
+
+            final sentences = snapshot.data ?? [];
+            if (sentences.isEmpty) {
+              return Padding(
+                padding: EdgeInsets.symmetric(vertical: layout.gutter),
+                child: ReadableMeasureBox(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.search_off,
+                        size: 40,
+                        color: b.slate.withValues(alpha: 0.4),
+                      ),
+                      const SizedBox(height: 12),
+                      AdaptiveText.body(
+                        l10n.tatoebaNoExamples(widget.word.term),
+                        textAlign: TextAlign.center,
+                        style: t.bodyMedium?.copyWith(
+                          color: b.slate.withValues(alpha: 0.7),
+                        ),
                       ),
                     ],
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.refresh),
-                  tooltip: l10n.tatoebaReloadTooltip,
-                  onPressed: _reloadRandom,
+              );
+            }
+
+            return ReadableMeasureBox(
+              alignment: Alignment.topCenter,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < sentences.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 10),
+                    _TatoebaSentenceCard(
+                      sentence: sentences[i],
+                      onSpeak: () => voiceNotifier.speak(sentences[i].textSource),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _TatoebaSentenceCard extends StatelessWidget {
+  const _TatoebaSentenceCard({
+    required this.sentence,
+    required this.onSpeak,
+  });
+
+  final TatoebaSentence sentence;
+  final VoidCallback onSpeak;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.bauhaus;
+    final t = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: b.cardSurface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: b.slate, width: 1.0),
+        boxShadow: [
+          BoxShadow(
+            color: b.slate,
+            offset: const Offset(2, 2),
+            blurRadius: 0,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: AdaptiveText.body(
+                  sentence.textSource,
+                  style: t.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: b.slate,
+                  ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                icon: const Icon(Icons.volume_up, size: 20),
+                tooltip: l10n.tatoebaListenSentence,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                onPressed: onSpeak,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: BoxDecoration(
+              color: b.chalk,
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(color: b.lineGrey, width: 1),
+            ),
+            child: AdaptiveText.body(
+              sentence.textTarget,
+              minFontSize: 11.0,
+              maxFontSize: 15.0,
+              style: t.bodySmall?.copyWith(
+                fontStyle: FontStyle.italic,
+                color: b.slate.withValues(alpha: 0.8),
+              ),
             ),
           ),
-          const Divider(height: 1, thickness: 1),
-
-          // Content
-          Expanded(
-            child: FutureBuilder<List<TatoebaSentence>>(
-              future: _futureExamples,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Text(
-                        l10n.tatoebaLoadError,
-                        textAlign: TextAlign.center,
-                        style: t.bodyMedium?.copyWith(color: b.pastelRed),
-                      ),
-                    ),
-                  );
-                }
-
-                final sentences = snapshot.data ?? [];
-                if (sentences.isEmpty) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.search_off, size: 40, color: b.slate.withValues(alpha: 0.4)),
-                          const SizedBox(height: 12),
-                          Text(
-                            l10n.tatoebaNoExamples(widget.word.term),
-                            textAlign: TextAlign.center,
-                            style: t.bodyMedium?.copyWith(color: b.slate.withValues(alpha: 0.7)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-
-                return ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                  itemCount: sentences.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final s = sentences[index];
-                    return Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: b.cardSurface,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: b.slate, width: 1.0),
-                        boxShadow: [
-                          BoxShadow(
-                            color: b.slate,
-                            offset: const Offset(2, 2),
-                            blurRadius: 0,
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  s.textSource,
-                                  style: t.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 14,
-                                    color: b.slate,
-                                  ),
-                                ),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.volume_up, size: 20),
-                                tooltip: l10n.tatoebaListenSentence,
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
-                                onPressed: () {
-                                  voiceNotifier.speak(s.textSource);
-                                },
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: b.chalk,
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: b.lineGrey, width: 1),
-                            ),
-                            child: Text(
-                              s.textTarget,
-                              style: t.bodySmall?.copyWith(
-                                fontStyle: FontStyle.italic,
-                                color: b.slate.withValues(alpha: 0.8),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: Text(
-                              l10n.tatoebaSentenceLicense(s.id, s.license),
-                              style: TextStyle(
-                                fontSize: 9,
-                                color: b.slate.withValues(alpha: 0.5),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                );
-              },
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerRight,
+            child: AdaptiveText.label(
+              l10n.tatoebaSentenceLicense(sentence.id, sentence.license),
+              maxLines: 2,
+              softWrap: true,
+              minFontSize: 9.0,
+              maxFontSize: 11.0,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0.2,
+                color: b.slate.withValues(alpha: 0.55),
+              ),
             ),
           ),
         ],

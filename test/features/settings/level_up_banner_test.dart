@@ -11,6 +11,8 @@ import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
 import 'package:lexiflow/src/features/settings/presentation/level_up_banner.dart';
 import 'package:lexiflow/src/features/settings/presentation/settings_screen.dart';
 import 'package:lexiflow/src/features/vocabulary/application/category_progress_service.dart';
+import 'package:lexiflow/src/core/responsive/responsive.dart';
+import 'package:lexiflow/src/core/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lexiflow/l10n/generated/app_localizations.dart';
 
@@ -148,4 +150,71 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('user_cefr_level'), 'A2');
   });
+
+  testWidgets(
+    'LevelUpBanner adapte ses boutons (pile sur étroit, ligne sur large) sans overflow sur les 4 gabarits + TextScaler 1.35',
+    (tester) async {
+      const viewports = <(String, Size)>[
+        ('mobile portrait', Size(390, 844)),
+        ('mobile landscape / compact height', Size(844, 390)),
+        ('tablet portrait', Size(768, 1024)),
+        ('desktop', Size(1280, 800)),
+      ];
+
+      for (final (label, size) in viewports) {
+        for (final scaler in const [
+          TextScaler.noScaling,
+          TextScaler.linear(1.35),
+        ]) {
+          final container = buildContainer(mastered: 8);
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+
+          await tester.pumpWidget(
+            UncontrolledProviderScope(
+              container: container,
+              child: MaterialApp(
+                theme: AppTheme.lightTheme,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                locale: const Locale('fr'),
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(textScaler: scaler),
+                  child: Builder(
+                    builder: (scopedContext) => ResponsiveScope.fromContext(
+                      context: scopedContext,
+                      child: child ?? const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+                home: const Scaffold(
+                  body: SingleChildScrollView(
+                    child: AdaptivePageContainer(child: LevelUpBanner()),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'LevelUpBanner overflow on $label with $scaler',
+          );
+
+          final acceptPos = tester.getTopLeft(find.byType(FilledButton));
+          final laterPos = tester.getTopLeft(find.byType(OutlinedButton));
+          if (size.width < 600) {
+            expect(laterPos.dy, greaterThan(acceptPos.dy));
+          } else {
+            expect(laterPos.dx, greaterThan(acceptPos.dx));
+            expect(laterPos.dy, equals(acceptPos.dy));
+          }
+
+          tester.view.reset();
+        }
+      }
+    },
+  );
 }
