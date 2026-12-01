@@ -2674,6 +2674,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Incorrect.'**
   String get practiceFeedbackIncorrect;
+
+  /// No description provided for @responsiveSelectItemHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sélectionnez un élément pour afficher les détails.'**
+  String get responsiveSelectItemHint;
 }
 
 class _AppLocalizationsDelegate

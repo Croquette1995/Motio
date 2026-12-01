@@ -98,6 +98,44 @@ flutter analyze --no-fatal-infos
 flutter test
 ```
 
+## Responsivité & Design Pattern Adaptatif (Material Design 3)
+
+Règles issues de l'épique #81 (« UI Adaptative : Mobile, Tablette & Desktop (Material Design 3) ») et du socle `lib/src/core/responsive/`. Toute nouvelle fonctionnalité ou refactorisation d'écran doit appliquer ce pattern dès la conception.
+
+### Breakpoints & Métriques (`lib/src/core/responsive/breakpoints.dart`)
+
+- **Largeur M3 (`WindowWidthClass`)** : `compact` (`< 600dp`), `medium` (`600–839dp`), `expanded` (`840–1199dp`), `large` (`1200–1599dp`), `extraLarge` (`>= 1600dp`).
+- **Hauteur M3 (`WindowHeightClass`)** : `compact` (`< 480dp`, critique pour mobile paysage / split-screen), `medium` (`480–899dp`), `expanded` (`>= 900dp`).
+- **Source unique** : `ResponsiveScope` est branché à la racine dans `lib/src/app.dart` (`MaterialApp.router` `builder`). Toujours lire les métriques via **`context.layout`** (`MotioLayoutMetrics` : `pageMargin` `16/24/32`, `gutter` `12/16/24`, `typographyScale`, `widthClass`, `heightClass`, `orientation`).
+
+### Composants obligatoires (`lib/src/core/responsive/`)
+
+- **`AdaptivePageContainer`** : enveloppe de corps d'écran appliquant les marges M3 (`16 / 24 / 32`) et un centrage borné par `maxWidth`.
+- **`AdaptiveListDetail`** : layout canonique *List-Detail* M3 (1 pane en `compact`/`medium`, 2 panes côte à côte en `expanded`+ avec encadrement Bauhaus et placeholder localisé `responsiveSelectItemHint`).
+- **`AdaptiveSupportingPane`** : layout canonique *Supporting Pane* M3 (1 pane vertical en `compact`/`medium`, principal + panneau secondaire latéral en `expanded`+).
+- **`AdaptiveResponsiveGrid`** : grille de cartes calculée par `LayoutBuilder` à hauteur intrinsèque des lignes (sans `childAspectRatio` rigide).
+- **`AdaptiveText`** (`AdaptiveText.metric`, `.headline`, `.title`, `.body`, `.label`) : typographie pilotée par `LayoutBuilder` selon les dimensions réelles du conteneur parent, bornée dans `[minFontSize, maxFontSize]`, en respectant impérativement `MediaQuery.textScalerOf(context)`.
+- **`ReadableMeasureBox`** : contraint la mesure de lecture à **40–60 caractères par ligne** sur grands écrans.
+- **`showAdaptiveBauhausModal<T>`** : modale adaptative Bauhaus Pastel (`showModalBottomSheet` en `compact`, `showDialog` dimensionné à bordure `1.5px` et ombre franche sans flou en `medium`+).
+
+### Interdictions strictes
+
+- **Interdiction des `MediaQuery.size` / `MediaQuery.sizeOf` ad-hoc dispersés** dans les écrans métier : passer par `context.layout` (et `LayoutBuilder` pour les contraintes locales).
+- **Interdiction des `fontSize` figés** dans les nouveaux composants : utiliser `AdaptiveText` ou les rôles `Theme.of(context).textTheme` (police Jost).
+- **Interdiction des `GridView` à `childAspectRatio` fixe** pour du contenu textuel : utiliser `AdaptiveResponsiveGrid` afin d'éviter toute troncature ou overflow avec `TextScaler`.
+- **Préservation Bauhaus Pastel & i18n** : utiliser exclusivement `context.bauhaus`, `bauhausBorder`, ombres franches (`blurRadius: 0`), `NoSplash`, et zéro littéral de chaîne UI dans `lib/` (tout passe par `.arb` + `flutter gen-l10n`).
+
+### Matrice de tests widget multi-gabarits obligatoire
+
+Tout nouvel écran ou composant adaptatif doit être testé sans exception d'overflow ni troncature sur les **4 gabarits de référence** + accessibilité typographique :
+
+| Profil | Dimensions logiques | Classe largeur / hauteur | `TextScaler` |
+| --- | --- | --- | --- |
+| Mobile portrait | `390×844` | `compact` / `medium` | `1.0` & `1.35` |
+| Mobile paysage / split | `844×390` | `expanded` / `compact` | `1.0` & `1.35` |
+| Tablette portrait | `768×1024` | `medium` / `expanded` | `1.0` & `1.35` |
+| Desktop | `1280×800` | `large` / `medium` | `1.0` & `1.35` |
+
 ## Résumé quick-start (une session vierge fait un 100 % vert avec ça)
 
 ```bash

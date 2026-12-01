@@ -1187,5 +1187,6 @@
   },
   "practiceFeedbackExact": "Exact !",
   "practiceFeedbackAlmost": "Presque — attention aux accents",
-  "practiceFeedbackIncorrect": "Incorrect."
+  "practiceFeedbackIncorrect": "Incorrect.",
+  "responsiveSelectItemHint": "Sélectionnez un élément pour afficher les détails."
 }

@@ -1528,4 +1528,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get practiceFeedbackIncorrect => 'Incorrect.';
+
+  @override
+  String get responsiveSelectItemHint =>
+      'Sélectionnez un élément pour afficher les détails.';
 }

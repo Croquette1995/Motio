@@ -1521,4 +1521,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get practiceFeedbackIncorrect => 'Incorrect.';
+
+  @override
+  String get responsiveSelectItemHint => 'Select an item to view its details.';
 }
