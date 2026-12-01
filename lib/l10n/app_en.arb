@@ -436,5 +436,8 @@
   "practiceFeedbackIncorrect": "Incorrect.",
   "responsiveSelectItemHint": "Select an item to view its details.",
   "dockUtilityEnrich": "Enrich",
-  "dockUtilitySettings": "Settings"
+  "dockUtilitySettings": "Settings",
+  "referentielOpenFullScreen": "Full screen",
+  "studioImportReportTitle": "IMPORT & VALIDATION REPORT",
+  "studioImportReportEmpty": "No import run yet. Paste a JSON bundle or export the active language data to inspect the validation report here."
 }

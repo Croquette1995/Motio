@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../../../../l10n/generated/app_localizations.dart';
 import '../../../../core/database/database_providers.dart';
+import '../../../../core/responsive/responsive.dart';
 import '../../../../core/theme/bauhaus_theme.dart';
+import '../../../../core/widgets/adaptive_bauhaus_dialog.dart';
 import '../../application/referentiel_controllers.dart';
 import '../../domain/conjugation.dart';
 import '../../domain/declension.dart';
 import '../../domain/exercise_type_policy.dart';
 import '../../domain/grammar_lesson.dart';
 import '../../domain/grammar_profile.dart';
-import '../../../../../l10n/generated/app_localizations.dart';
 import '../grammar_type_l10n.dart';
 import '../lesson_detail_screen.dart';
 
@@ -86,29 +89,431 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
     final verbsAsync = ref.watch(referentielConjugationsProvider);
     final declsAsync = ref.watch(referentielDeclensionsProvider);
     final b = context.bauhaus;
+    final t = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
+    final layout = context.layout;
 
     return langAsync.when(
       loading: () => Scaffold(
-        appBar: AppBar(title: Text(l10n.studioLessonEditorTitle)),
+        appBar: AppBar(
+          toolbarHeight: layout.isCompactHeight ? 48.0 : null,
+          title: AdaptiveText.title(
+            l10n.studioLessonEditorTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
         body: Center(child: CircularProgressIndicator(color: b.slate)),
       ),
-      error: (e, _) =>
-          Scaffold(body: Center(child: Text(l10n.referentielLoadError(e.toString())))),
+      error: (e, _) => Scaffold(
+        body: Center(
+          child: AdaptivePageContainer(
+            child: ReadableMeasureBox(
+              child: AdaptiveText.body(
+                l10n.referentielLoadError(e.toString()),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ),
+      ),
       data: (lang) {
         if (lang == null) {
           return Scaffold(
-              body: Center(child: Text(l10n.studioNoActiveLanguage)));
+            body: Center(
+              child: AdaptivePageContainer(
+                child: ReadableMeasureBox(
+                  child: AdaptiveText.body(
+                    l10n.studioNoActiveLanguage,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+            ),
+          );
         }
         final profile = lang.grammarProfile;
         final verbs = verbsAsync.valueOrNull ?? const <ConjugationRecord>[];
         final decls = declsAsync.valueOrNull ?? const <DeclensionRecord>[];
 
+        final primaryContent = Column(
+          key: const ValueKey('studio-lesson-primary-pane'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Material(
+              color: b.cardSurface,
+              shape: bauhausBorder(radius: 10, color: b.slate, width: 1.5),
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: _titleCtrl,
+                      decoration: InputDecoration(
+                        labelText: l10n.studioLessonTitleFr,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _slugCtrl,
+                      decoration: InputDecoration(
+                        labelText: l10n.studioLessonSlug,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            initialValue: _level,
+                            decoration: InputDecoration(
+                              labelText: l10n.studioLevel,
+                            ),
+                            items: const ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+                                .map(
+                                  (l) => DropdownMenuItem(
+                                    value: l,
+                                    child: Text(l),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) {
+                              if (v != null) setState(() => _level = v);
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextField(
+                            controller: _orderCtrl,
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: l10n.studioOrder,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: AdaptiveText.body(
+                        l10n.studioPublishedVisible,
+                        style: t.bodyMedium?.copyWith(color: b.slate),
+                      ),
+                      value: _isPublished,
+                      onChanged: (v) => setState(() => _isPublished = v),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Material(
+              color: b.cardSurface,
+              shape: bauhausBorder(radius: 10, color: b.slate, width: 1.5),
+              clipBehavior: Clip.antiAlias,
+              child: ExpansionTile(
+                title: AdaptiveText.title(
+                  l10n.studioLinkedVerbs(_linkedVerbIds.length),
+                  style: t.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: b.slate,
+                  ),
+                ),
+                childrenPadding: const EdgeInsets.all(12),
+                children: [
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: verbs.map((v) {
+                      final selected = _linkedVerbIds.contains(v.id);
+                      return FilterChip(
+                        label: Text(v.lemma),
+                        selected: selected,
+                        onSelected: (on) {
+                          setState(() {
+                            if (on) {
+                              _linkedVerbIds.add(v.id);
+                            } else {
+                              _linkedVerbIds.remove(v.id);
+                            }
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: profile.paradigms.map((p) {
+                      final tt = TargetTense(mood: p.mood, tense: p.tense);
+                      final selected = _targetTenses.contains(tt);
+                      return FilterChip(
+                        label: Text(p.label()),
+                        selected: selected,
+                        onSelected: (on) {
+                          setState(() {
+                            if (on) {
+                              _targetTenses.add(tt);
+                            } else {
+                              _targetTenses.remove(tt);
+                            }
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+            if (profile.hasDeclensions) ...[
+              const SizedBox(height: 10),
+              Material(
+                color: b.cardSurface,
+                shape: bauhausBorder(radius: 10, color: b.slate, width: 1.5),
+                clipBehavior: Clip.antiAlias,
+                child: ExpansionTile(
+                  title: AdaptiveText.title(
+                    l10n.studioLinkedDeclensions(_linkedDeclIds.length),
+                    style: t.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: b.slate,
+                    ),
+                  ),
+                  childrenPadding: const EdgeInsets.all(12),
+                  children: [
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: decls.map((d) {
+                        final selected = _linkedDeclIds.contains(d.id);
+                        return FilterChip(
+                          label: Text('${d.lemma} (${d.pos.code})'),
+                          selected: selected,
+                          onSelected: (on) {
+                            setState(() {
+                              if (on) {
+                                _linkedDeclIds.add(d.id);
+                              } else {
+                                _linkedDeclIds.remove(d.id);
+                              }
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: profile.cases.map((c) {
+                        final selected = _targetCases.contains(c);
+                        return FilterChip(
+                          label: Text(profile.caseLabel(c)),
+                          selected: selected,
+                          onSelected: (on) {
+                            setState(() {
+                              if (on) {
+                                _targetCases.add(c);
+                              } else {
+                                _targetCases.remove(c);
+                              }
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+
+        final supportingContent = Column(
+          key: const ValueKey('studio-lesson-supporting-pane'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                AdaptiveText.label(
+                  l10n.studioTeachingBlocks,
+                  maxLines: 2,
+                  style: t.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: b.slate,
+                  ),
+                ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.add, size: 16),
+                  label: Text(l10n.studioAddBlock),
+                  onPressed: _addBlockDialog,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ..._blocks.asMap().entries.map((entry) {
+              final idx = entry.key;
+              final block = entry.value;
+              return Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: b.cardSurface,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: b.slate, width: 1.2),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AdaptiveText.body(
+                            '[${lessonBlockTypeLabel(l10n, block.type)}] ${block.titleText()}',
+                            style: t.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: b.slate,
+                            ),
+                          ),
+                          AdaptiveText.label(
+                            'id: ${block.id}',
+                            maxLines: 1,
+                            minFontSize: 9,
+                            maxFontSize: 12,
+                            style: t.bodySmall?.copyWith(
+                              color: b.slate.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (idx > 0)
+                      IconButton(
+                        icon: const Icon(Icons.arrow_upward, size: 18),
+                        onPressed: () => setState(() {
+                          final item = _blocks.removeAt(idx);
+                          _blocks.insert(idx - 1, item);
+                        }),
+                      ),
+                    if (idx + 1 < _blocks.length)
+                      IconButton(
+                        icon: const Icon(Icons.arrow_downward, size: 18),
+                        onPressed: () => setState(() {
+                          final item = _blocks.removeAt(idx);
+                          _blocks.insert(idx + 1, item);
+                        }),
+                      ),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      onPressed: () => setState(() => _blocks.removeAt(idx)),
+                    ),
+                  ],
+                ),
+              );
+            }),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                AdaptiveText.label(
+                  l10n.dashboardExercises,
+                  maxLines: 2,
+                  style: t.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: b.slate,
+                  ),
+                ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.add, size: 16),
+                  label: Text(l10n.studioAddExercise),
+                  onPressed: _addExerciseDialog,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ..._exercises.asMap().entries.map((entry) {
+              final idx = entry.key;
+              final ex = entry.value;
+              return Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: b.cardSurface,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: b.slate, width: 1.2),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AdaptiveText.body(
+                            '[${lessonExerciseTypeLabel(l10n, ex.type)}] ${ex.promptText()}',
+                            style: t.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: b.slate,
+                            ),
+                          ),
+                          AdaptiveText.body(
+                            '${l10n.practiceExpectedAnswer(ex.answer)} · id: ${ex.id}',
+                            style: t.bodySmall?.copyWith(
+                              color: b.slate.withValues(alpha: 0.65),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (idx > 0)
+                      IconButton(
+                        icon: const Icon(Icons.arrow_upward, size: 18),
+                        onPressed: () => setState(() {
+                          final item = _exercises.removeAt(idx);
+                          _exercises.insert(idx - 1, item);
+                        }),
+                      ),
+                    if (idx + 1 < _exercises.length)
+                      IconButton(
+                        icon: const Icon(Icons.arrow_downward, size: 18),
+                        onPressed: () => setState(() {
+                          final item = _exercises.removeAt(idx);
+                          _exercises.insert(idx + 1, item);
+                        }),
+                      ),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      onPressed: () => setState(() => _exercises.removeAt(idx)),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        );
+
         return Scaffold(
           appBar: AppBar(
-            title: Text(
+            toolbarHeight: layout.isCompactHeight ? 48.0 : null,
+            title: AdaptiveText.title(
               l10n.studioLessonEditorTitle,
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: t.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: b.slate,
+              ),
             ),
             actions: [
               IconButton(
@@ -132,315 +537,44 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
               ),
             ],
           ),
-          body: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: b.cardSurface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: b.slate, width: 1.5),
-                ),
-                child: Column(
-                  children: [
-                    TextField(
-                      controller: _titleCtrl,
-                      decoration:
-                          InputDecoration(labelText: l10n.studioLessonTitleFr),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: _slugCtrl,
-                      decoration: InputDecoration(
-                          labelText: l10n.studioLessonSlug),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: DropdownButtonFormField<String>(
-                            initialValue: _level,
-                            decoration:
-                                InputDecoration(labelText: l10n.studioLevel),
-                            items: const ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
-                                .map((l) => DropdownMenuItem(value: l, child: Text(l)))
-                                .toList(),
-                            onChanged: (v) {
-                              if (v != null) setState(() => _level = v);
-                            },
+          body: layout.isExpandedOrLarger
+              ? AdaptivePageContainer(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final pane = Padding(
+                        padding: EdgeInsets.symmetric(vertical: layout.gutter),
+                        child: AdaptiveSupportingPane(
+                          fillHeight: true,
+                          supportingFraction: 0.46,
+                          minSupportingWidth: 320.0,
+                          maxSupportingWidth: 520.0,
+                          primaryPane: SingleChildScrollView(
+                            child: primaryContent,
+                          ),
+                          supportingPane: SingleChildScrollView(
+                            child: supportingContent,
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: TextField(
-                            controller: _orderCtrl,
-                            keyboardType: TextInputType.number,
-                            decoration:
-                                InputDecoration(labelText: l10n.studioOrder),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(l10n.studioPublishedVisible),
-                      value: _isPublished,
-                      onChanged: (v) => setState(() => _isPublished = v),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              // Liaisons optionnelles : verbes
-              Container(
-                decoration: BoxDecoration(
-                  color: b.cardSurface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: b.slate, width: 1.5),
-                ),
-                child: ExpansionTile(
-                  title: Text(
-                    l10n.studioLinkedVerbs(_linkedVerbIds.length),
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-                  ),
-                  childrenPadding: const EdgeInsets.all(12),
-                  children: [
-                    Wrap(
-                      spacing: 6,
-                      children: verbs.map((v) {
-                        final selected = _linkedVerbIds.contains(v.id);
-                        return FilterChip(
-                          label: Text(v.lemma),
-                          selected: selected,
-                          onSelected: (on) {
-                            setState(() {
-                              if (on) {
-                                _linkedVerbIds.add(v.id);
-                              } else {
-                                _linkedVerbIds.remove(v.id);
-                              }
-                            });
-                          },
+                      );
+                      if (constraints.hasBoundedHeight) {
+                        return SizedBox(
+                          height: constraints.maxHeight,
+                          child: pane,
                         );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      children: profile.paradigms.map((p) {
-                        final tt = TargetTense(mood: p.mood, tense: p.tense);
-                        final selected = _targetTenses.contains(tt);
-                        return FilterChip(
-                          label: Text(p.label()),
-                          selected: selected,
-                          onSelected: (on) {
-                            setState(() {
-                              if (on) {
-                                _targetTenses.add(tt);
-                              } else {
-                                _targetTenses.remove(tt);
-                              }
-                            });
-                          },
-                        );
-                      }).toList(),
-                    ),
-                  ],
-                ),
-              ),
-              if (profile.hasDeclensions) ...[
-                const SizedBox(height: 10),
-                Container(
-                  decoration: BoxDecoration(
-                    color: b.cardSurface,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: b.slate, width: 1.5),
+                      }
+                      return pane;
+                    },
                   ),
-                  child: ExpansionTile(
-                    title: Text(
-                      l10n.studioLinkedDeclensions(_linkedDeclIds.length),
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                )
+              : SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(vertical: layout.gutter),
+                  child: AdaptivePageContainer(
+                    child: AdaptiveSupportingPane(
+                      primaryPane: primaryContent,
+                      supportingPane: supportingContent,
                     ),
-                    childrenPadding: const EdgeInsets.all(12),
-                    children: [
-                      Wrap(
-                        spacing: 6,
-                        children: decls.map((d) {
-                          final selected = _linkedDeclIds.contains(d.id);
-                          return FilterChip(
-                            label: Text('${d.lemma} (${d.pos.code})'),
-                            selected: selected,
-                            onSelected: (on) {
-                              setState(() {
-                                if (on) {
-                                  _linkedDeclIds.add(d.id);
-                                } else {
-                                  _linkedDeclIds.remove(d.id);
-                                }
-                              });
-                            },
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 6,
-                        children: profile.cases.map((c) {
-                          final selected = _targetCases.contains(c);
-                          return FilterChip(
-                            label: Text(profile.caseLabel(c)),
-                            selected: selected,
-                            onSelected: (on) {
-                              setState(() {
-                                if (on) {
-                                  _targetCases.add(c);
-                                } else {
-                                  _targetCases.remove(c);
-                                }
-                              });
-                            },
-                          );
-                        }).toList(),
-                      ),
-                    ],
                   ),
                 ),
-              ],
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Text(l10n.studioTeachingBlocks,
-                      style: TextStyle(fontWeight: FontWeight.w800)),
-                  const Spacer(),
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.add, size: 16),
-                    label: Text(l10n.studioAddBlock),
-                    onPressed: _addBlockDialog,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              ..._blocks.asMap().entries.map((entry) {
-                final idx = entry.key;
-                final block = entry.value;
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: b.cardSurface,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: b.slate, width: 1.2),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '[${lessonBlockTypeLabel(l10n, block.type)}] ${block.titleText()}',
-                              style: const TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                            Text(
-                              'id: ${block.id}',
-                              style: TextStyle(fontSize: 11, color: b.slate.withValues(alpha: 0.6)),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (idx > 0)
-                        IconButton(
-                          icon: const Icon(Icons.arrow_upward, size: 18),
-                          onPressed: () => setState(() {
-                            final item = _blocks.removeAt(idx);
-                            _blocks.insert(idx - 1, item);
-                          }),
-                        ),
-                      if (idx + 1 < _blocks.length)
-                        IconButton(
-                          icon: const Icon(Icons.arrow_downward, size: 18),
-                          onPressed: () => setState(() {
-                            final item = _blocks.removeAt(idx);
-                            _blocks.insert(idx + 1, item);
-                          }),
-                        ),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline, size: 18),
-                        onPressed: () => setState(() => _blocks.removeAt(idx)),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Text(l10n.dashboardExercises,
-                      style: TextStyle(fontWeight: FontWeight.w800)),
-                  const Spacer(),
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.add, size: 16),
-                    label: Text(l10n.studioAddExercise),
-                    onPressed: _addExerciseDialog,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              ..._exercises.asMap().entries.map((entry) {
-                final idx = entry.key;
-                final ex = entry.value;
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: b.cardSurface,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: b.slate, width: 1.2),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '[${lessonExerciseTypeLabel(l10n, ex.type)}] ${ex.promptText()}',
-                              style: const TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                            Text(
-                              '${l10n.practiceExpectedAnswer(ex.answer)} · id: ${ex.id}',
-                              style: TextStyle(fontSize: 11, color: b.slate.withValues(alpha: 0.65)),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (idx > 0)
-                        IconButton(
-                          icon: const Icon(Icons.arrow_upward, size: 18),
-                          onPressed: () => setState(() {
-                            final item = _exercises.removeAt(idx);
-                            _exercises.insert(idx - 1, item);
-                          }),
-                        ),
-                      if (idx + 1 < _exercises.length)
-                        IconButton(
-                          icon: const Icon(Icons.arrow_downward, size: 18),
-                          onPressed: () => setState(() {
-                            final item = _exercises.removeAt(idx);
-                            _exercises.insert(idx + 1, item);
-                          }),
-                        ),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline, size: 18),
-                        onPressed: () => setState(() => _exercises.removeAt(idx)),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-            ],
-          ),
         );
       },
     );
@@ -448,6 +582,8 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
 
   Future<void> _addBlockDialog() async {
     final l10n = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final b = context.bauhaus;
     var type = LessonBlockType.rule;
     final titleCtrl = TextEditingController();
     final contentCtrl = TextEditingController();
@@ -457,58 +593,63 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDlg) => AlertDialog(
-          title: Text(l10n.studioNewBlock),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<LessonBlockType>(
-                  initialValue: type,
-                  decoration: InputDecoration(labelText: l10n.studioType),
-                  items: LessonBlockType.values
-                      .map((t) => DropdownMenuItem(
-                          value: t,
-                          child: Text(lessonBlockTypeLabel(l10n, t))))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setDlg(() => type = v);
-                  },
+        builder: (ctx, setDlg) => AdaptiveBauhausDialog(
+          title: AdaptiveText.title(
+            l10n.studioNewBlock,
+            style: t.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: b.slate,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<LessonBlockType>(
+                initialValue: type,
+                decoration: InputDecoration(labelText: l10n.studioType),
+                items: LessonBlockType.values
+                    .map(
+                      (t) => DropdownMenuItem(
+                        value: t,
+                        child: Text(lessonBlockTypeLabel(l10n, t)),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setDlg(() => type = v);
+                },
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: titleCtrl,
+                decoration: InputDecoration(labelText: l10n.studioTitle),
+              ),
+              const SizedBox(height: 8),
+              if (type != LessonBlockType.table)
+                TextField(
+                  controller: contentCtrl,
+                  maxLines: 3,
+                  decoration: InputDecoration(labelText: l10n.studioContent),
+                )
+              else ...[
+                TextField(
+                  controller: headersCtrl,
+                  decoration: InputDecoration(labelText: l10n.studioHeadersCsv),
                 ),
                 const SizedBox(height: 8),
                 TextField(
-                    controller: titleCtrl,
-                    decoration:
-                        InputDecoration(labelText: l10n.studioTitle)),
-                const SizedBox(height: 8),
-                if (type != LessonBlockType.table)
-                  TextField(
-                    controller: contentCtrl,
-                    maxLines: 3,
-                    decoration:
-                        InputDecoration(labelText: l10n.studioContent),
-                  )
-                else ...[
-                  TextField(
-                    controller: headersCtrl,
-                    decoration: InputDecoration(
-                        labelText: l10n.studioHeadersCsv),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: rowsCtrl,
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                        labelText: l10n.studioRowsCsv),
-                  ),
-                ],
+                  controller: rowsCtrl,
+                  maxLines: 3,
+                  decoration: InputDecoration(labelText: l10n.studioRowsCsv),
+                ),
               ],
-            ),
+            ],
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: Text(l10n.studioCancel)),
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l10n.studioCancel),
+            ),
             FilledButton(
               onPressed: () {
                 final id = 'b_${DateTime.now().millisecondsSinceEpoch}';
@@ -522,13 +663,18 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
                           ? const {}
                           : {'fr': contentCtrl.text.trim()},
                       headers: type == LessonBlockType.table
-                          ? headersCtrl.text.split(',').map((s) => s.trim()).toList()
+                          ? headersCtrl.text
+                              .split(',')
+                              .map((s) => s.trim())
+                              .toList()
                           : const [],
                       rows: type == LessonBlockType.table
                           ? rowsCtrl.text
                               .split('\n')
                               .where((l) => l.trim().isNotEmpty)
-                              .map((l) => l.split(',').map((c) => c.trim()).toList())
+                              .map(
+                                (l) => l.split(',').map((c) => c.trim()).toList(),
+                              )
                               .toList()
                           : const [],
                     ),
@@ -546,6 +692,8 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
 
   Future<void> _addExerciseDialog() async {
     final l10n = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final b = context.bauhaus;
     final lang = ref.read(activeLanguageRecordProvider).valueOrNull;
     final allowedTypes = ExerciseTypePolicy.allowedTypes(lang).toList();
     var type = LessonExerciseType.cloze;
@@ -562,64 +710,75 @@ class _LessonEditorScreenState extends ConsumerState<LessonEditorScreen> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDlg) => AlertDialog(
-          title: Text(l10n.studioNewExercise),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<LessonExerciseType>(
-                  initialValue: type,
-                  decoration: InputDecoration(labelText: l10n.studioType),
-                  items: allowedTypes
-                      .map((t) => DropdownMenuItem(
-                          value: t,
-                          child: Text(lessonExerciseTypeLabel(l10n, t))))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setDlg(() => type = v);
-                  },
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                    controller: promptCtrl,
-                    decoration:
-                        InputDecoration(labelText: l10n.studioPrompt)),
-                const SizedBox(height: 8),
-                TextField(
-                    controller: beforeCtrl,
-                    decoration:
-                        InputDecoration(labelText: l10n.studioBeforeGap)),
-                const SizedBox(height: 8),
-                TextField(
-                    controller: afterCtrl,
-                    decoration:
-                        InputDecoration(labelText: l10n.studioAfterGap)),
-                const SizedBox(height: 8),
-                TextField(
-                    controller: answerCtrl,
-                    decoration: InputDecoration(
-                        labelText: l10n.practiceExpectedAnswerLabel)),
-                if (type == LessonExerciseType.qcm) ...[
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: distractorsCtrl,
-                    decoration: InputDecoration(
-                        labelText: l10n.studioDistractorsCsv),
-                  ),
-                ],
-                const SizedBox(height: 8),
-                TextField(
-                    controller: explanationCtrl,
-                    decoration:
-                        InputDecoration(labelText: l10n.studioExplanation)),
-              ],
+        builder: (ctx, setDlg) => AdaptiveBauhausDialog(
+          title: AdaptiveText.title(
+            l10n.studioNewExercise,
+            style: t.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: b.slate,
             ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<LessonExerciseType>(
+                initialValue: type,
+                decoration: InputDecoration(labelText: l10n.studioType),
+                items: allowedTypes
+                    .map(
+                      (t) => DropdownMenuItem(
+                        value: t,
+                        child: Text(lessonExerciseTypeLabel(l10n, t)),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setDlg(() => type = v);
+                },
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: promptCtrl,
+                decoration: InputDecoration(labelText: l10n.studioPrompt),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: beforeCtrl,
+                decoration: InputDecoration(labelText: l10n.studioBeforeGap),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: afterCtrl,
+                decoration: InputDecoration(labelText: l10n.studioAfterGap),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: answerCtrl,
+                decoration: InputDecoration(
+                  labelText: l10n.practiceExpectedAnswerLabel,
+                ),
+              ),
+              if (type == LessonExerciseType.qcm) ...[
+                const SizedBox(height: 8),
+                TextField(
+                  controller: distractorsCtrl,
+                  decoration: InputDecoration(
+                    labelText: l10n.studioDistractorsCsv,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              TextField(
+                controller: explanationCtrl,
+                decoration: InputDecoration(labelText: l10n.studioExplanation),
+              ),
+            ],
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: Text(l10n.studioCancel)),
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l10n.studioCancel),
+            ),
             FilledButton(
               onPressed: () {
                 if (answerCtrl.text.trim().isEmpty) return;

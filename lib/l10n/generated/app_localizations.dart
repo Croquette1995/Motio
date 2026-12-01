@@ -2692,6 +2692,24 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Paramètres'**
   String get dockUtilitySettings;
+
+  /// No description provided for @referentielOpenFullScreen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plein écran'**
+  String get referentielOpenFullScreen;
+
+  /// No description provided for @studioImportReportTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'RAPPORT D\'IMPORT & VALIDATION'**
+  String get studioImportReportTitle;
+
+  /// No description provided for @studioImportReportEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun import lancé pour le moment. Collez un bundle JSON ou exportez les données de la langue active pour consulter le rapport de validation ici.'**
+  String get studioImportReportEmpty;
 }
 
 class _AppLocalizationsDelegate
