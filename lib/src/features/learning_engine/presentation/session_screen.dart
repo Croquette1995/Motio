@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/responsive/responsive.dart';
 import '../../../core/theme/bauhaus_theme.dart';
 import '../../vocabulary/presentation/vocabulary_controller.dart';
 import '../../practice_canvas/presentation/canvas_view.dart';
@@ -23,30 +24,37 @@ class SessionScreen extends ConsumerWidget {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
+    final layout = context.layout;
 
     if (state.isLoading) {
       return Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: 36,
-                height: 36,
-                child: CircularProgressIndicator(
-                  strokeWidth: 3,
-                  color: b.slate,
-                ),
+        body: SafeArea(
+          child: Center(
+            child: AdaptivePageContainer(
+              maxWidth: 480.0,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 36,
+                    height: 36,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 3,
+                      color: b.slate,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  AdaptiveText.body(
+                    l10n.sessionPreparing,
+                    textAlign: TextAlign.center,
+                    style: t.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: b.slate,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.sessionPreparing,
-                style: t.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: b.slate,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       );
@@ -55,156 +63,230 @@ class SessionScreen extends ConsumerWidget {
     final session = state.studySession;
 
     if (session == null || state.isFinished || session.isCompleted) {
+      final isCompactHeight = layout.isCompactHeight;
+      final badgeSize = isCompactHeight ? 52.0 : 72.0;
+      final iconSize = isCompactHeight ? 26.0 : 36.0;
+      final sectionGap = isCompactHeight ? 12.0 : 20.0;
+      final buttonGap = isCompactHeight ? 16.0 : 28.0;
+
       return Scaffold(
         appBar: AppBar(
-          title: Text(
+          toolbarHeight: isCompactHeight ? 48.0 : null,
+          title: AdaptiveText.title(
             l10n.sessionFinishedTitle,
-            style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.5),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.5,
+              color: b.slate,
+            ),
           ),
         ),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: b.pastelYellow,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: b.slate, width: 2),
-                      boxShadow: [
-                        BoxShadow(
-                          color: b.slate,
-                          offset: const Offset(3, 3),
-                          blurRadius: 0,
-                        ),
-                      ],
-                    ),
-                    child: Icon(Icons.star, color: b.slate, size: 36),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    l10n.sessionCongratulations,
-                    style: t.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.5,
-                      color: b.slate,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.sessionCompletedAllWords,
-                    textAlign: TextAlign.center,
-                    style: t.bodyMedium?.copyWith(
-                      color: b.slate.withValues(alpha: 0.8),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: b.cardSurface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: b.slate, width: 1.5),
-                      boxShadow: [
-                        BoxShadow(
-                          color: b.slate,
-                          offset: const Offset(3, 3),
-                          blurRadius: 0,
-                        ),
-                      ],
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        Column(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: b.pastelMint,
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: b.slate, width: 1),
-                              ),
-                              child: Text(
-                                '${state.correctAnswers}',
-                                style: t.headlineMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  color: b.slate,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              l10n.sessionValidated,
-                              style: t.labelSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.5,
-                                color: b.slate,
-                              ),
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                vertical: isCompactHeight ? layout.gutter : layout.pageMargin,
+              ),
+              child: AdaptivePageContainer(
+                maxWidth: layout.isExpandedOrLarger ? 560.0 : 480.0,
+                child: Column(
+                  key: const ValueKey('session-summary-column'),
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: badgeSize,
+                        height: badgeSize,
+                        decoration: BoxDecoration(
+                          color: b.pastelYellow,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: b.slate, width: 2),
+                          boxShadow: [
+                            BoxShadow(
+                              color: b.slate,
+                              offset: const Offset(3, 3),
+                              blurRadius: 0,
                             ),
                           ],
                         ),
-                        Container(
-                          width: 1.5,
-                          height: 50,
-                          color: b.lineGrey,
-                        ),
-                        Column(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: b.pastelRed,
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: b.slate, width: 1),
-                              ),
-                              child: Text(
-                                '${state.failedAnswers}',
-                                style: t.headlineMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  color: b.slate,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              l10n.sessionToReview,
-                              style: t.labelSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.5,
-                                color: b.slate,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                        child: Icon(Icons.star, color: b.slate, size: iconSize),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 32),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
+                    SizedBox(height: sectionGap),
+                    AdaptiveText.headline(
+                      l10n.sessionCongratulations,
+                      textAlign: TextAlign.center,
+                      minFontSize: 18.0,
+                      maxFontSize: 28.0,
+                      style: t.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.5,
+                        color: b.slate,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    ReadableMeasureBox(
+                      child: AdaptiveText.body(
+                        l10n.sessionCompletedAllWords,
+                        textAlign: TextAlign.center,
+                        style: t.bodyMedium?.copyWith(
+                          color: b.slate.withValues(alpha: 0.8),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: sectionGap),
+                    Container(
+                      key: const ValueKey('session-summary-stats-card'),
+                      decoration: BoxDecoration(
+                        color: b.cardSurface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: b.slate, width: 1.5),
+                        boxShadow: [
+                          BoxShadow(
+                            color: b.slate,
+                            offset: const Offset(3, 3),
+                            blurRadius: 0,
+                          ),
+                        ],
+                      ),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: isCompactHeight ? 14 : 20,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: b.pastelMint,
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: b.slate,
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: AdaptiveText.metric(
+                                    '${state.correctAnswers}',
+                                    minFontSize: 18.0,
+                                    maxFontSize: 30.0,
+                                    textAlign: TextAlign.center,
+                                    style: t.headlineMedium?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      color: b.slate,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                AdaptiveText.label(
+                                  l10n.sessionValidated,
+                                  maxLines: 2,
+                                  softWrap: true,
+                                  textAlign: TextAlign.center,
+                                  minFontSize: 10.0,
+                                  maxFontSize: 13.0,
+                                  style: t.labelSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.5,
+                                    color: b.slate,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            width: 1.5,
+                            height: isCompactHeight ? 42.0 : 50.0,
+                            margin: const EdgeInsets.symmetric(horizontal: 12),
+                            color: b.lineGrey,
+                          ),
+                          Expanded(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: b.pastelRed,
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: b.slate,
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: AdaptiveText.metric(
+                                    '${state.failedAnswers}',
+                                    minFontSize: 18.0,
+                                    maxFontSize: 30.0,
+                                    textAlign: TextAlign.center,
+                                    style: t.headlineMedium?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      color: b.slate,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                AdaptiveText.label(
+                                  l10n.sessionToReview,
+                                  maxLines: 2,
+                                  softWrap: true,
+                                  textAlign: TextAlign.center,
+                                  minFontSize: 10.0,
+                                  maxFontSize: 13.0,
+                                  style: t.labelSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.5,
+                                    color: b.slate,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: buttonGap),
+                    FilledButton.icon(
                       style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: isCompactHeight ? 13 : 16,
+                        ),
                         backgroundColor: b.slate,
                         foregroundColor: b.cardSurface,
                         shape: bauhausBorder(radius: 10, color: b.slate),
                       ),
                       onPressed: () => context.go('/'),
                       icon: const Icon(Icons.home, size: 20),
-                      label: Text(
+                      label: AdaptiveText.label(
                         l10n.sessionBackHome,
-                        style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.5),
+                        maxLines: 2,
+                        softWrap: true,
+                        textAlign: TextAlign.center,
+                        minFontSize: 11.5,
+                        maxFontSize: 15.0,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.5,
+                          color: b.cardSurface,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -227,9 +309,18 @@ class SessionScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
+        toolbarHeight: layout.isCompactHeight ? 48.0 : null,
+        title: AdaptiveText.title(
           l10n.sessionCardCounter(completedCards + 1, totalCards),
-          style: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.5, fontSize: 16),
+          maxLines: 1,
+          minFontSize: 13.0,
+          maxFontSize: 17.0,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.5,
+            color: b.slate,
+          ),
         ),
         actions: [
           IconButton(
@@ -240,41 +331,51 @@ class SessionScreen extends ConsumerWidget {
             onPressed: () => voiceNotifier.setAutoPlay(!voice.autoPlay),
           ),
           Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: b.pastelYellow,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: b.slate, width: 1.2),
+            padding: EdgeInsets.only(right: layout.pageMargin * 0.75),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: layout.isCompactWidth ? 132.0 : 220.0,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    switch (state.currentMode) {
-                      PracticeMode.canvas => Icons.draw,
-                      PracticeMode.cloze => Icons.text_fields,
-                      PracticeMode.matching => Icons.grid_view,
-                    },
-                    size: 14,
-                    color: b.slate,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    switch (state.currentMode) {
-                      PracticeMode.canvas => l10n.sessionModeCanvasShort,
-                      PracticeMode.cloze => l10n.sessionModeClozeShort,
-                      PracticeMode.matching => l10n.sessionModeMatchingShort,
-                    },
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: b.pastelYellow,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: b.slate, width: 1.2),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      switch (state.currentMode) {
+                        PracticeMode.canvas => Icons.draw,
+                        PracticeMode.cloze => Icons.text_fields,
+                        PracticeMode.matching => Icons.grid_view,
+                      },
+                      size: 14,
                       color: b.slate,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: AdaptiveText.label(
+                        switch (state.currentMode) {
+                          PracticeMode.canvas => l10n.sessionModeCanvasShort,
+                          PracticeMode.cloze => l10n.sessionModeClozeShort,
+                          PracticeMode.matching => l10n.sessionModeMatchingShort,
+                        },
+                        maxLines: 1,
+                        minFontSize: 9.0,
+                        maxFontSize: 12.0,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.6,
+                          color: b.slate,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -284,29 +385,35 @@ class SessionScreen extends ConsumerWidget {
           onPressed: () => context.go('/'),
         ),
       ),
-      body: Column(
-        children: [
-          // Modular Bauhaus block progress bar
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            child: BauhausProgress(
-              done: completedCards,
-              total: totalCards,
-              height: 7,
-              activeColor: b.pastelBlue,
-              currentColor: b.pastelYellow,
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            // Modular Bauhaus block progress bar
+            AdaptivePageContainer(
+              padding: EdgeInsets.symmetric(
+                horizontal: layout.pageMargin,
+                vertical: layout.isCompactHeight ? 4.0 : 8.0,
+              ),
+              child: BauhausProgress(
+                key: const ValueKey('session-progress-bar'),
+                done: completedCards,
+                total: totalCards,
+                height: layout.isCompactHeight ? 6.0 : 7.0,
+                activeColor: b.pastelBlue,
+                currentColor: b.pastelYellow,
+              ),
             ),
-          ),
 
-          // Exercise View based on mode
-          Expanded(
-            child: switch (state.currentMode) {
-              PracticeMode.canvas => CanvasPracticeView(
+            // Exercise View based on mode
+            Expanded(
+              child: switch (state.currentMode) {
+                PracticeMode.canvas => CanvasPracticeView(
                   key: ValueKey(currentCard.word.id),
                   word: currentCard.word,
                   onSelfEvaluation: validate,
                 ),
-              PracticeMode.cloze => allWordsAsync.when(
+                PracticeMode.cloze => allWordsAsync.when(
                   data: (words) => ClozePracticeView(
                     key: ValueKey(currentCard.word.id),
                     word: currentCard.word,
@@ -319,11 +426,15 @@ class SessionScreen extends ConsumerWidget {
                   loading: () => Center(
                     child: CircularProgressIndicator(color: b.slate),
                   ),
-                  error: (_, __) => Center(child: Text(l10n.sessionLoadError)),
+                  error: (_, __) => Center(
+                    child: AdaptiveText.body(l10n.sessionLoadError),
+                  ),
                 ),
-              PracticeMode.matching => allWordsAsync.when(
+                PracticeMode.matching => allWordsAsync.when(
                   data: (words) => MatchingPracticeView(
-                    key: ValueKey('matching_${completedCards}_${currentCard.word.id}'),
+                    key: ValueKey(
+                      'matching_${completedCards}_${currentCard.word.id}',
+                    ),
                     words: [
                       currentCard.word,
                       ...words.where((w) => w.id != currentCard.word.id).take(5),
@@ -336,11 +447,14 @@ class SessionScreen extends ConsumerWidget {
                   loading: () => Center(
                     child: CircularProgressIndicator(color: b.slate),
                   ),
-                  error: (_, __) => Center(child: Text(l10n.sessionLoadError)),
+                  error: (_, __) => Center(
+                    child: AdaptiveText.body(l10n.sessionLoadError),
+                  ),
                 ),
-            },
-          ),
-        ],
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
