@@ -1524,4 +1524,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get responsiveSelectItemHint => 'Select an item to view its details.';
+
+  @override
+  String get dockUtilityEnrich => 'Enrich';
+
+  @override
+  String get dockUtilitySettings => 'Settings';
 }

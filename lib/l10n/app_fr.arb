@@ -1188,5 +1188,7 @@
   "practiceFeedbackExact": "Exact !",
   "practiceFeedbackAlmost": "Presque — attention aux accents",
   "practiceFeedbackIncorrect": "Incorrect.",
-  "responsiveSelectItemHint": "Sélectionnez un élément pour afficher les détails."
+  "responsiveSelectItemHint": "Sélectionnez un élément pour afficher les détails.",
+  "dockUtilityEnrich": "Enrichir",
+  "dockUtilitySettings": "Paramètres"
 }

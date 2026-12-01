@@ -2680,6 +2680,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Sélectionnez un élément pour afficher les détails.'**
   String get responsiveSelectItemHint;
+
+  /// No description provided for @dockUtilityEnrich.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enrichir'**
+  String get dockUtilityEnrich;
+
+  /// No description provided for @dockUtilitySettings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paramètres'**
+  String get dockUtilitySettings;
 }
 
 class _AppLocalizationsDelegate

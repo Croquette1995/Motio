@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../core/responsive/responsive.dart';
 import '../../../core/theme/bauhaus_theme.dart';
+import '../../../core/widgets/adaptive_bauhaus_dialog.dart';
 import '../../vocabulary/application/category_progress_service.dart';
 import '../../vocabulary/presentation/vocabulary_controller.dart';
 import '../application/learned_language_controller.dart';
 import '../application/learning_reset_service.dart';
-import '../application/level_up_suggestion_controller.dart';
 import '../application/level_unlock_controller.dart';
+import '../application/level_up_suggestion_controller.dart';
 import '../application/user_level_controller.dart';
 import 'settings_l10n.dart';
 
@@ -60,7 +63,9 @@ class _LearningResetDialogState extends ConsumerState<LearningResetDialog> {
 
     if (options.relaunchOnboarding) {
       await ref.read(userLevelProvider.notifier).reset();
-      await ref.read(learningResetServiceProvider).clearUnlocks(language: language);
+      await ref
+          .read(learningResetServiceProvider)
+          .clearUnlocks(language: language);
     }
     ref.invalidate(allWordsProvider);
     ref.invalidate(categoriesProvider);
@@ -86,10 +91,6 @@ class _LearningResetDialogState extends ConsumerState<LearningResetDialog> {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(10),
-      side: BorderSide(color: b.slate, width: 1.5),
-    );
 
     Widget checkboxTile(
       String title,
@@ -100,16 +101,25 @@ class _LearningResetDialogState extends ConsumerState<LearningResetDialog> {
       return CheckboxListTile(
         contentPadding: EdgeInsets.zero,
         dense: true,
+        visualDensity: VisualDensity.compact,
+        minVerticalPadding: 2,
         controlAffinity: ListTileControlAffinity.leading,
-        title: Text(
+        title: AdaptiveText.body(
           title,
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+          minFontSize: 12.0,
+          maxFontSize: 14.0,
+          style: TextStyle(fontWeight: FontWeight.w700, color: b.slate),
         ),
-        subtitle: Text(
+        subtitle: AdaptiveText.label(
           subtitle,
+          maxLines: 3,
+          softWrap: true,
+          minFontSize: 10.0,
+          maxFontSize: 12.0,
           style: TextStyle(
-            fontSize: 11,
-            color: b.slate.withValues(alpha: 0.7),
+            fontWeight: FontWeight.w400,
+            letterSpacing: 0.1,
+            color: b.slate.withValues(alpha: 0.72),
           ),
         ),
         value: value,
@@ -117,118 +127,161 @@ class _LearningResetDialogState extends ConsumerState<LearningResetDialog> {
       );
     }
 
-    final content = _showFinalConfirmation
-        ? Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.settingsResetRecapTitle,
-                style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 10),
-              if (_resetProgress)
-                _recapRow(context, Icons.spa, l10n.settingsResetRecapProgress),
-              if (_deleteTatoebaWords)
-                _recapRow(context, Icons.delete_outline,
-                    l10n.settingsResetRecapTatoeba),
-              if (_relaunchOnboarding)
-                _recapRow(context, Icons.school, l10n.settingsResetRecapOnboarding),
-              const SizedBox(height: 12),
-              Text(
-                l10n.settingsResetIrreversible,
-                style: t.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: b.pastelRed,
-                ),
-              ),
-            ],
-          )
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.settingsResetIntro,
-                style: t.bodySmall?.copyWith(height: 1.4),
-              ),
-              const SizedBox(height: 8),
-              checkboxTile(
-                l10n.settingsResetProgressTitle,
-                l10n.settingsResetProgressSubtitle,
-                _resetProgress,
-                (v) => setState(() => _resetProgress = v ?? false),
-              ),
-              checkboxTile(
-                l10n.settingsResetTatoebaTitle,
-                l10n.settingsResetTatoebaSubtitle,
-                _deleteTatoebaWords,
-                (v) => setState(() => _deleteTatoebaWords = v ?? false),
-              ),
-              checkboxTile(
-                l10n.settingsResetOnboardingTitle,
-                l10n.settingsResetOnboardingSubtitle,
-                _relaunchOnboarding,
-                (v) => setState(() => _relaunchOnboarding = v ?? false),
-              ),
-            ],
-          );
-
-    return AlertDialog(
-      shape: shape,
-      title: _showFinalConfirmation
-          ? Row(
+    final content = ReadableMeasureBox(
+      alignment: Alignment.centerLeft,
+      child: _showFinalConfirmation
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.warning_amber_rounded,
-                    size: 20, color: b.pastelYellow),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    l10n.settingsResetFinalTitle,
-                    style: t.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800),
+                AdaptiveText.body(
+                  l10n.settingsResetRecapTitle,
+                  style: t.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: b.slate,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                if (_resetProgress)
+                  _recapRow(context, Icons.spa, l10n.settingsResetRecapProgress),
+                if (_deleteTatoebaWords)
+                  _recapRow(
+                    context,
+                    Icons.delete_outline,
+                    l10n.settingsResetRecapTatoeba,
+                  ),
+                if (_relaunchOnboarding)
+                  _recapRow(
+                    context,
+                    Icons.school,
+                    l10n.settingsResetRecapOnboarding,
+                  ),
+                const SizedBox(height: 12),
+                AdaptiveText.body(
+                  l10n.settingsResetIrreversible,
+                  minFontSize: 11.0,
+                  maxFontSize: 15.0,
+                  style: t.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: b.pastelRed,
                   ),
                 ),
               ],
             )
-          : Row(
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.restart_alt, size: 20, color: b.slate),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    l10n.settingsResetDialogTitle,
-                    style:
-                        t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                  ),
+                AdaptiveText.body(
+                  l10n.settingsResetIntro,
+                  minFontSize: 11.0,
+                  maxFontSize: 15.0,
+                  style: t.bodySmall?.copyWith(height: 1.4, color: b.slate),
+                ),
+                const SizedBox(height: 8),
+                checkboxTile(
+                  l10n.settingsResetProgressTitle,
+                  l10n.settingsResetProgressSubtitle,
+                  _resetProgress,
+                  (v) => setState(() => _resetProgress = v ?? false),
+                ),
+                checkboxTile(
+                  l10n.settingsResetTatoebaTitle,
+                  l10n.settingsResetTatoebaSubtitle,
+                  _deleteTatoebaWords,
+                  (v) => setState(() => _deleteTatoebaWords = v ?? false),
+                ),
+                checkboxTile(
+                  l10n.settingsResetOnboardingTitle,
+                  l10n.settingsResetOnboardingSubtitle,
+                  _relaunchOnboarding,
+                  (v) => setState(() => _relaunchOnboarding = v ?? false),
                 ),
               ],
             ),
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 360),
-        child: SingleChildScrollView(child: content),
-      ),
+    );
+
+    final titleWidget = _showFinalConfirmation
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(
+                  Icons.warning_amber_rounded,
+                  size: 20,
+                  color: b.pastelYellow,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: AdaptiveText.title(
+                  l10n.settingsResetFinalTitle,
+                  style: t.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: b.slate,
+                  ),
+                ),
+              ),
+            ],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(Icons.restart_alt, size: 20, color: b.slate),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: AdaptiveText.title(
+                  l10n.settingsResetDialogTitle,
+                  style: t.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: b.slate,
+                  ),
+                ),
+              ),
+            ],
+          );
+
+    return AdaptiveBauhausDialog(
+      maxWidth: 460.0,
+      title: titleWidget,
+      content: content,
       actions: _running
           ? [
-              const Padding(
-                padding: EdgeInsets.all(8),
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(8),
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
                 ),
               ),
             ]
           : [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: Text(l10n.commonCancel),
+                child: AdaptiveText.label(
+                  l10n.commonCancel,
+                  maxLines: 2,
+                  softWrap: true,
+                  textAlign: TextAlign.center,
+                ),
               ),
               if (_showFinalConfirmation)
                 TextButton(
                   onPressed: () =>
                       setState(() => _showFinalConfirmation = false),
-                  child: Text(l10n.commonBack),
+                  child: AdaptiveText.label(
+                    l10n.commonBack,
+                    maxLines: 2,
+                    softWrap: true,
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               FilledButton(
                 style: FilledButton.styleFrom(
@@ -241,9 +294,15 @@ class _LearningResetDialogState extends ConsumerState<LearningResetDialog> {
                         ? _runReset
                         : () =>
                             setState(() => _showFinalConfirmation = true),
-                child: Text(_showFinalConfirmation
-                    ? l10n.settingsResetConfirm
-                    : l10n.settingsResetContinue),
+                child: AdaptiveText.label(
+                  _showFinalConfirmation
+                      ? l10n.settingsResetConfirm
+                      : l10n.settingsResetContinue,
+                  maxLines: 2,
+                  softWrap: true,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: b.cardSurface),
+                ),
               ),
             ],
     );
@@ -259,9 +318,11 @@ class _LearningResetDialogState extends ConsumerState<LearningResetDialog> {
           Icon(icon, size: 16, color: b.slate),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
+            child: AdaptiveText.body(
               text,
-              style: const TextStyle(fontSize: 12, height: 1.35),
+              minFontSize: 11.0,
+              maxFontSize: 15.0,
+              style: TextStyle(height: 1.35, color: b.slate),
             ),
           ),
         ],
