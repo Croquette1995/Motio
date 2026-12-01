@@ -1,6 +1,8 @@
-import 'dart:math';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../core/responsive/responsive.dart';
 import '../../../core/theme/bauhaus_theme.dart';
 import '../../vocabulary/domain/word.dart';
 
@@ -54,8 +56,10 @@ class _MatchingPracticeViewState extends State<MatchingPracticeView> {
   }
 
   void _initializeCards() {
-    final effectiveCount = min(widget.pairCount, widget.words.length);
-    final selectedWords = (List<Word>.from(widget.words)..shuffle()).take(effectiveCount).toList();
+    final effectiveCount = math.min(widget.pairCount, widget.words.length);
+    final selectedWords = (List<Word>.from(
+      widget.words,
+    )..shuffle()).take(effectiveCount).toList();
 
     _leftCards = [];
     _rightCards = [];
@@ -131,7 +135,7 @@ class _MatchingPracticeViewState extends State<MatchingPracticeView> {
     }
   }
 
-  Widget _buildCardTile(MatchingCardItem card) {
+  Widget _buildCardTile(MatchingCardItem card, {required bool isCompactHeight}) {
     final b = context.bauhaus;
 
     Color bgColor;
@@ -152,7 +156,11 @@ class _MatchingPracticeViewState extends State<MatchingPracticeView> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        constraints: BoxConstraints(minHeight: isCompactHeight ? 42.0 : 50.0),
+        padding: EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: isCompactHeight ? 9 : 13,
+        ),
         decoration: BoxDecoration(
           color: bgColor,
           borderRadius: BorderRadius.circular(10),
@@ -170,17 +178,18 @@ class _MatchingPracticeViewState extends State<MatchingPracticeView> {
                   ),
                 ],
         ),
-        child: Text(
+        child: AdaptiveText.body(
           card.text,
+          minFontSize: 11.5,
+          maxFontSize: 15.5,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 14,
             fontWeight: FontWeight.w700,
             color: textColor,
             decoration: card.isMatched ? TextDecoration.lineThrough : null,
           ),
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
         ),
       ),
     );
@@ -191,73 +200,106 @@ class _MatchingPracticeViewState extends State<MatchingPracticeView> {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
+    final layout = context.layout;
     final totalPairs = _leftCards.length;
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                l10n.matchingPairsCounter(_matchedPairs, totalPairs),
-                style: t.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
-                  color: b.slate,
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.refresh, size: 20),
-                tooltip: l10n.matchingReset,
-                onPressed: () => setState(_initializeCards),
-              ),
-            ],
-          ),
-        ),
+    final isCompactHeight = layout.isCompactHeight;
+    final columnGap = math.min(layout.gutter, 20.0);
+    final sideGap = math.min(layout.gutter, 10.0);
+    final sideMaxColumns = (isCompactHeight || layout.isExpandedOrLarger)
+        ? 2
+        : 1;
 
-        // Headers for Columns
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
-          child: Row(
+    return AdaptivePageContainer(
+      maxWidth: 880.0,
+      child: Column(
+        key: const ValueKey('matching-board-container'),
+        children: [
+          Padding(
+            padding: EdgeInsets.only(
+              top: isCompactHeight ? 2.0 : 6.0,
+              bottom: isCompactHeight ? 2.0 : 6.0,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: AdaptiveText.label(
+                    l10n.matchingPairsCounter(_matchedPairs, totalPairs),
+                    maxLines: 2,
+                    softWrap: true,
+                    minFontSize: 10.0,
+                    maxFontSize: 13.0,
+                    style: t.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
+                      color: b.slate,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  visualDensity: isCompactHeight
+                      ? VisualDensity.compact
+                      : VisualDensity.standard,
+                  icon: const Icon(Icons.refresh, size: 20),
+                  tooltip: l10n.matchingReset,
+                  onPressed: () => setState(_initializeCards),
+                ),
+              ],
+            ),
+          ),
+
+          // Headers for Columns
+          Row(
             children: [
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: isCompactHeight ? 6 : 8,
+                  ),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: b.pastelBlue,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: b.slate, width: 1.2),
                   ),
-                  child: Text(
+                  child: AdaptiveText.label(
                     l10n.matchingEnglish,
+                    maxLines: 1,
+                    minFontSize: 10.0,
+                    maxFontSize: 13.5,
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.0,
-                      fontSize: 12,
                       color: b.slate,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: columnGap),
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: isCompactHeight ? 6 : 8,
+                  ),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: b.pastelYellow,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: b.slate, width: 1.2),
                   ),
-                  child: Text(
+                  child: AdaptiveText.label(
                     l10n.matchingFrench,
+                    maxLines: 1,
+                    minFontSize: 10.0,
+                    maxFontSize: 13.5,
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.0,
-                      fontSize: 12,
                       color: b.slate,
                     ),
                   ),
@@ -265,36 +307,60 @@ class _MatchingPracticeViewState extends State<MatchingPracticeView> {
               ),
             ],
           ),
-        ),
 
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Left Column (English Terms)
-                Expanded(
-                  child: ListView.separated(
-                    itemCount: _leftCards.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) => _buildCardTile(_leftCards[index]),
+          SizedBox(height: isCompactHeight ? 8 : 12),
+
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: 14.0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Left Column (Source Terms)
+                  Expanded(
+                    key: const ValueKey('matching-left-column'),
+                    child: AdaptiveResponsiveGrid(
+                      minItemWidth: 135.0,
+                      minColumns: 1,
+                      maxColumns: sideMaxColumns,
+                      spacing: sideGap,
+                      runSpacing: sideGap,
+                      children: _leftCards
+                          .map(
+                            (card) => _buildCardTile(
+                              card,
+                              isCompactHeight: isCompactHeight,
+                            ),
+                          )
+                          .toList(),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                // Right Column (French Translations)
-                Expanded(
-                  child: ListView.separated(
-                    itemCount: _rightCards.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) => _buildCardTile(_rightCards[index]),
+                  SizedBox(width: columnGap),
+                  // Right Column (Translations)
+                  Expanded(
+                    key: const ValueKey('matching-right-column'),
+                    child: AdaptiveResponsiveGrid(
+                      minItemWidth: 135.0,
+                      minColumns: 1,
+                      maxColumns: sideMaxColumns,
+                      spacing: sideGap,
+                      runSpacing: sideGap,
+                      children: _rightCards
+                          .map(
+                            (card) => _buildCardTile(
+                              card,
+                              isCompactHeight: isCompactHeight,
+                            ),
+                          )
+                          .toList(),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

@@ -206,13 +206,15 @@ class BauhausProgress extends StatelessWidget {
     final fill = activeColor ?? b.pastelBlue;
     final currentFill = currentColor ?? b.pastelYellow;
 
+    final gap = effectiveTotal > 20 ? 2.5 : 5.0;
+
     return Row(
       children: List.generate(effectiveTotal, (i) {
         final isFilled = i < done;
         final isCurrent = i == done && done < effectiveTotal;
         return Expanded(
           child: Container(
-            margin: EdgeInsets.only(right: i == effectiveTotal - 1 ? 0 : 5),
+            margin: EdgeInsets.only(right: i == effectiveTotal - 1 ? 0 : gap),
             height: height,
             decoration: BoxDecoration(
               color: isFilled

@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../core/responsive/responsive.dart';
 import '../../../core/theme/bauhaus_theme.dart';
 import '../../vocabulary/domain/word.dart';
 
@@ -43,16 +46,14 @@ class _ClozePracticeViewState extends State<ClozePracticeView> {
   }
 
   void _setupOptions() {
-    final distractors = widget.availableWords
-        .where((w) => w.id != widget.word.id)
-        .map((w) => w.term)
-        .toList()
-      ..shuffle();
+    final distractors =
+        widget.availableWords
+            .where((w) => w.id != widget.word.id)
+            .map((w) => w.term)
+            .toList()
+          ..shuffle();
 
-    _choiceOptions = [
-      widget.word.term,
-      ...distractors.take(3),
-    ]..shuffle();
+    _choiceOptions = [widget.word.term, ...distractors.take(3)]..shuffle();
   }
 
   @override
@@ -64,7 +65,8 @@ class _ClozePracticeViewState extends State<ClozePracticeView> {
   void _validateSelection(String selected) {
     if (_isAnswered) return;
 
-    final correct = selected.trim().toLowerCase() == widget.word.term.trim().toLowerCase();
+    final correct =
+        selected.trim().toLowerCase() == widget.word.term.trim().toLowerCase();
     setState(() {
       _isAnswered = true;
       _isCorrect = correct;
@@ -78,195 +80,269 @@ class _ClozePracticeViewState extends State<ClozePracticeView> {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
+    final layout = context.layout;
 
-    final pattern = RegExp(RegExp.escape(widget.word.term), caseSensitive: false);
-    final sentenceWithBlank = widget.word.contextSentence.replaceAll(pattern, '__________');
+    final pattern = RegExp(
+      RegExp.escape(widget.word.term),
+      caseSensitive: false,
+    );
+    final sentenceWithBlank = widget.word.contextSentence.replaceAll(
+      pattern,
+      '__________',
+    );
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              color: b.cardSurface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: b.slate, width: 1.5),
-              boxShadow: [
-                BoxShadow(
-                  color: b.slate,
-                  offset: const Offset(3, 3),
-                  blurRadius: 0,
-                ),
-              ],
-            ),
-            padding: const EdgeInsets.all(20.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    final primaryPane = Column(
+      key: const ValueKey('cloze-prompt-pane'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: b.cardSurface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: b.slate, width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: b.slate,
+                offset: const Offset(3, 3),
+                blurRadius: 0,
+              ),
+            ],
+          ),
+          padding: EdgeInsets.all(layout.isCompactHeight ? 16.0 : 20.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: b.pastelBlue,
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: b.slate, width: 1),
                       ),
-                      child: Text(
+                      child: AdaptiveText.label(
                         widget.word.category.toUpperCase(),
+                        maxLines: 1,
+                        minFontSize: 9.0,
+                        maxFontSize: 11.5,
                         style: TextStyle(
-                          fontSize: 10,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.8,
                           color: b.slate,
                         ),
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: b.pastelYellow,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: b.slate, width: 1),
-                      ),
-                      child: Text(
-                        widget.word.level.toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.8,
-                          color: b.slate,
-                        ),
-                      ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
                     ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  _isAnswered ? widget.word.contextSentence : sentenceWithBlank,
-                  style: t.titleMedium?.copyWith(
-                    fontSize: 18,
-                    height: 1.5,
-                    fontWeight: FontWeight.w600,
-                    color: b.slate,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  l10n.clozeTranslation(widget.word.translation),
-                  style: t.bodyMedium?.copyWith(
-                    fontSize: 14,
-                    fontStyle: FontStyle.italic,
-                    fontWeight: FontWeight.w500,
-                    color: b.slate.withValues(alpha: 0.75),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            l10n.clozeChooseExact,
-            style: t.labelSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.2,
-              color: b.slate.withValues(alpha: 0.6),
-            ),
-          ),
-          const SizedBox(height: 12),
-          ..._choiceOptions.map((option) {
-            Color tileBg = b.cardSurface;
-            if (_isAnswered) {
-              if (option.toLowerCase() == widget.word.term.toLowerCase()) {
-                tileBg = b.pastelMint;
-              } else {
-                tileBg = b.chalk;
-              }
-            }
-
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10.0),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(10),
-                onTap: _isAnswered ? null : () => _validateSelection(option),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-                  decoration: BoxDecoration(
-                    color: tileBg,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: b.slate, width: 1.5),
-                    boxShadow: [
-                      BoxShadow(
-                        color: b.slate,
-                        offset: const Offset(2, 2),
-                        blurRadius: 0,
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        option,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: b.slate,
-                        ),
-                      ),
-                      if (_isAnswered && option.toLowerCase() == widget.word.term.toLowerCase())
-                        Container(
-                          width: 22,
-                          height: 22,
-                          decoration: BoxDecoration(
-                            color: b.slate,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(Icons.check, size: 14, color: b.cardSurface),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }),
-          if (_isAnswered) ...[
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: _isCorrect ? b.pastelMint : b.pastelYellow,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: b.slate, width: 1.5),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    _isCorrect ? Icons.check_circle : Icons.info_outline,
-                    color: b.slate,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      _isCorrect
-                          ? l10n.clozeCorrect
-                          : l10n.clozeRecall(
-                              widget.word.term, widget.word.translation),
+                    decoration: BoxDecoration(
+                      color: b.pastelYellow,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: b.slate, width: 1),
+                    ),
+                    child: AdaptiveText.label(
+                      widget.word.level.toUpperCase(),
+                      maxLines: 1,
+                      minFontSize: 9.0,
+                      maxFontSize: 11.5,
                       style: TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.8,
                         color: b.slate,
-                        fontSize: 13,
                       ),
                     ),
                   ),
                 ],
               ),
+              SizedBox(height: layout.isCompactHeight ? 12 : 16),
+              ReadableMeasureBox(
+                alignment: Alignment.centerLeft,
+                child: AdaptiveText.title(
+                  _isAnswered ? widget.word.contextSentence : sentenceWithBlank,
+                  minFontSize: 15.0,
+                  maxFontSize: 20.0,
+                  style: t.titleMedium?.copyWith(
+                    height: 1.5,
+                    fontWeight: FontWeight.w600,
+                    color: b.slate,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              ReadableMeasureBox(
+                alignment: Alignment.centerLeft,
+                child: AdaptiveText.body(
+                  l10n.clozeTranslation(widget.word.translation),
+                  minFontSize: 12.5,
+                  maxFontSize: 15.5,
+                  style: t.bodyMedium?.copyWith(
+                    fontStyle: FontStyle.italic,
+                    fontWeight: FontWeight.w500,
+                    color: b.slate.withValues(alpha: 0.75),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (_isAnswered) ...[
+          SizedBox(height: layout.gutter),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: _isCorrect ? b.pastelMint : b.pastelYellow,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: b.slate, width: 1.5),
             ),
-          ],
+            child: Row(
+              children: [
+                Icon(
+                  _isCorrect ? Icons.check_circle : Icons.info_outline,
+                  color: b.slate,
+                  size: 22,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: AdaptiveText.body(
+                    _isCorrect
+                        ? l10n.clozeCorrect
+                        : l10n.clozeRecall(
+                            widget.word.term,
+                            widget.word.translation,
+                          ),
+                    minFontSize: 12.0,
+                    maxFontSize: 15.0,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: b.slate,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
+      ],
+    );
+
+    final optionTiles = _choiceOptions.map((option) {
+      Color tileBg = b.cardSurface;
+      if (_isAnswered) {
+        if (option.toLowerCase() == widget.word.term.toLowerCase()) {
+          tileBg = b.pastelMint;
+        } else {
+          tileBg = b.chalk;
+        }
+      }
+
+      return InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: _isAnswered ? null : () => _validateSelection(option),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            vertical: layout.isCompactHeight ? 13 : 16,
+            horizontal: 16,
+          ),
+          decoration: BoxDecoration(
+            color: tileBg,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: b.slate, width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: b.slate,
+                offset: const Offset(2, 2),
+                blurRadius: 0,
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: AdaptiveText.body(
+                  option,
+                  minFontSize: 13.5,
+                  maxFontSize: 17.5,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.w700, color: b.slate),
+                ),
+              ),
+              if (_isAnswered &&
+                  option.toLowerCase() == widget.word.term.toLowerCase()) ...[
+                const SizedBox(width: 8),
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: b.slate,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.check, size: 14, color: b.cardSurface),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }).toList();
+
+    final useSingleColumnOptions = layout.isCompactWidth;
+    final optionSpacing = math.min(layout.gutter, 14.0);
+
+    final supportingPane = Column(
+      key: const ValueKey('cloze-options-pane'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AdaptiveText.label(
+          l10n.clozeChooseExact,
+          maxLines: 2,
+          softWrap: true,
+          minFontSize: 10.0,
+          maxFontSize: 12.5,
+          style: t.labelSmall?.copyWith(
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.2,
+            color: b.slate.withValues(alpha: 0.6),
+          ),
+        ),
+        const SizedBox(height: 10),
+        AdaptiveResponsiveGrid(
+          key: const ValueKey('cloze-options-grid'),
+          minItemWidth: useSingleColumnOptions ? 320.0 : 155.0,
+          minColumns: useSingleColumnOptions ? 1 : 2,
+          maxColumns: useSingleColumnOptions ? 1 : 2,
+          spacing: optionSpacing,
+          runSpacing: math.min(layout.gutter, 12.0),
+          children: optionTiles,
+        ),
+      ],
+    );
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.symmetric(
+        vertical: layout.isCompactHeight ? layout.gutter : 14.0,
+      ),
+      child: AdaptivePageContainer(
+        child: AdaptiveSupportingPane(
+          supportingFraction: 0.46,
+          minSupportingWidth: 280.0,
+          maxSupportingWidth: 480.0,
+          primaryPane: primaryPane,
+          supportingPane: supportingPane,
+        ),
       ),
     );
   }

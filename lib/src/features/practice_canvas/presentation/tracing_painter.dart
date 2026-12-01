@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 class StrokePoint {
@@ -74,20 +76,22 @@ class TracingPainter extends CustomPainter {
       ..strokeWidth = 1.0
       ..style = PaintingStyle.stroke;
 
+    final horizontalInset = math.min(20.0, size.width * 0.08);
     final centerY = size.height / 2;
-    final ascenderY = centerY - 50;
-    final baselineY = centerY + 50;
+    final lineSpan = math.min(50.0, size.height * 0.28);
+    final ascenderY = centerY - lineSpan;
+    final baselineY = centerY + lineSpan;
+    final endX = math.max(horizontalInset, size.width - horizontalInset);
 
     // Top ascender line
-    canvas.drawLine(Offset(20, ascenderY), Offset(size.width - 20, ascenderY), linePaint);
+    canvas.drawLine(Offset(horizontalInset, ascenderY), Offset(endX, ascenderY), linePaint);
     // Baseline
-    canvas.drawLine(Offset(20, baselineY), Offset(size.width - 20, baselineY), linePaint);
+    canvas.drawLine(Offset(horizontalInset, baselineY), Offset(endX, baselineY), linePaint);
 
     // Dashed midline
     const dashWidth = 6.0;
     const dashSpace = 4.0;
-    double startX = 20.0;
-    final endX = size.width - 20;
+    double startX = horizontalInset;
 
     while (startX < endX) {
       canvas.drawLine(
@@ -100,22 +104,24 @@ class TracingPainter extends CustomPainter {
   }
 
   void _drawWatermark(Canvas canvas, Size size) {
+    final fontSize = math.min(52.0, math.max(20.0, size.height * 0.34));
     final textSpan = TextSpan(
       text: watermarkWord,
       style: TextStyle(
-        fontSize: 52,
+        fontSize: fontSize,
         fontWeight: FontWeight.w400,
-        letterSpacing: 4.0,
+        letterSpacing: fontSize < 36.0 ? 2.0 : 4.0,
         fontFamily: 'monospace',
         color: watermarkColor,
       ),
     );
 
+    final horizontalInset = math.min(20.0, size.width * 0.08);
     final textPainter = TextPainter(
       text: textSpan,
       textAlign: TextAlign.center,
       textDirection: TextDirection.ltr,
-    )..layout(maxWidth: size.width - 40);
+    )..layout(maxWidth: math.max(0.0, size.width - horizontalInset * 2));
 
     final offset = Offset(
       (size.width - textPainter.width) / 2,
