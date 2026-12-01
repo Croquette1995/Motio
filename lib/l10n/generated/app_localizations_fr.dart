@@ -1538,4 +1538,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get dockUtilitySettings => 'Paramètres';
+
+  @override
+  String get referentielOpenFullScreen => 'Plein écran';
+
+  @override
+  String get studioImportReportTitle => 'RAPPORT D\'IMPORT & VALIDATION';
+
+  @override
+  String get studioImportReportEmpty =>
+      'Aucun import lancé pour le moment. Collez un bundle JSON ou exportez les données de la langue active pour consulter le rapport de validation ici.';
 }

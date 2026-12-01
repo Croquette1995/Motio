@@ -137,7 +137,7 @@ class _DefaultListDetailPlaceholder extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
 
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: EdgeInsets.all(context.layout.pageMargin),
         child: ReadableMeasureBox(
           child: Column(

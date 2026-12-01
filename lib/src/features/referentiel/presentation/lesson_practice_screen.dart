@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../core/database/database_providers.dart';
+import '../../../core/responsive/responsive.dart';
 import '../../../core/theme/bauhaus_theme.dart';
 import '../application/quiz_generator_service.dart';
 import '../application/referentiel_controllers.dart';
@@ -9,7 +12,6 @@ import '../domain/conjugation.dart';
 import '../domain/declension.dart';
 import '../domain/grammar_lesson.dart';
 import '../domain/text_normalizer.dart';
-import '../../../../l10n/generated/app_localizations.dart';
 import 'grammar_type_l10n.dart';
 
 class LessonPracticeScreen extends ConsumerStatefulWidget {
@@ -23,7 +25,8 @@ class LessonPracticeScreen extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<LessonPracticeScreen> createState() => _LessonPracticeScreenState();
+  ConsumerState<LessonPracticeScreen> createState() =>
+      _LessonPracticeScreenState();
 }
 
 class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen> {
@@ -52,7 +55,8 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen> {
 
   Future<void> _loadSession() async {
     final repo = ref.read(referentielRepositoryProvider);
-    final lesson = widget.previewLesson ?? await repo.getLessonById(widget.lessonId);
+    final lesson =
+        widget.previewLesson ?? await repo.getLessonById(widget.lessonId);
     if (lesson == null) {
       if (mounted) setState(() => _loaded = true);
       return;
@@ -143,51 +147,107 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen> {
     final b = context.bauhaus;
     final t = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
+    final layout = context.layout;
 
     if (!_loaded) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.practiceTitle)),
+        appBar: AppBar(
+          toolbarHeight: layout.isCompactHeight ? 48.0 : null,
+          title: AdaptiveText.title(
+            l10n.practiceTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
         body: Center(child: CircularProgressIndicator(color: b.slate)),
       );
     }
 
     if (_questions.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.practiceTitle)),
-        body: Center(child: Text(l10n.practiceNoExercises)),
+        appBar: AppBar(
+          toolbarHeight: layout.isCompactHeight ? 48.0 : null,
+          title: AdaptiveText.title(
+            l10n.practiceTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        body: Center(
+          child: AdaptivePageContainer(
+            child: ReadableMeasureBox(
+              child: AdaptiveText.body(
+                l10n.practiceNoExercises,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ),
       );
     }
 
     if (_finished) {
       final pct = ((_totalPoints / _questions.length) * 100).round();
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.practiceResultsTitle)),
+        appBar: AppBar(
+          toolbarHeight: layout.isCompactHeight ? 48.0 : null,
+          title: AdaptiveText.title(
+            l10n.practiceResultsTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
         body: Center(
-          child: Container(
-            margin: const EdgeInsets.all(24),
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: b.cardSurface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: b.slate, width: 1.5),
-              boxShadow: [BoxShadow(color: b.slate, offset: const Offset(3, 3), blurRadius: 0)],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('$pct%', style: t.displaySmall?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.practiceScore(
-                      _totalPoints.toStringAsFixed(1), _questions.length),
-                  style: t.titleMedium,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.symmetric(vertical: layout.gutter),
+            child: AdaptivePageContainer(
+              child: ReadableMeasureBox(
+                child: Container(
+                  padding: EdgeInsets.all(layout.isCompactHeight ? 18 : 24),
+                  decoration: BoxDecoration(
+                    color: b.cardSurface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: b.slate, width: 1.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: b.slate,
+                        offset: const Offset(3, 3),
+                        blurRadius: 0,
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AdaptiveText.metric(
+                        '$pct%',
+                        maxFontSize: 42,
+                        style: t.displaySmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: b.slate,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      AdaptiveText.title(
+                        l10n.practiceScore(
+                          _totalPoints.toStringAsFixed(1),
+                          _questions.length,
+                        ),
+                        textAlign: TextAlign.center,
+                        style: t.titleMedium?.copyWith(color: b.slate),
+                      ),
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () => context.pop(),
+                          child: Text(l10n.practiceFinish),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: () => context.pop(),
-                  child: Text(l10n.practiceFinish),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -198,165 +258,254 @@ class _LessonPracticeScreenState extends ConsumerState<LessonPracticeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
+        toolbarHeight: layout.isCompactHeight ? 48.0 : null,
+        title: AdaptiveText.title(
           l10n.practiceExerciseCounter(_index + 1, _questions.length),
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: t.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+            color: b.slate,
+          ),
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.symmetric(vertical: layout.gutter),
         children: [
-          BauhausProgress(done: _index, total: _questions.length),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: b.cardSurface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: b.slate, width: 1.5),
-              boxShadow: [BoxShadow(color: b.slate, offset: const Offset(3, 3), blurRadius: 0)],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: q.isGenerated ? b.pastelBlue.withValues(alpha: 0.3) : b.pastelYellow,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: b.slate, width: 1),
-                      ),
-                      child: Text(
-                        q.isGenerated
-                            ? l10n.practiceDynamicQuiz
-                            : lessonExerciseTypeLabel(l10n, q.type)
-                                .toUpperCase(),
-                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                    if (q.isIrregular) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: b.pastelRed.withValues(alpha: 0.35),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: b.slate, width: 1),
-                        ),
-                        child: Text(
-                          l10n.practiceIrregularWord,
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(q.prompt, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                if (q.sentenceBefore.isNotEmpty || q.sentenceAfter.isNotEmpty) ...[
-                  const SizedBox(height: 12),
+          AdaptivePageContainer(
+            child: ReadableMeasureBox(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  BauhausProgress(done: _index, total: _questions.length),
+                  SizedBox(height: layout.gutter),
                   Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
+                    padding: EdgeInsets.all(layout.isCompactHeight ? 14 : 18),
                     decoration: BoxDecoration(
-                      color: b.chalk,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: b.lineGrey, width: 1.2),
+                      color: b.cardSurface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: b.slate, width: 1.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: b.slate,
+                          offset: const Offset(3, 3),
+                          blurRadius: 0,
+                        ),
+                      ],
                     ),
-                    child: Text(
-                      '${q.sentenceBefore}______${q.sentenceAfter}',
-                      style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: q.isGenerated
+                                    ? b.pastelBlue.withValues(alpha: 0.3)
+                                    : b.pastelYellow,
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(color: b.slate, width: 1),
+                              ),
+                              child: AdaptiveText.label(
+                                q.isGenerated
+                                    ? l10n.practiceDynamicQuiz
+                                    : lessonExerciseTypeLabel(l10n, q.type)
+                                        .toUpperCase(),
+                                maxLines: 1,
+                                minFontSize: 9,
+                                maxFontSize: 11.5,
+                                style: t.labelSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: b.slate,
+                                ),
+                              ),
+                            ),
+                            if (q.isIrregular)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: b.pastelRed.withValues(alpha: 0.35),
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: b.slate, width: 1),
+                                ),
+                                child: AdaptiveText.label(
+                                  l10n.practiceIrregularWord,
+                                  maxLines: 1,
+                                  minFontSize: 9,
+                                  maxFontSize: 11.5,
+                                  style: t.labelSmall?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color: b.slate,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        AdaptiveText.title(
+                          q.prompt,
+                          style: t.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: b.slate,
+                          ),
+                        ),
+                        if (q.sentenceBefore.isNotEmpty ||
+                            q.sentenceAfter.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: b.chalk,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: b.lineGrey,
+                                width: 1.2,
+                              ),
+                            ),
+                            child: AdaptiveText.body(
+                              '${q.sentenceBefore}______${q.sentenceAfter}',
+                              style: t.bodyLarge?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: b.slate,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
+                  SizedBox(height: layout.gutter),
+                  if (q.type == LessonExerciseType.qcm &&
+                      q.qcmOptions.isNotEmpty)
+                    AdaptiveResponsiveGrid(
+                      minItemWidth: 200,
+                      minColumns: 1,
+                      maxColumns: 2,
+                      children: q.qcmOptions.map((opt) {
+                        return OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: _selectedQcm == opt
+                                ? b.pastelYellow
+                                : b.cardSurface,
+                            alignment: Alignment.centerLeft,
+                          ),
+                          onPressed: _evaluation == null
+                              ? () {
+                                  setState(() => _selectedQcm = opt);
+                                  _submitAnswer(opt);
+                                }
+                              : null,
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: AdaptiveText.body(
+                              opt,
+                              style: t.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: b.slate,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    )
+                  else ...[
+                    TextField(
+                      controller: _answerCtrl,
+                      enabled: _evaluation == null,
+                      decoration: InputDecoration(
+                        labelText: l10n.practiceYourAnswer,
+                        hintText: l10n.practiceTypeExactForm,
+                      ),
+                      onSubmitted: (val) => _submitAnswer(val),
+                    ),
+                    const SizedBox(height: 12),
+                    if (_evaluation == null)
+                      FilledButton(
+                        onPressed: () => _submitAnswer(_answerCtrl.text),
+                        child: Text(l10n.practiceSubmit),
+                      ),
+                  ],
+                  if (_evaluation != null) ...[
+                    SizedBox(height: layout.gutter),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: switch (_evaluation!.status) {
+                          AnswerStatus.correct => b.pastelMint.withValues(
+                            alpha: 0.4,
+                          ),
+                          AnswerStatus.almost => b.pastelYellow.withValues(
+                            alpha: 0.45,
+                          ),
+                          AnswerStatus.wrong => b.pastelRed.withValues(
+                            alpha: 0.3,
+                          ),
+                        },
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: b.slate, width: 1.5),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AdaptiveText.title(
+                            switch (_evaluation!.status) {
+                              AnswerStatus.correct =>
+                                l10n.practiceFeedbackExact,
+                              AnswerStatus.almost =>
+                                l10n.practiceFeedbackAlmost,
+                              AnswerStatus.wrong =>
+                                l10n.practiceFeedbackIncorrect,
+                            },
+                            style: t.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: b.slate,
+                            ),
+                          ),
+                          if (_evaluation!.isWrong) ...[
+                            const SizedBox(height: 6),
+                            AdaptiveText.body(
+                              l10n.practiceExpectedAnswer(q.answer),
+                              style: t.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: b.slate,
+                              ),
+                            ),
+                            if (q.explanation.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              AdaptiveText.body(
+                                q.explanation,
+                                style: t.bodyMedium?.copyWith(color: b.slate),
+                              ),
+                            ],
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    FilledButton(
+                      onPressed: _nextQuestion,
+                      child: Text(
+                        _index + 1 < _questions.length
+                            ? l10n.practiceNext
+                            : l10n.practiceSeeScore,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
                 ],
-              ],
+              ),
             ),
           ),
-          const SizedBox(height: 16),
-          if (q.type == LessonExerciseType.qcm && q.qcmOptions.isNotEmpty)
-            ...q.qcmOptions.map(
-              (opt) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: _selectedQcm == opt ? b.pastelYellow : b.cardSurface,
-                    alignment: Alignment.centerLeft,
-                  ),
-                  onPressed: _evaluation == null
-                      ? () {
-                          setState(() => _selectedQcm = opt);
-                          _submitAnswer(opt);
-                        }
-                      : null,
-                  child: Text(opt),
-                ),
-              ),
-            )
-          else ...[
-            TextField(
-              controller: _answerCtrl,
-              enabled: _evaluation == null,
-              decoration: InputDecoration(
-                labelText: l10n.practiceYourAnswer,
-                hintText: l10n.practiceTypeExactForm,
-              ),
-              onSubmitted: (val) => _submitAnswer(val),
-            ),
-            const SizedBox(height: 12),
-            if (_evaluation == null)
-              FilledButton(
-                onPressed: () => _submitAnswer(_answerCtrl.text),
-                child: Text(l10n.practiceSubmit),
-              ),
-          ],
-          if (_evaluation != null) ...[
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: switch (_evaluation!.status) {
-                  AnswerStatus.correct => b.pastelMint.withValues(alpha: 0.4),
-                  AnswerStatus.almost => b.pastelYellow.withValues(alpha: 0.45),
-                  AnswerStatus.wrong => b.pastelRed.withValues(alpha: 0.3),
-                },
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: b.slate, width: 1.5),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    switch (_evaluation!.status) {
-                      AnswerStatus.correct => l10n.practiceFeedbackExact,
-                      AnswerStatus.almost => l10n.practiceFeedbackAlmost,
-                      AnswerStatus.wrong => l10n.practiceFeedbackIncorrect,
-                    },
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-                  ),
-                  if (_evaluation!.isWrong) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      l10n.practiceExpectedAnswer(q.answer),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    if (q.explanation.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(q.explanation),
-                    ],
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            FilledButton(
-              onPressed: _nextQuestion,
-              child: Text(_index + 1 < _questions.length
-                  ? l10n.practiceNext
-                  : l10n.practiceSeeScore),
-            ),
-          ],
         ],
       ),
     );

@@ -1190,5 +1190,8 @@
   "practiceFeedbackIncorrect": "Incorrect.",
   "responsiveSelectItemHint": "Sélectionnez un élément pour afficher les détails.",
   "dockUtilityEnrich": "Enrichir",
-  "dockUtilitySettings": "Paramètres"
+  "dockUtilitySettings": "Paramètres",
+  "referentielOpenFullScreen": "Plein écran",
+  "studioImportReportTitle": "RAPPORT D'IMPORT & VALIDATION",
+  "studioImportReportEmpty": "Aucun import lancé pour le moment. Collez un bundle JSON ou exportez les données de la langue active pour consulter le rapport de validation ici."
 }
