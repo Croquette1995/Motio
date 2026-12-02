@@ -13,13 +13,31 @@ final tatoebaServiceProvider = Provider<TatoebaService>((ref) {
   return TatoebaService();
 });
 
+class TatoebaFetchException implements Exception {
+  final String message;
+  final int? statusCode;
+  final Object? cause;
+
+  const TatoebaFetchException(
+    this.message, {
+    this.statusCode,
+    this.cause,
+  });
+
+  @override
+  String toString() =>
+      'TatoebaFetchException($message, statusCode: $statusCode)';
+}
+
 class TatoebaService {
   final Dio _dio;
   final WordFrequencyService _frequencyService;
   final WordCategorizerService _categorizerService;
+  final Duration retryBaseDelay;
 
   static const String baseUrl = 'https://tatoeba.org/en/api_v0';
   static const String userAgent = 'LexiFlow/1.0 (https://github.com/cchiodo/Motio)';
+  static const int _maxRetries = 2;
 
   /// Stopwords anglais canoniques (définis dans le filtre qualité, Issue 28).
   static const Set<String> englishStopwords = SentenceQualityFilter.englishStopwords;
@@ -49,6 +67,7 @@ class TatoebaService {
     Dio? dio,
     WordFrequencyService frequencyService = const WordFrequencyService(),
     WordCategorizerService categorizerService = const WordCategorizerService(),
+    this.retryBaseDelay = const Duration(milliseconds: 250),
   })  : _dio = dio ??
             Dio(
               BaseOptions(
@@ -61,9 +80,34 @@ class TatoebaService {
         _frequencyService = frequencyService,
         _categorizerService = categorizerService;
 
+  static bool _isTransientStatus(int statusCode) =>
+      statusCode == 429 || (statusCode >= 500 && statusCode < 600);
+
+  static bool _isTransientDioError(DioException error, int? statusCode) {
+    if (statusCode != null) return _isTransientStatus(statusCode);
+    return error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.receiveTimeout ||
+        error.type == DioExceptionType.sendTimeout ||
+        error.type == DioExceptionType.connectionError;
+  }
+
+  Future<void> _sleepRetry(int attempt, String? retryAfterHeader) async {
+    if (retryBaseDelay <= Duration.zero) return;
+    var delay = retryBaseDelay * (1 << attempt);
+    final seconds = int.tryParse(retryAfterHeader?.trim() ?? '');
+    if (seconds != null && seconds > 0) {
+      delay = Duration(milliseconds: (seconds * 1000).clamp(0, 3000));
+    }
+    await Future<void>.delayed(delay);
+  }
+
   /// Recherche des phrases bilingues sur Tatoeba (sans clé API). La paire
   /// [from]/[to] est dérivée des réglages par les appelants : langue apprise
   /// (contenu) → langue d'interface (traduction, Issue 73).
+  ///
+  /// Retourne `[]` lorsqu'aucune phrase ne correspond (HTTP 200 OK avec liste
+  /// vide) et lève [TatoebaFetchException] sur toute erreur HTTP/réseau après
+  /// retries bornés.
   Future<List<TatoebaSentence>> searchSentences({
     required String from,
     required String to,
@@ -73,76 +117,113 @@ class TatoebaService {
     int wordCountMin = 3,
     int wordCountMax = 12,
   }) async {
-    try {
-      final response = await _dio.get(
-        '/search',
-        queryParameters: {
-          'from': from,
-          'to': to,
-          if (query.trim().isNotEmpty) 'query': query.trim(),
-          'trans_filter': 'limit',
-          'trans_to': to,
-          'sort': random ? 'random' : 'relevance',
-          'pageSize': pageSize,
-          'word_count_min': wordCountMin,
-          'word_count_max': wordCountMax,
-          'orphans': 'no',
-          'unapproved': 'no',
-        },
-      );
+    final params = <String, dynamic>{
+      'from': from,
+      'to': to,
+      if (query.trim().isNotEmpty) 'query': query.trim(),
+      'trans_filter': 'limit',
+      'trans_to': to,
+      'sort': random ? 'random' : 'relevance',
+      'pageSize': pageSize,
+      'word_count_min': wordCountMin,
+      'word_count_max': wordCountMax,
+      'orphans': 'no',
+      'unapproved': 'no',
+    };
 
-      if (response.statusCode != 200 || response.data is! Map<String, dynamic>) {
-        return [];
+    Response<dynamic>? response;
+    for (var attempt = 0; attempt <= _maxRetries; attempt++) {
+      try {
+        final candidate = await _dio.get('/search', queryParameters: params);
+        final status = candidate.statusCode ?? 200;
+        if (_isTransientStatus(status)) {
+          if (attempt < _maxRetries) {
+            await _sleepRetry(attempt, candidate.headers.value('retry-after'));
+            continue;
+          }
+          throw TatoebaFetchException(
+            'Tatoeba transient HTTP error $status',
+            statusCode: status,
+          );
+        }
+        response = candidate;
+        break;
+      } on DioException catch (e) {
+        final status = e.response?.statusCode;
+        final transient = _isTransientDioError(e, status);
+        if (transient && attempt < _maxRetries) {
+          await _sleepRetry(attempt, e.response?.headers.value('retry-after'));
+          continue;
+        }
+        throw TatoebaFetchException(
+          'Tatoeba request failed: ${e.type.name}',
+          statusCode: status,
+          cause: e,
+        );
+      } on TatoebaFetchException {
+        rethrow;
+      } catch (e) {
+        throw TatoebaFetchException('Tatoeba unexpected error: $e', cause: e);
       }
+    }
 
-      final results = response.data['results'];
-      if (results is! List) return [];
+    if (response == null) {
+      throw const TatoebaFetchException('Tatoeba returned no response');
+    }
 
-      final List<TatoebaSentence> sentences = [];
+    if (response.statusCode != 200 || response.data is! Map<String, dynamic>) {
+      throw TatoebaFetchException(
+        'Tatoeba unexpected HTTP status or payload',
+        statusCode: response.statusCode,
+      );
+    }
 
-      for (final item in results) {
-        if (item is Map<String, dynamic>) {
-          final id = item['id'] as int? ?? 0;
-          final sourceText = item['text'] as String? ?? '';
-          final license = item['license'] as String? ?? 'CC BY 2.0 FR';
+    final results = response.data['results'];
+    if (results is! List) return const [];
 
-          String targetText = '';
-          final translations = item['translations'];
-          if (translations is List && translations.isNotEmpty) {
-            for (final group in translations) {
-              if (group is List && group.isNotEmpty) {
-                final firstTrans = group.first;
-                if (firstTrans is Map<String, dynamic>) {
-                  final candidateTranslation = firstTrans['text'] as String? ?? '';
-                  if (candidateTranslation.isNotEmpty) {
-                    targetText = candidateTranslation;
-                    break;
-                  }
+    final List<TatoebaSentence> sentences = [];
+
+    for (final item in results) {
+      if (item is Map<String, dynamic>) {
+        final id = item['id'] as int? ?? 0;
+        final sourceText = item['text'] as String? ?? '';
+        final license = item['license'] as String? ?? 'CC BY 2.0 FR';
+
+        String targetText = '';
+        final translations = item['translations'];
+        if (translations is List && translations.isNotEmpty) {
+          for (final group in translations) {
+            if (group is List && group.isNotEmpty) {
+              final firstTrans = group.first;
+              if (firstTrans is Map<String, dynamic>) {
+                final candidateTranslation =
+                    firstTrans['text'] as String? ?? '';
+                if (candidateTranslation.isNotEmpty) {
+                  targetText = candidateTranslation;
+                  break;
                 }
               }
             }
           }
+        }
 
-          final audio = _parseAudio(item);
-          if (sourceText.isNotEmpty && targetText.isNotEmpty) {
-            sentences.add(
-              TatoebaSentence(
-                id: id,
-                textSource: sourceText,
-                textTarget: targetText,
-                audioUrl: audio.$1,
-                hasAudio: audio.$2,
-                license: license,
-              ),
-            );
-          }
+        final audio = _parseAudio(item);
+        if (sourceText.isNotEmpty && targetText.isNotEmpty) {
+          sentences.add(
+            TatoebaSentence(
+              id: id,
+              textSource: sourceText,
+              textTarget: targetText,
+              audioUrl: audio.$1,
+              hasAudio: audio.$2,
+              license: license,
+            ),
+          );
         }
       }
-
-      return sentences;
-    } catch (_) {
-      return [];
     }
+
+    return sentences;
   }
 
   /// Extrait la présence d'audio et son URL de téléchargement depuis la
@@ -170,7 +251,7 @@ class TatoebaService {
     bool random = false,
   }) async {
     final clean = word.trim();
-    if (clean.isEmpty) return [];
+    if (clean.isEmpty) return const [];
 
     return searchSentences(
       from: from,
@@ -288,21 +369,42 @@ class TatoebaService {
     return candidates;
   }
 
-  /// Analyse les mots de la phrase, vérifie l'existence dans la base Drift,
-  /// estime leur niveau CECRL par fréquence Zipf et infère la catégorie sémantique.
+  /// Analyse les mots de la phrase, vérifie l'existence dans la base Drift
+  /// (ou en mémoire via [knownForms]), estime leur niveau CECRL par fréquence
+  /// Zipf et infère la catégorie sémantique.
   Future<List<ExtractedCandidateWord>> analyzeSentenceWords({
     required String sentence,
     required IWordRepository wordRepository,
     String language = 'en',
+    Set<String>? knownForms,
   }) async {
     // Amorce le chargement de la wordlist embarquée de la langue apprise
     // (Issue 31) ; no-op si déjà en cache. Non bloquant (voir runToQuota).
     unawaited(WordFrequencyService.preloadLanguage(language));
     final tokens = extractCandidateTokens(sentence, language: language);
     final List<ExtractedCandidateWord> candidates = [];
+    final lang = language.trim().toLowerCase();
+    final knownCheck = knownForms != null && WordFrequencyService.wordlistSize(lang) > 0
+        ? (String w) => WordFrequencyService.isKnownWord(w, language: lang)
+        : null;
 
     for (final token in tokens) {
-      final inDb = await wordRepository.wordExists(token, language: language);
+      final bool inDb;
+      if (knownForms != null) {
+        final lower = token.trim().toLowerCase();
+        if (knownForms.contains(lower)) {
+          inDb = true;
+        } else {
+          final lemma = lemmatizeVerified(
+            lower,
+            language: lang,
+            isKnownWord: knownCheck,
+          );
+          inDb = lemma != lower && knownForms.contains(lemma);
+        }
+      } else {
+        inDb = await wordRepository.wordExists(token, language: language);
+      }
       final score = _frequencyService.getFrequencyScore(token, language: language);
       final level = _frequencyService.determineLevel(token, language: language);
       final category = _categorizerService.categorizeWord(token, contextSentence: sentence);

@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../referentiel/application/referentiel_controllers.dart';
+import '../../vocabulary/application/level_coverage_controller.dart';
+import '../../vocabulary/presentation/vocab_enrichment_controller.dart';
 import '../../vocabulary/presentation/vocabulary_controller.dart';
 import '../domain/voice_settings.dart';
 import 'voice_settings_controller.dart';
@@ -20,4 +22,6 @@ void changeLearnedLanguage(WidgetRef ref, String code) {
   ref.invalidate(allWordsProvider);
   ref.invalidate(categoriesProvider);
   ref.invalidate(wordProgressMapProvider);
+  ref.invalidate(levelCoverageProvider);
+  ref.invalidate(levelWordCountProvider);
 }

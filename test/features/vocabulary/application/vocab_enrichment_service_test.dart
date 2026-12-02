@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lexiflow/src/core/database/app_database.dart';
@@ -6,7 +8,9 @@ import 'package:lexiflow/src/features/vocabulary/application/vocab_enrichment_se
 import 'package:lexiflow/src/features/vocabulary/data/drift_word_repository.dart';
 import 'package:lexiflow/src/features/vocabulary/data/tatoeba_service.dart';
 import 'package:lexiflow/src/features/vocabulary/data/wiktionary_service.dart';
+import 'package:lexiflow/src/features/vocabulary/domain/i_word_repository.dart';
 import 'package:lexiflow/src/features/vocabulary/domain/tatoeba_sentence.dart';
+import 'package:lexiflow/src/features/vocabulary/domain/word.dart';
 import 'package:lexiflow/src/features/vocabulary/domain/word_details.dart';
 import 'package:lexiflow/src/features/vocabulary/domain/word_frequency_service.dart';
 
@@ -57,9 +61,10 @@ class _QueryFirstTatoebaService extends TatoebaService {
 }
 
 class _PagedTatoebaService extends TatoebaService {
-  _PagedTatoebaService(this.pages);
+  _PagedTatoebaService(this.pages, {this.throwWhenExhausted = false});
 
   final List<List<TatoebaSentence>> pages;
+  final bool throwWhenExhausted;
   int _page = 0;
   int fetchCalls = 0;
 
@@ -74,7 +79,12 @@ class _PagedTatoebaService extends TatoebaService {
     int wordCountMax = 12,
   }) async {
     fetchCalls++;
-    if (_page >= pages.length) return [];
+    if (_page >= pages.length) {
+      if (throwWhenExhausted) {
+        throw const TatoebaFetchException('Network unreachable');
+      }
+      return [];
+    }
     final page = pages[_page];
     _page++;
     return page;
@@ -84,6 +94,8 @@ class _PagedTatoebaService extends TatoebaService {
 /// Wiktionary factice (Issue 34) : seule la page du lemme « make » porte une
 /// traduction française ; « obsoleteword » n'a qu'une définition anglaise.
 class _FakeWiktionaryService extends WiktionaryService {
+  int batchCalls = 0;
+
   @override
   Future<WordDetails> fetchWordDetails(String rawTerm) async {
     final word = rawTerm.trim().toLowerCase();
@@ -104,6 +116,89 @@ class _FakeWiktionaryService extends WiktionaryService {
       );
     }
     return WordDetails(term: word);
+  }
+
+  @override
+  Future<Map<String, List<WordTranslation>>> fetchTranslationsBatch(
+    List<String> terms, {
+    int batchSize = WiktionaryService.maxBatchTitles,
+  }) async {
+    batchCalls++;
+    final map = <String, List<WordTranslation>>{};
+    for (final term in terms) {
+      final clean = term.trim().toLowerCase();
+      if (clean.isEmpty) continue;
+      map[clean] = (await fetchWordDetails(clean)).translations;
+    }
+    return map;
+  }
+}
+
+class _SpyWordRepository implements IWordRepository {
+  final DriftWordRepository inner;
+  int wordExistsCalls = 0;
+  int addWordCalls = 0;
+  int addWordsBatchCalls = 0;
+
+  _SpyWordRepository(this.inner);
+
+  @override
+  Future<List<Word>> getAllWords({String? language}) =>
+      inner.getAllWords(language: language);
+
+  @override
+  Future<Word?> getWordById(int id) => inner.getWordById(id);
+
+  @override
+  Future<List<Word>> getWordsByCategory(String category, {String? language}) =>
+      inner.getWordsByCategory(category, language: language);
+
+  @override
+  Future<List<Word>> getWordsByLevel(String level, {String? language}) =>
+      inner.getWordsByLevel(level, language: language);
+
+  @override
+  Future<List<String>> getCategories({String? language}) =>
+      inner.getCategories(language: language);
+
+  @override
+  Future<bool> wordExists(String term, {String language = 'en'}) {
+    wordExistsCalls++;
+    return inner.wordExists(term, language: language);
+  }
+
+  @override
+  Future<Word> addWord({
+    required String term,
+    required String translation,
+    required String contextSentence,
+    required String category,
+    required String level,
+    String pos = 'noun',
+    String language = 'en',
+    String targetLanguage = 'fr',
+    double frequencyScore = 4.0,
+    String? lemma,
+  }) {
+    addWordCalls++;
+    return inner.addWord(
+      term: term,
+      translation: translation,
+      contextSentence: contextSentence,
+      category: category,
+      level: level,
+      pos: pos,
+      language: language,
+      targetLanguage: targetLanguage,
+      frequencyScore: frequencyScore,
+      lemma: lemma,
+    );
+  }
+
+  @override
+  Future<List<Word>> addWordsBatch(List<WordBatchEntry> entries) {
+    addWordsBatchCalls++;
+    return inner.addWordsBatch(entries);
   }
 }
 
@@ -227,9 +322,9 @@ void main() {
               'nouveau mot A2 ajouté');
     });
 
-    test('stops cleanly after consecutive empty fetches without network',
+    test('stops cleanly after consecutive network errors (TatoebaFetchException)',
         () async {
-      final tatoeba = _PagedTatoebaService([]);
+      final tatoeba = _PagedTatoebaService([], throwWhenExhausted: true);
       final service = VocabEnrichmentService(
         wordRepository: repo,
         tatoebaService: tatoeba,
@@ -239,7 +334,7 @@ void main() {
       final result = await service.runToQuota(
         level: CefrLevel.a1,
         isCancelled: () => false,
-        maxConsecutiveEmptyFetches: 2,
+        maxConsecutiveNetworkErrors: 2,
         quotaOverride: 500,
       );
 
@@ -716,4 +811,165 @@ void main() {
       expect(allTerms, isNot(contains('xyzzy')));
     });
   });
+
+  group('VocabEnrichmentService acceleration & reliability (Issue 50 / #96)',
+      () {
+    test('parks 3+ consecutive empty target responses without triggering networkError',
+        () async {
+      final tatoeba = _PagedTatoebaService([
+        const [],
+        const [],
+        const [],
+        const [],
+        const [],
+        [sentenceOf('the dog likes warm bread')],
+      ]);
+      final service = VocabEnrichmentService(
+        wordRepository: repo,
+        tatoebaService: tatoeba,
+        translationResolver: quickTranslation,
+      );
+
+      final result = await service.runToQuota(
+        level: CefrLevel.a1,
+        quotaOverride: 21, // 20 seeds + 1
+        maxConsecutiveNetworkErrors: 3,
+      );
+
+      expect(result.status, EnrichmentRunStatus.completed);
+      expect(result.addedWords, 1);
+      expect(tatoeba.fetchCalls, greaterThanOrEqualTo(6));
+    });
+
+    test('performs zero SQLite wordExists queries and uses addWordsBatch + fetchTranslationsBatch',
+        () async {
+      final spyRepo = _SpyWordRepository(repo);
+      final wiktionary = _FakeWiktionaryService();
+      final tatoeba = _PagedTatoebaService([
+        [sentenceOf('she made a cake yesterday')],
+      ]);
+      final service = VocabEnrichmentService(
+        wordRepository: spyRepo,
+        tatoebaService: tatoeba,
+        wiktionaryService: wiktionary,
+      );
+
+      final result = await service.runToQuota(
+        level: CefrLevel.a1,
+        quotaOverride: 21,
+        maxBatches: 1,
+      );
+
+      expect(result.status, EnrichmentRunStatus.completed);
+      expect(result.addedWords, 1);
+      expect(spyRepo.wordExistsCalls, 0,
+          reason: 'knownForms en mémoire supprime tout appel wordExists');
+      expect(spyRepo.addWordCalls, 0);
+      expect(spyRepo.addWordsBatchCalls, 1);
+      expect(wiktionary.batchCalls, 1);
+    });
+
+    test('runs bounded concurrent Tatoeba target fetches and respects cancellation',
+        () async {
+      final gates = <Completer<List<TatoebaSentence>>>[];
+      final started = <String>[];
+      var callCount = 0;
+
+      final concurrentTatoeba = _ConcurrentStubTatoeba((word) {
+        started.add(word);
+        callCount++;
+        final completer = Completer<List<TatoebaSentence>>();
+        gates.add(completer);
+        if (callCount == 1) {
+          completer.complete([sentenceOf('the dog is very happy')]);
+        }
+        return completer.future;
+      });
+
+      final service = VocabEnrichmentService(
+        wordRepository: repo,
+        tatoebaService: concurrentTatoeba,
+        translationResolver: quickTranslation,
+      );
+
+      var cancelled = false;
+      final runFuture = service.runToQuota(
+        level: CefrLevel.a1,
+        quotaOverride: 30,
+        tatoebaConcurrency: 3,
+        isCancelled: () => cancelled,
+      );
+
+      // Laisse la première vague (3 requêtes concurrentes) démarrer et la 1re compléter.
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(started.length, greaterThanOrEqualTo(3),
+          reason: 'la concurrence bornée lance le pool Tatoeba en parallèle');
+
+      cancelled = true;
+      gates[1].complete(const []);
+
+      final result = await runFuture;
+      expect(result.status, EnrichmentRunStatus.cancelled);
+      expect(result.addedWords, 1);
+    });
+
+    test('DriftWordRepository.addWordsBatch persists words and WordProgress rows',
+        () async {
+      final inserted = await repo.addWordsBatch(const [
+        WordBatchEntry(
+          term: 'alpha',
+          translation: 'alpha-fr',
+          contextSentence: 'alpha is first',
+          category: 'Daily Life & Home',
+          level: 'A1',
+          lemma: 'alpha',
+        ),
+        WordBatchEntry(
+          term: 'beta',
+          translation: 'beta-fr',
+          contextSentence: 'beta is second',
+          category: 'Daily Life & Home',
+          level: 'A1',
+          lemma: 'beta',
+        ),
+      ]);
+
+      expect(inserted, hasLength(2));
+      expect(await repo.wordExists('alpha'), isTrue);
+      expect(await repo.wordExists('beta'), isTrue);
+
+      final progressRows = await testDb.select(testDb.wordProgressTable).get();
+      final wordIdsWithProgress = progressRows.map((p) => p.wordId).toSet();
+      expect(wordIdsWithProgress, containsAll(inserted.map((w) => w.id)));
+    });
+  });
+}
+
+class _ConcurrentStubTatoeba extends TatoebaService {
+  final Future<List<TatoebaSentence>> Function(String word) onFetch;
+
+  _ConcurrentStubTatoeba(this.onFetch);
+
+  @override
+  Future<List<TatoebaSentence>> getExamplesForWord({
+    required String word,
+    String from = 'eng',
+    String to = 'fra',
+    int limit = 10,
+    bool random = false,
+  }) =>
+      onFetch(word);
+
+  @override
+  Future<List<TatoebaSentence>> searchSentences({
+    required String from,
+    required String to,
+    String query = '',
+    bool random = true,
+    int pageSize = 5,
+    int wordCountMin = 3,
+    int wordCountMax = 12,
+  }) async =>
+      const [];
 }

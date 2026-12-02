@@ -110,4 +110,64 @@ class DriftWordRepository implements IWordRepository {
     final newEntry = await (db.select(db.wordsTable)..where((tbl) => tbl.id.equals(wordId))).getSingle();
     return newEntry.toDomain();
   }
+
+  @override
+  Future<List<Word>> addWordsBatch(List<WordBatchEntry> entries) async {
+    if (entries.isEmpty) return const [];
+
+    return db.transaction(() async {
+      final maxIdExpr = db.wordsTable.id.max();
+      final maxRow = await (db.selectOnly(db.wordsTable)..addColumns([maxIdExpr])).getSingle();
+      final maxIdBefore = maxRow.read(maxIdExpr) ?? 0;
+
+      await db.batch((batch) {
+        batch.insertAll(
+          db.wordsTable,
+          entries
+              .map(
+                (entry) => WordsTableCompanion.insert(
+                  term: entry.term,
+                  translation: entry.translation,
+                  contextSentence: entry.contextSentence,
+                  category: entry.category,
+                  level: entry.level,
+                  language: Value(entry.language),
+                  targetLanguage: Value(entry.targetLanguage),
+                  pos: Value(entry.pos),
+                  frequencyScore: Value(entry.frequencyScore),
+                  lemma: Value(entry.lemma),
+                ),
+              )
+              .toList(growable: false),
+        );
+      });
+
+      final inserted = await (db.select(db.wordsTable)
+            ..where((tbl) => tbl.id.isBiggerThanValue(maxIdBefore))
+            ..orderBy([(tbl) => OrderingTerm.asc(tbl.id)]))
+          .get();
+
+      if (inserted.isEmpty) return const [];
+
+      await db.batch((batch) {
+        batch.insertAll(
+          db.wordProgressTable,
+          inserted
+              .map(
+                (word) => WordProgressTableCompanion.insert(
+                  wordId: word.id,
+                  status: 'new',
+                  step: const Value(0),
+                  easeFactor: const Value(2.5),
+                  intervalDays: const Value(0),
+                  consecutiveSuccesses: const Value(0),
+                ),
+              )
+              .toList(growable: false),
+        );
+      });
+
+      return inserted.map((e) => e.toDomain()).toList(growable: false);
+    });
+  }
 }

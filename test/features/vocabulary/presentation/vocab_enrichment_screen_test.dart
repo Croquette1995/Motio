@@ -13,6 +13,7 @@ import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
 import 'package:lexiflow/src/features/vocabulary/application/vocab_enrichment_service.dart';
 import 'package:lexiflow/src/features/vocabulary/data/tatoeba_service.dart';
 import 'package:lexiflow/src/features/vocabulary/domain/tatoeba_sentence.dart';
+import 'package:lexiflow/src/features/vocabulary/domain/word_frequency_service.dart';
 import 'package:lexiflow/src/features/vocabulary/presentation/vocab_enrichment_controller.dart';
 import 'package:lexiflow/src/features/vocabulary/presentation/vocab_enrichment_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -53,6 +54,10 @@ void main() {
   ];
 
   late AppDatabase testDb;
+
+  setUpAll(() async {
+    await WordFrequencyService.preloadLanguage('en');
+  });
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({
@@ -139,7 +144,7 @@ void main() {
       gates.add(completer);
       callIndex++;
       if (callIndex == 1) {
-        completer.complete([sentenceOf('the dog likes station', 1)]);
+        completer.complete([sentenceOf('the dog wandered station', 1)]);
       }
       return completer.future;
     });
@@ -166,7 +171,9 @@ void main() {
   });
 
   testWidgets('network failure surfaces a retry', (tester) async {
-    final tatoeba = _ScriptedTatoebaService(() async => []);
+    final tatoeba = _ScriptedTatoebaService(
+      () async => throw const TatoebaFetchException('Network error'),
+    );
 
     await tester.pumpWidget(harness(
       db: testDb,

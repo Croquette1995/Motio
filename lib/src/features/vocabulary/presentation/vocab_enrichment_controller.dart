@@ -8,6 +8,7 @@ import '../../settings/application/learned_language_controller.dart';
 import '../../settings/application/user_level_controller.dart';
 import '../../settings/domain/cefr_level.dart';
 import '../application/category_progress_service.dart';
+import '../application/level_coverage_controller.dart';
 import '../application/vocab_enrichment_service.dart';
 import '../data/tatoeba_service.dart';
 import '../data/wiktionary_provider.dart';
@@ -19,6 +20,15 @@ final vocabEnrichmentServiceProvider = Provider<VocabEnrichmentService>((ref) {
     tatoebaService: ref.watch(tatoebaServiceProvider),
     wiktionaryService: ref.watch(wiktionaryServiceProvider),
   );
+});
+
+/// Nombre de mots en base pour le niveau [level] dans la langue apprise courante.
+final levelWordCountProvider =
+    FutureProvider.family<int, CefrLevel>((ref, level) async {
+  final repo = ref.watch(wordRepositoryProvider);
+  final language = ref.watch(learnedLanguageProvider).code;
+  final words = await repo.getWordsByLevel(level.code, language: language);
+  return words.length;
 });
 
 enum VocabEnrichmentPhase { idle, running, done, cancelled, failed }
@@ -70,10 +80,49 @@ class VocabEnrichmentState {
 class VocabEnrichmentNotifier extends Notifier<VocabEnrichmentState> {
   bool _cancelRequested = false;
   bool _starting = false;
+  bool _disposed = false;
+  int _runId = 0;
+  String? _activeLanguage;
+  CefrLevel? _activeLevel;
 
   @override
   VocabEnrichmentState build() {
+    _disposed = false;
+    ref.onDispose(() {
+      _disposed = true;
+      _cancelRequested = true;
+      _runId++;
+    });
+
+    ref.listen(learnedLanguageProvider, (previous, next) {
+      if (previous != null && previous.code != next.code) {
+        _cancelForContextChange(language: next.code);
+      }
+    });
+    ref.listen(userLevelProvider, (previous, next) {
+      if (previous != null && previous != next) {
+        _cancelForContextChange(level: next);
+      }
+    });
+
     return const VocabEnrichmentState();
+  }
+
+  void _cancelForContextChange({String? language, CefrLevel? level}) {
+    final languageChanged =
+        language != null && _activeLanguage != null && _activeLanguage != language;
+    final levelChanged =
+        level != null && _activeLevel != null && _activeLevel != level;
+    if (!languageChanged && !levelChanged) return;
+
+    _cancelRequested = true;
+    _runId++;
+    _starting = false;
+    _activeLanguage = null;
+    _activeLevel = null;
+    if (!_disposed && state.phase != VocabEnrichmentPhase.idle) {
+      state = const VocabEnrichmentState();
+    }
   }
 
   /// Lancement automatique (fin d'onboarding, changement de niveau :
@@ -90,31 +139,56 @@ class VocabEnrichmentNotifier extends Notifier<VocabEnrichmentState> {
     if (state.isRunning) _cancelRequested = true;
   }
 
-  bool isCancelledNow() => _cancelRequested;
+  bool isCancelledNow() => _disposed || _cancelRequested;
 
   Future<void> _start() async {
-    if (_starting || state.phase == VocabEnrichmentPhase.running) return;
+    if (_disposed) return;
+    final level = ref.read(userLevelProvider);
+    final language = ref.read(learnedLanguageProvider).code;
+
+    if ((_starting || state.phase == VocabEnrichmentPhase.running) &&
+        _activeLevel == level &&
+        _activeLanguage == language) {
+      return;
+    }
+
+    _cancelRequested = true;
+    final runId = ++_runId;
+    _activeLevel = level;
+    _activeLanguage = language;
     _starting = true;
     try {
-      await _runPipeline();
+      await _runPipeline(runId: runId, level: level, language: language);
     } finally {
-      _starting = false;
+      if (runId == _runId) {
+        _starting = false;
+      }
     }
   }
 
-  Future<void> _runPipeline() async {
+  Future<void> _runPipeline({
+    required int runId,
+    required CefrLevel level,
+    required String language,
+  }) async {
     final onboarded = await ref.read(isLevelOnboardedProvider.future);
-    if (!onboarded) return;
-    if (state.phase == VocabEnrichmentPhase.running) return;
+    if (_disposed || runId != _runId) return;
+    if (!onboarded) {
+      if (_activeLevel == level && _activeLanguage == language) {
+        _activeLevel = null;
+        _activeLanguage = null;
+      }
+      return;
+    }
 
-    final level = ref.read(userLevelProvider);
-    final language = ref.read(learnedLanguageProvider).code;
     _cancelRequested = false;
 
     final wordRepository = ref.read(wordRepositoryProvider);
     final baseWords =
         (await wordRepository.getWordsByLevel(level.code, language: language))
             .length;
+    if (_disposed || runId != _runId) return;
+
     state = VocabEnrichmentState(
       phase: VocabEnrichmentPhase.running,
       level: level,
@@ -128,20 +202,21 @@ class VocabEnrichmentNotifier extends Notifier<VocabEnrichmentState> {
       final result = await service.runToQuota(
         level: level,
         onProgress: (progress) {
+          if (_disposed || runId != _runId) return;
           state = state.copyWith(
             addedWords: progress.addedWords,
             targetWords: progress.targetWords,
             sentencesAnalyzed: progress.sentencesAnalyzed,
           );
         },
-        isCancelled: isCancelledNow,
+        isCancelled: () => _disposed || _cancelRequested || runId != _runId,
         language: language,
         interfaceLanguage: ref.read(interfaceLanguageProvider).languageCode,
       );
 
+      if (_disposed) return;
       _refreshVocabularyProviders();
-
-      if (state.level != level) return;
+      if (runId != _runId) return;
 
       switch (result.status) {
         case EnrichmentRunStatus.quotaAlreadyReached:
@@ -160,18 +235,29 @@ class VocabEnrichmentNotifier extends Notifier<VocabEnrichmentState> {
           break;
       }
     } catch (e) {
+      if (_disposed) return;
+      _refreshVocabularyProviders();
+      if (runId != _runId) return;
       state = state.copyWith(
         phase: VocabEnrichmentPhase.failed,
         errorMessage: e.toString(),
       );
+    } finally {
+      if (runId == _runId) {
+        _activeLevel = null;
+        _activeLanguage = null;
+      }
     }
   }
 
   void _refreshVocabularyProviders() {
+    if (_disposed) return;
     ref.invalidate(allWordsProvider);
     ref.invalidate(categoriesProvider);
     ref.invalidate(wordProgressMapProvider);
     ref.invalidate(levelCategoryProgressProvider);
+    ref.invalidate(levelCoverageProvider);
+    ref.invalidate(levelWordCountProvider);
   }
 }
 

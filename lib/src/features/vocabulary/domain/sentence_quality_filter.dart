@@ -243,10 +243,13 @@ class SentenceQualityFilter {
   }
 
   /// Répartition des phrases d'un lot entre les 9 domaines CECRL.
-  Map<String, int> domainDistribution(List<TatoebaSentence> sentences) {
+  Map<String, int> domainDistribution(
+    List<TatoebaSentence> sentences, {
+    String language = 'en',
+  }) {
     final distribution = <String, int>{};
     for (final sentence in sentences) {
-      final domain = domainFor(sentence);
+      final domain = domainFor(sentence, language: language);
       distribution[domain] = (distribution[domain] ?? 0) + 1;
     }
     return distribution;
@@ -272,16 +275,20 @@ class SentenceQualityFilter {
     required CefrLevel level,
     String language = 'en',
   }) {
-    final accepted = deduplicate(sentences)
-        .where((s) => isAcceptable(s, level: level, language: language))
-        .toList()
-      ..sort((a, b) {
-        final byScore = rankScore(b, targetLevel: level, language: language)
-            .compareTo(rankScore(a, targetLevel: level, language: language));
-        if (byScore != 0) return byScore;
-        return a.id.compareTo(b.id);
-      });
-    return accepted;
+    final scored = <({TatoebaSentence sentence, double score})>[];
+    for (final sentence in deduplicate(sentences)) {
+      if (!isAcceptable(sentence, level: level, language: language)) continue;
+      scored.add((
+        sentence: sentence,
+        score: rankScore(sentence, targetLevel: level, language: language),
+      ));
+    }
+    scored.sort((a, b) {
+      final byScore = b.score.compareTo(a.score);
+      if (byScore != 0) return byScore;
+      return a.sentence.id.compareTo(b.sentence.id);
+    });
+    return [for (final item in scored) item.sentence];
   }
 
   /// Lot prêt pour le pipeline : filtre + classement + répartition
@@ -299,7 +306,9 @@ class SentenceQualityFilter {
 
     final buckets = <String, List<TatoebaSentence>>{};
     for (final sentence in ranked) {
-      buckets.putIfAbsent(domainFor(sentence), () => []).add(sentence);
+      buckets
+          .putIfAbsent(domainFor(sentence, language: language), () => [])
+          .add(sentence);
     }
 
     final selected = <TatoebaSentence>[];

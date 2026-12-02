@@ -14,11 +14,13 @@ class WiktionaryService {
   final String interfaceLanguage;
   final Duration retryBaseDelay;
   final Map<String, WordDetails> _cache = {};
+  final Map<String, List<WordTranslation>> _translationsCache = {};
 
   static const String defaultUserAgent = 'LexiFlow/1.0 (contact@lexiflow.app)';
   static const int _maxRetries = 2;
   static const int _maxInflectionDepth = 1;
   static const int _maxSubpages = 3;
+  static const int maxBatchTitles = 50;
 
   /// Noms natifs des langues apprenables (wordlists Issue 31), utilisés pour
   /// les intitulés de traductions et les titres de sections de certaines
@@ -1404,6 +1406,565 @@ class WiktionaryService {
     return result;
   }
 
+  static final RegExp _level2HeadingRegExp = RegExp(r'^==[^=]', multiLine: true);
+  static final RegExp _rawRedirectRegExp = RegExp(
+    r'^\s*#REDIRECT\s*\[\[([^\|\]]+)',
+    caseSensitive: false,
+  );
+
+  static String? _extractRevisionWikitext(Map<String, dynamic> page) {
+    final missing = page['missing'];
+    if (missing == true || missing is String) return null;
+
+    final revisions = page['revisions'];
+    if (revisions is! List || revisions.isEmpty) return null;
+    final firstRev = revisions.first;
+    if (firstRev is! Map<String, dynamic>) return null;
+
+    final slots = firstRev['slots'];
+    if (slots is Map<String, dynamic>) {
+      final mainSlot = slots['main'];
+      if (mainSlot is Map<String, dynamic>) {
+        final content =
+            (mainSlot['*'] as String?) ?? (mainSlot['content'] as String?);
+        if (content != null && content.isNotEmpty) return content;
+      }
+    }
+
+    final legacy =
+        (firstRev['*'] as String?) ?? (firstRev['content'] as String?);
+    return (legacy != null && legacy.isNotEmpty) ? legacy : null;
+  }
+
+  Future<Map<String, ({String title, String wikitext})>> _fetchQueryPagesChunk(
+    String host,
+    List<String> titles, {
+    void Function()? onTransientFailure,
+  }) async {
+    if (titles.isEmpty) return const {};
+    final response = await _getWithRetry(
+      'https://$host/w/api.php',
+      queryParameters: {
+        'action': 'query',
+        'prop': 'revisions',
+        'rvprop': 'content',
+        'rvslots': 'main',
+        'redirects': '1',
+        'titles': titles.join('|'),
+        'format': 'json',
+        'origin': '*',
+      },
+      onTransientFailure: onTransientFailure,
+    );
+    if (response == null ||
+        response.statusCode != 200 ||
+        response.data is! Map<String, dynamic>) {
+      return const {};
+    }
+
+    final data = response.data as Map<String, dynamic>;
+    final query = data['query'];
+    if (query is! Map<String, dynamic>) return const {};
+
+    final normalizedMap = <String, String>{};
+    final normalizedList = query['normalized'];
+    if (normalizedList is List) {
+      for (final item in normalizedList) {
+        if (item is Map<String, dynamic>) {
+          final from = item['from'] as String?;
+          final to = item['to'] as String?;
+          if (from != null && to != null) {
+            normalizedMap[from] = to;
+          }
+        }
+      }
+    }
+
+    final redirectMap = <String, String>{};
+    final redirectsList = query['redirects'];
+    if (redirectsList is List) {
+      for (final item in redirectsList) {
+        if (item is Map<String, dynamic>) {
+          final from = item['from'] as String?;
+          final to = item['to'] as String?;
+          if (from != null && to != null) {
+            redirectMap[from] = to;
+          }
+        }
+      }
+    }
+
+    final pagesByTitle = <String, ({String title, String wikitext})>{};
+    final rawPages = query['pages'];
+    final Iterable<dynamic> pageEntries;
+    if (rawPages is Map<String, dynamic>) {
+      pageEntries = rawPages.values;
+    } else if (rawPages is List) {
+      pageEntries = rawPages;
+    } else {
+      return const {};
+    }
+
+    for (final rawPage in pageEntries) {
+      if (rawPage is! Map<String, dynamic>) continue;
+      final title = (rawPage['title'] as String?)?.trim() ?? '';
+      if (title.isEmpty) continue;
+      final wikitext = _extractRevisionWikitext(rawPage);
+      if (wikitext == null || wikitext.isEmpty) continue;
+      pagesByTitle[title] = (title: title, wikitext: wikitext);
+    }
+
+    final resolved = <String, ({String title, String wikitext})>{};
+    for (final requested in titles) {
+      var current = normalizedMap[requested] ?? requested;
+      final visited = <String>{current};
+      while (redirectMap.containsKey(current)) {
+        final next = redirectMap[current]!;
+        if (!visited.add(next)) break;
+        current = next;
+      }
+      final page = pagesByTitle[current] ?? pagesByTitle[requested];
+      if (page != null) {
+        resolved[requested] = page;
+      }
+    }
+    return resolved;
+  }
+
+  Future<Map<String, ({String title, String wikitext})>> _fetchQueryPagesBatch(
+    String host,
+    List<String> titles, {
+    int chunkSize = maxBatchTitles,
+    int redirectDepth = 0,
+    void Function()? onTransientFailure,
+  }) async {
+    final unique = <String>[];
+    final seen = <String>{};
+    for (final t in titles) {
+      final trimmed = t.trim();
+      if (trimmed.isNotEmpty && seen.add(trimmed)) {
+        unique.add(trimmed);
+      }
+    }
+    if (unique.isEmpty) return const {};
+
+    final size = chunkSize.clamp(1, maxBatchTitles);
+    final result = <String, ({String title, String wikitext})>{};
+
+    for (var i = 0; i < unique.length; i += size) {
+      final end = (i + size < unique.length) ? i + size : unique.length;
+      final chunk = unique.sublist(i, end);
+      final chunkPages = await _fetchQueryPagesChunk(
+        host,
+        chunk,
+        onTransientFailure: onTransientFailure,
+      );
+      result.addAll(chunkPages);
+    }
+
+    if (redirectDepth < 1 && result.isNotEmpty) {
+      final rawRedirectTargets = <String, String>{};
+      for (final entry in result.entries) {
+        final match = _rawRedirectRegExp.firstMatch(entry.value.wikitext);
+        if (match == null) continue;
+        final target = (match.group(1) ?? '').split('#').first.trim();
+        if (target.isNotEmpty &&
+            target.toLowerCase() != entry.key.toLowerCase()) {
+          rawRedirectTargets[entry.key] = target;
+        }
+      }
+      if (rawRedirectTargets.isNotEmpty) {
+        final redirected = await _fetchQueryPagesBatch(
+          host,
+          rawRedirectTargets.values.toList(growable: false),
+          chunkSize: size,
+          redirectDepth: redirectDepth + 1,
+          onTransientFailure: onTransientFailure,
+        );
+        for (final entry in rawRedirectTargets.entries) {
+          final targetPage = redirected[entry.value];
+          if (targetPage != null) {
+            result[entry.key] = targetPage;
+          }
+        }
+      }
+    }
+
+    return result;
+  }
+
+  Future<Map<String, ({String title, String wikitext})>>
+      _fetchQueryPagesWithCaseFallback(
+    String host,
+    List<String> terms, {
+    required String learnedLanguage,
+    required int chunkSize,
+    void Function()? onTransientFailure,
+  }) async {
+    final primaryPages = await _fetchQueryPagesBatch(
+      host,
+      terms,
+      chunkSize: chunkSize,
+      onTransientFailure: onTransientFailure,
+    );
+
+    final capFallbackByTerm = <String, String>{};
+    for (final term in terms) {
+      final cap = _capitalizeFirst(term);
+      if (cap == term) continue;
+      final primary = primaryPages[term];
+      if (primary == null) {
+        capFallbackByTerm[term] = cap;
+        continue;
+      }
+      if (_level2HeadingRegExp.hasMatch(primary.wikitext) &&
+          extractStrictSection(primary.wikitext, language: learnedLanguage) ==
+              null) {
+        capFallbackByTerm[term] = cap;
+      }
+    }
+
+    if (capFallbackByTerm.isNotEmpty) {
+      final capPages = await _fetchQueryPagesBatch(
+        host,
+        capFallbackByTerm.values.toList(growable: false),
+        chunkSize: chunkSize,
+        onTransientFailure: onTransientFailure,
+      );
+      for (final entry in capFallbackByTerm.entries) {
+        final capPage = capPages[entry.value];
+        if (capPage != null) {
+          primaryPages[entry.key] = capPage;
+        }
+      }
+    }
+
+    return primaryPages;
+  }
+
+  /// Résout en batch les traductions de [terms] via MediaWiki `action=query`
+  /// (jusqu'à [maxBatchTitles] titres par requête HTTP, sans aucun appel REST
+  /// `/api/rest_v1/page/definition/`).
+  ///
+  /// Supporte la mise en cache, le fallback majuscule, les sous-pages
+  /// `/Translations`, la redirection de lemme (`{{infl of}}`, `{{plural of}}`…),
+  /// le fallback inter-éditions ([interfaceLanguage]) et le retry/backoff sur
+  /// 429/5xx/timeout.
+  Future<Map<String, List<WordTranslation>>> fetchTranslationsBatch(
+    List<String> terms, {
+    int batchSize = maxBatchTitles,
+  }) async {
+    final normalizedTerms = <String>[];
+    final seenTerms = <String>{};
+    for (final raw in terms) {
+      final clean = raw.trim().toLowerCase();
+      if (clean.isNotEmpty && seenTerms.add(clean)) {
+        normalizedTerms.add(clean);
+      }
+    }
+    if (normalizedTerms.isEmpty) return const {};
+
+    final chunkSize = batchSize.clamp(1, maxBatchTitles);
+    final results = <String, List<WordTranslation>>{};
+    final missing = <String>[];
+
+    for (final term in normalizedTerms) {
+      final fullCached = _cache[term];
+      if (fullCached != null) {
+        results[term] = fullCached.translations;
+        continue;
+      }
+      final transCached = _translationsCache[term];
+      if (transCached != null) {
+        results[term] = transCached;
+        continue;
+      }
+      missing.add(term);
+    }
+
+    if (missing.isEmpty) return results;
+
+    var hadTransientFailure = false;
+    void markTransientFailure() => hadTransientFailure = true;
+
+    final resolved = <String, List<WordTranslation>>{};
+    final learnedHost = editionHost(language);
+
+    // 1. Requête batch principale sur l'édition de la langue apprise.
+    final learnedPages = await _fetchQueryPagesWithCaseFallback(
+      learnedHost,
+      missing,
+      learnedLanguage: language,
+      chunkSize: chunkSize,
+      onTransientFailure: markTransientFailure,
+    );
+
+    final termSubpages = <String, List<String>>{};
+    final subpagesToFetch = <String>{};
+    final termLemmas = <String, String>{};
+    final lemmasToFetch = <String>{};
+
+    for (final term in missing) {
+      final page = learnedPages[term];
+      if (page == null) continue;
+
+      final learnedSection = extractSection(page.wikitext, language: language);
+      final direct = parseTranslations(
+        learnedSection,
+        targetLanguage: interfaceLanguage,
+      );
+      if (direct.isNotEmpty) {
+        resolved[term] = direct;
+        continue;
+      }
+
+      final subpages = extractTranslationSubpages(
+        learnedSection,
+        baseTitle: page.title,
+      );
+      if (subpages.isNotEmpty) {
+        termSubpages[term] = subpages;
+        subpagesToFetch.addAll(subpages);
+      }
+
+      final lemma = extractInflectionLemma(learnedSection, language: language);
+      if (lemma != null && lemma != term) {
+        termLemmas[term] = lemma;
+        if (results.containsKey(lemma)) {
+          final cachedLemmaTrans = results[lemma]!;
+          if (cachedLemmaTrans.isNotEmpty) {
+            resolved[term] = cachedLemmaTrans;
+          }
+        } else if (_cache.containsKey(lemma)) {
+          final cached = _cache[lemma]!.translations;
+          if (cached.isNotEmpty) resolved[term] = cached;
+        } else if (_translationsCache.containsKey(lemma)) {
+          final cached = _translationsCache[lemma]!;
+          if (cached.isNotEmpty) resolved[term] = cached;
+        } else if (!resolved.containsKey(lemma)) {
+          lemmasToFetch.add(lemma);
+        }
+      }
+    }
+
+    // 2. Sous-pages /Translations en batch.
+    if (subpagesToFetch.isNotEmpty) {
+      final subPages = await _fetchQueryPagesBatch(
+        learnedHost,
+        subpagesToFetch.toList(growable: false),
+        chunkSize: chunkSize,
+        onTransientFailure: markTransientFailure,
+      );
+      for (final entry in termSubpages.entries) {
+        if (resolved.containsKey(entry.key)) continue;
+        for (final subTitle in entry.value) {
+          final subPage = subPages[subTitle];
+          if (subPage == null) continue;
+          final subSection = extractSection(
+            subPage.wikitext,
+            language: language,
+          );
+          final subTrans = parseTranslations(
+            subSection,
+            targetLanguage: interfaceLanguage,
+          );
+          if (subTrans.isNotEmpty) {
+            resolved[entry.key] = subTrans;
+            break;
+          }
+        }
+      }
+    }
+
+    // 3. Lemmes flexionnels (ex. made -> make, children -> child) en batch.
+    final unresolvedWithLemma = termLemmas.entries
+        .where((e) => !resolved.containsKey(e.key))
+        .toList(growable: false);
+    if (unresolvedWithLemma.isNotEmpty) {
+      // Inclure les lemmes déjà présents dans `missing` déjà résolus plus haut.
+      for (final entry in unresolvedWithLemma) {
+        final already = resolved[entry.value];
+        if (already != null && already.isNotEmpty) {
+          resolved[entry.key] = already;
+        }
+      }
+
+      final missingLemmas = lemmasToFetch
+          .where((l) => !resolved.containsKey(l) && !learnedPages.containsKey(l))
+          .toList(growable: false);
+
+      if (missingLemmas.isNotEmpty) {
+        final lemmaPages = await _fetchQueryPagesWithCaseFallback(
+          learnedHost,
+          missingLemmas,
+          learnedLanguage: language,
+          chunkSize: chunkSize,
+          onTransientFailure: markTransientFailure,
+        );
+
+        final lemmaSubpages = <String, List<String>>{};
+        final lemmaSubpagesToFetch = <String>{};
+
+        for (final lemma in missingLemmas) {
+          final page = lemmaPages[lemma];
+          if (page == null) continue;
+          final section = extractSection(page.wikitext, language: language);
+          final direct = parseTranslations(
+            section,
+            targetLanguage: interfaceLanguage,
+          );
+          if (direct.isNotEmpty) {
+            resolved[lemma] = direct;
+            if (!hadTransientFailure) _translationsCache[lemma] = direct;
+            continue;
+          }
+          final subpages = extractTranslationSubpages(
+            section,
+            baseTitle: page.title,
+          );
+          if (subpages.isNotEmpty) {
+            lemmaSubpages[lemma] = subpages;
+            lemmaSubpagesToFetch.addAll(subpages);
+          }
+        }
+
+        if (lemmaSubpagesToFetch.isNotEmpty) {
+          final subPages = await _fetchQueryPagesBatch(
+            learnedHost,
+            lemmaSubpagesToFetch.toList(growable: false),
+            chunkSize: chunkSize,
+            onTransientFailure: markTransientFailure,
+          );
+          for (final entry in lemmaSubpages.entries) {
+            for (final subTitle in entry.value) {
+              final subPage = subPages[subTitle];
+              if (subPage == null) continue;
+              final subSection = extractSection(
+                subPage.wikitext,
+                language: language,
+              );
+              final subTrans = parseTranslations(
+                subSection,
+                targetLanguage: interfaceLanguage,
+              );
+              if (subTrans.isNotEmpty) {
+                resolved[entry.key] = subTrans;
+                if (!hadTransientFailure) _translationsCache[entry.key] = subTrans;
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      for (final entry in unresolvedWithLemma) {
+        if (resolved.containsKey(entry.key)) continue;
+        final lemmaTrans = resolved[entry.value];
+        if (lemmaTrans != null && lemmaTrans.isNotEmpty) {
+          resolved[entry.key] = lemmaTrans;
+        }
+      }
+    }
+
+    // 4. Fallback inter-éditions en batch (édition de la langue d'interface).
+    final stillUnresolved = missing
+        .where((t) => !resolved.containsKey(t))
+        .toList(growable: false);
+    if (stillUnresolved.isNotEmpty &&
+        interfaceLanguage.isNotEmpty &&
+        interfaceLanguage != language) {
+      final interfaceHost = editionHost(interfaceLanguage);
+      final interfacePages = await _fetchQueryPagesWithCaseFallback(
+        interfaceHost,
+        stillUnresolved,
+        learnedLanguage: language,
+        chunkSize: chunkSize,
+        onTransientFailure: markTransientFailure,
+      );
+
+      final interfaceTermLemmas = <String, String>{};
+      final interfaceLemmasToFetch = <String>{};
+
+      for (final term in stillUnresolved) {
+        final page = interfacePages[term];
+        if (page == null) continue;
+        final section = extractStrictSection(page.wikitext, language: language);
+        if (section == null || section.trim().isEmpty) continue;
+
+        final directTags = parseTranslations(
+          section,
+          targetLanguage: interfaceLanguage,
+        );
+        if (directTags.isNotEmpty) {
+          resolved[term] = directTags;
+          continue;
+        }
+
+        final glosses = parseInterfaceDefinitions(
+          section,
+          targetLanguage: interfaceLanguage,
+        );
+        if (glosses.isNotEmpty) {
+          resolved[term] = glosses;
+          continue;
+        }
+
+        final lemma = extractInflectionLemma(section, language: language);
+        if (lemma != null && lemma != term) {
+          interfaceTermLemmas[term] = lemma;
+          interfaceLemmasToFetch.add(lemma);
+        }
+      }
+
+      if (interfaceLemmasToFetch.isNotEmpty) {
+        final lemmaPages = await _fetchQueryPagesWithCaseFallback(
+          interfaceHost,
+          interfaceLemmasToFetch.toList(growable: false),
+          learnedLanguage: language,
+          chunkSize: chunkSize,
+          onTransientFailure: markTransientFailure,
+        );
+        for (final entry in interfaceTermLemmas.entries) {
+          if (resolved.containsKey(entry.key)) continue;
+          final page = lemmaPages[entry.value];
+          if (page == null) continue;
+          final section = extractStrictSection(
+            page.wikitext,
+            language: language,
+          );
+          if (section == null || section.trim().isEmpty) continue;
+
+          final directTags = parseTranslations(
+            section,
+            targetLanguage: interfaceLanguage,
+          );
+          if (directTags.isNotEmpty) {
+            resolved[entry.key] = directTags;
+            continue;
+          }
+          final glosses = parseInterfaceDefinitions(
+            section,
+            targetLanguage: interfaceLanguage,
+          );
+          if (glosses.isNotEmpty) {
+            resolved[entry.key] = glosses;
+          }
+        }
+      }
+    }
+
+    // 5. Finalisation et mise en cache.
+    for (final term in missing) {
+      final trans = resolved[term] ?? const <WordTranslation>[];
+      results[term] = trans;
+      if (trans.isNotEmpty || !hadTransientFailure) {
+        _translationsCache[term] = trans;
+      }
+    }
+
+    return results;
+  }
+
   /// Extrait ou déduit un pont linguistique pour la paire (interface → apprise)
   /// : d'abord le registre curated ([linguisticBridgeFor]), puis des heuristiques
   /// de dérivation. Les heuristiques rédigées en français ne s'appliquent que
@@ -1472,5 +2033,6 @@ class WiktionaryService {
   /// Clear in-memory cache.
   void clearCache() {
     _cache.clear();
+    _translationsCache.clear();
   }
 }

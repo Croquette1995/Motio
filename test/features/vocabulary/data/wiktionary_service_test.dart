@@ -1028,4 +1028,324 @@ Du latin {{la|resilire}}.
       expect(notFoundAttempts, equals(1), reason: '404 ne doit pas être relancé en retry');
     });
   });
+
+  group('WiktionaryService.fetchTranslationsBatch (Issue 50 / #96)', () {
+    test('batches up to 50 titles per HTTP action=query call without REST /page/definition/', () async {
+      final dio = Dio();
+      final service = WiktionaryService(dio: dio, retryBaseDelay: Duration.zero);
+      var restCalls = 0;
+      final queryChunks = <List<String>>[];
+
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            if (options.path.contains('/page/definition/')) {
+              restCalls++;
+              return handler.reject(
+                DioException(
+                  requestOptions: options,
+                  response: Response(requestOptions: options, statusCode: 500),
+                ),
+              );
+            }
+            expect(options.queryParameters['action'], equals('query'));
+            expect(options.queryParameters['prop'], equals('revisions'));
+            expect(options.queryParameters['rvprop'], equals('content'));
+            expect(options.queryParameters['rvslots'], equals('main'));
+            expect(options.queryParameters['redirects'], equals('1'));
+
+            final titles = (options.queryParameters['titles'] as String).split('|');
+            queryChunks.add(titles);
+
+            final pages = <String, dynamic>{};
+            for (var i = 0; i < titles.length; i++) {
+              final title = titles[i];
+              pages['${1000 + i}'] = {
+                'pageid': 1000 + i,
+                'title': title,
+                'revisions': [
+                  {
+                    'slots': {
+                      'main': {
+                        '*': '==English==\n* {{t+|fr|trad-$title}}',
+                      },
+                    },
+                  },
+                ],
+              };
+            }
+            return handler.resolve(
+              Response(
+                requestOptions: options,
+                statusCode: 200,
+                data: {'query': {'pages': pages}},
+              ),
+            );
+          },
+        ),
+      );
+
+      final terms = List.generate(75, (i) => 'word$i');
+      final batch = await service.fetchTranslationsBatch(terms);
+
+      expect(restCalls, 0, reason: 'zéro appel REST /page/definition/');
+      expect(queryChunks, hasLength(2),
+          reason: '75 termes doivent être regroupés en 50 + 25 = 2 requêtes HTTP');
+      expect(queryChunks[0], hasLength(50));
+      expect(queryChunks[1], hasLength(25));
+      for (final term in terms) {
+        expect(batch[term]?.first.term, equals('trad-$term'));
+      }
+
+      // Appel suivant sur les mêmes termes : 100% servi depuis le cache.
+      final callsBeforeCache = queryChunks.length;
+      final cached = await service.fetchTranslationsBatch(['word0', 'word74']);
+      expect(queryChunks.length, callsBeforeCache);
+      expect(cached['word0']?.first.term, equals('trad-word0'));
+      expect(cached['word74']?.first.term, equals('trad-word74'));
+    });
+
+    test('supports redirects, capitalized fallback, /Translations subpages, lemmas, interface fallback and 429 retry', () async {
+      final dio = Dio();
+      final service = WiktionaryService(
+        dio: dio,
+        language: 'en',
+        interfaceLanguage: 'fr',
+        retryBaseDelay: Duration.zero,
+      );
+      var restCalls = 0;
+      var retryAttempt = 0;
+
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            if (options.path.contains('/page/definition/')) {
+              restCalls++;
+              return handler.reject(DioException(requestOptions: options));
+            }
+            final host = options.uri.host;
+            final titles = (options.queryParameters['titles'] as String).split('|');
+
+            if (host == 'en.wiktionary.org' && retryAttempt == 0 && titles.contains('color')) {
+              retryAttempt++;
+              return handler.reject(
+                DioException(
+                  requestOptions: options,
+                  response: Response(requestOptions: options, statusCode: 429),
+                  type: DioExceptionType.badResponse,
+                ),
+              );
+            }
+
+            final pages = <String, dynamic>{};
+            final redirects = <Map<String, String>>[];
+            var idx = 1;
+
+            for (final title in titles) {
+              if (host == 'en.wiktionary.org') {
+                if (title == 'color') {
+                  redirects.add({'from': 'color', 'to': 'colour'});
+                  pages['${idx++}'] = {
+                    'title': 'colour',
+                    'revisions': [
+                      {
+                        'slots': {
+                          'main': {'*': '==English==\n* {{t+|fr|couleur}}'},
+                        },
+                      },
+                    ],
+                  };
+                } else if (title == 'Monday') {
+                  pages['${idx++}'] = {
+                    'title': 'Monday',
+                    'revisions': [
+                      {
+                        'slots': {
+                          'main': {'*': '==English==\n* {{t+|fr|lundi}}'},
+                        },
+                      },
+                    ],
+                  };
+                } else if (title == 'go') {
+                  pages['${idx++}'] = {
+                    'title': 'go',
+                    'revisions': [
+                      {
+                        'slots': {
+                          'main': {'*': '==English==\n{{see translation subpage}}'},
+                        },
+                      },
+                    ],
+                  };
+                } else if (title == 'go/Translations') {
+                  pages['${idx++}'] = {
+                    'title': 'go/Translations',
+                    'revisions': [
+                      {
+                        'slots': {
+                          'main': {'*': '==English==\n* {{tt+|fr|aller}}'},
+                        },
+                      },
+                    ],
+                  };
+                } else if (title == 'children') {
+                  pages['${idx++}'] = {
+                    'title': 'children',
+                    'revisions': [
+                      {
+                        'slots': {
+                          'main': {'*': '==English==\n# {{plural of|en|child}}'},
+                        },
+                      },
+                    ],
+                  };
+                } else if (title == 'child') {
+                  pages['${idx++}'] = {
+                    'title': 'child',
+                    'revisions': [
+                      {
+                        'slots': {
+                          'main': {'*': '==English==\n* {{t+|fr|enfant}}'},
+                        },
+                      },
+                    ],
+                  };
+                } else if (title == 'resilient') {
+                  pages['${idx++}'] = {
+                    'title': 'resilient',
+                    'revisions': [
+                      {
+                        'slots': {
+                          'main': {'*': '==English==\n# Able to recover.'},
+                        },
+                      },
+                    ],
+                  };
+                } else {
+                  pages['-${idx++}'] = {'title': title, 'missing': ''};
+                }
+              } else if (host == 'fr.wiktionary.org') {
+                if (title == 'resilient') {
+                  pages['${idx++}'] = {
+                    'title': 'resilient',
+                    'revisions': [
+                      {
+                        'slots': {
+                          'main': {
+                            '*': '== {{langue|en}} ==\n# [[résilient#fr|Résilient]]',
+                          },
+                        },
+                      },
+                    ],
+                  };
+                } else {
+                  pages['-${idx++}'] = {'title': title, 'missing': ''};
+                }
+              }
+            }
+
+            return handler.resolve(
+              Response(
+                requestOptions: options,
+                statusCode: 200,
+                data: {
+                  'query': {
+                    if (redirects.isNotEmpty) 'redirects': redirects,
+                    'pages': pages,
+                  },
+                },
+              ),
+            );
+          },
+        ),
+      );
+
+      final result = await service.fetchTranslationsBatch(
+        ['color', 'monday', 'go', 'children', 'resilient', 'unknownxyz'],
+      );
+
+      expect(restCalls, 0);
+      expect(retryAttempt, 1);
+      expect(result['color']?.single.term, equals('couleur'));
+      expect(result['monday']?.single.term, equals('lundi'));
+      expect(result['go']?.single.term, equals('aller'));
+      expect(result['children']?.single.term, equals('enfant'));
+      expect(result['resilient']?.single.term, equals('Résilient'));
+      expect(result['unknownxyz'], isEmpty);
+    });
+
+    test('fetchTranslationsBatch does not pollute fetchWordDetails definitions cache', () async {
+      final dio = Dio();
+      final service = WiktionaryService(dio: dio, retryBaseDelay: Duration.zero);
+
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            if (options.path.contains('/page/definition/dog')) {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'en': [
+                      {
+                        'partOfSpeech': 'Noun',
+                        'definitions': [
+                          {'definition': 'A domesticated carnivorous mammal.'}
+                        ],
+                      }
+                    ],
+                  },
+                ),
+              );
+            }
+            if (options.queryParameters['action'] == 'query') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'query': {
+                      'pages': {
+                        '1': {
+                          'title': 'dog',
+                          'revisions': [
+                            {
+                              'slots': {
+                                'main': {'*': '==English==\n* {{t+|fr|chien}}'},
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    },
+                  },
+                ),
+              );
+            }
+            return handler.resolve(
+              Response(
+                requestOptions: options,
+                statusCode: 200,
+                data: {
+                  'parse': {
+                    'title': 'dog',
+                    'wikitext': {'*': '==English==\n* {{t+|fr|chien}}'},
+                  },
+                },
+              ),
+            );
+          },
+        ),
+      );
+
+      final batch = await service.fetchTranslationsBatch(['dog']);
+      expect(batch['dog']?.single.term, equals('chien'));
+
+      final details = await service.fetchWordDetails('dog');
+      expect(details.definitions.single.text,
+          equals('A domesticated carnivorous mammal.'));
+      expect(details.translations.single.term, equals('chien'));
+    });
+  });
 }
