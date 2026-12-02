@@ -76,6 +76,7 @@ class DriftWordRepository implements IWordRepository {
     required String level,
     String pos = 'noun',
     String language = 'en',
+    String targetLanguage = 'fr',
     double frequencyScore = 4.0,
     String? lemma,
   }) async {
@@ -87,7 +88,7 @@ class DriftWordRepository implements IWordRepository {
             category: category,
             level: level,
             language: Value(language),
-            targetLanguage: const Value('fr'),
+            targetLanguage: Value(targetLanguage),
             pos: Value(pos),
             frequencyScore: Value(frequencyScore),
             lemma: Value(lemma),

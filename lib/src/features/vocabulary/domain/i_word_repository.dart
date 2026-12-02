@@ -15,6 +15,7 @@ abstract class IWordRepository {
     required String level,
     String pos = 'noun',
     String language = 'en',
+    String targetLanguage = 'fr',
     double frequencyScore = 4.0,
     String? lemma,
   });
