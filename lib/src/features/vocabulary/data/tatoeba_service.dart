@@ -183,31 +183,105 @@ class TatoebaService {
     );
   }
 
+  static final RegExp _sentenceScanRegex = RegExp(
+    r'[.!?…]+|[^\s.,;:!?…()\[\]{}«»"“”„—–/\\]+',
+  );
+  static final RegExp _digitOrUnderscoreRegex = RegExp(r'[\d_]');
+  static final RegExp _edgePunctRegex = RegExp(r"^[-']+|[-']+$");
+  static final RegExp _negativeContractionRegex = RegExp(
+    r"^(?:won't|can't|shan't|ain't|[a-z]+n't)$",
+  );
+  static final RegExp _elisionPrefixRegex = RegExp(
+    r"^(?:quelqu|jusqu|lorsqu|puisqu|quoiqu|presqu|dell|nell|all|sull|dall|coll|quell|quest|bell|sant|un|qu|l|d|n|s|j|m|t|c)'",
+    caseSensitive: false,
+  );
+  static final RegExp _englishSuffixContractionRegex = RegExp(
+    r"'(?:re|ve|ll|d|m|s)$",
+    caseSensitive: false,
+  );
+  static final RegExp _alphabeticTokenRegex = RegExp(
+    r'^[a-zA-Z\u00c0-\u024f]+(?:-[a-zA-Z\u00c0-\u024f]+)*$',
+  );
+  static const Set<String> _whitelistedApostropheWords = {
+    "aujourd'hui",
+  };
+
   /// Découpe une phrase en mots candidats uniques en ignorant les stopwords ;
-  /// dédoublonnage par lemme (Issue 32) : la première forme de surface gagne.
+  /// gère élisions et contractions sans produire de fragments, rejette les
+  /// tokens non alphabétiques (chiffres, `_`) et les noms propres hors wordlist
+  /// en milieu de phrase (hors allemand `de`), puis dédoublonne par lemme
+  /// vérifié (Issue 32 / Issue 48) : la première forme de surface gagne.
   List<String> extractCandidateTokens(String sentence, {String language = 'en'}) {
     if (sentence.isEmpty) return [];
 
-    // Normaliser et séparer les mots (les lettres latines accentuées des
-    // langues apprenables — é, ß, ł, å… — font partie du mot, Issue 73).
-    final tokens = sentence
-        .toLowerCase()
-        .replaceAll(RegExp(r"[^\w\s\u00c0-\u024f\-]"), ' ')
-        .split(RegExp(r'\s+'))
-        .map((w) => w.replaceAll(RegExp(r'^-+|-+$'), '').trim())
-        .where((w) => w.length >= 2 && !RegExp(r'^\d+$').hasMatch(w))
-        .toList();
+    final lang = language.trim().toLowerCase();
+    final normalized = sentence.replaceAll(RegExp(r"[’‘ʼ]"), "'");
+    final stopwords = SentenceQualityFilter.stopwordsFor(lang);
+    final knownCheck = WordFrequencyService.wordlistSize(lang) > 0
+        ? (String w) => WordFrequencyService.isKnownWord(w, language: lang)
+        : null;
 
     final List<String> candidates = [];
     final seenLemmas = <String>{};
+    var atSentenceStart = true;
 
-    final stopwords = SentenceQualityFilter.stopwordsFor(language);
-    for (final token in tokens) {
-      if (stopwords.contains(token)) continue;
+    for (final match in _sentenceScanRegex.allMatches(normalized)) {
+      final raw = match.group(0)!;
+      if (RegExp(r'^[.!?…]+$').hasMatch(raw)) {
+        atSentenceStart = true;
+        continue;
+      }
+
+      final wasSentenceStart = atSentenceStart;
+      atSentenceStart = false;
+
+      if (_digitOrUnderscoreRegex.hasMatch(raw)) continue;
+
+      var token = raw.replaceAll(_edgePunctRegex, '');
+      if (token.isEmpty) continue;
+
+      var lower = token.toLowerCase();
+      var isWhitelisted = _whitelistedApostropheWords.contains(lower);
+
+      if (!isWhitelisted) {
+        if (_negativeContractionRegex.hasMatch(lower)) continue;
+
+        token = token.replaceFirst(_elisionPrefixRegex, '');
+        token = token.replaceFirst(_englishSuffixContractionRegex, '');
+        token = token.replaceAll(_edgePunctRegex, '');
+        if (token.isEmpty) continue;
+
+        lower = token.toLowerCase();
+        isWhitelisted = _whitelistedApostropheWords.contains(lower);
+        if (!isWhitelisted && !_alphabeticTokenRegex.hasMatch(token)) {
+          continue;
+        }
+      }
+
+      if (token.length < 2) continue;
+
+      final firstChar = token[0];
+      final startsUpper =
+          firstChar != firstChar.toLowerCase() &&
+          firstChar == firstChar.toUpperCase();
+      if (!wasSentenceStart &&
+          lang != 'de' &&
+          startsUpper &&
+          !WordFrequencyService.isKnownWord(lower, language: lang)) {
+        continue;
+      }
+
+      if (stopwords.contains(lower)) continue;
+
       // Dédoublonnage par lemme (« dog » et « dogs » ne comptent qu'une fois) ;
       // la forme de surface est conservée pour l'affichage.
-      if (seenLemmas.add(lemmatize(token, language: language))) {
-        candidates.add(token);
+      final lemma = lemmatizeVerified(
+        lower,
+        language: lang,
+        isKnownWord: knownCheck,
+      );
+      if (seenLemmas.add(lemma)) {
+        candidates.add(lower);
       }
     }
 

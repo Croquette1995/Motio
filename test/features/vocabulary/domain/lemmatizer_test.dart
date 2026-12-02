@@ -138,4 +138,150 @@ void main() {
       expect(await testDb.wordExists('children'), isFalse);
     });
   });
+
+  group('lemmatize & lemmatizeVerified — Issue 48 (anti-troncatures)', () {
+    setUpAll(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      await WordFrequencyService.preloadLanguage('en');
+      await WordFrequencyService.preloadLanguage('fr');
+      await WordFrequencyService.preloadLanguage('de');
+      await WordFrequencyService.preloadLanguage('es');
+    });
+
+    test('protects English invariants in pure and verified modes', () {
+      const invariants = [
+        'nothing',
+        'something',
+        'anything',
+        'everything',
+        'morning',
+        'evening',
+        'during',
+        'according',
+        'hundred',
+        'indeed',
+        'speed',
+        'clothes',
+        'series',
+        'species',
+      ];
+      for (final word in invariants) {
+        expect(lemmatize(word), word, reason: 'mode pur : $word intact');
+        expect(
+          lemmatizeVerified(
+            word,
+            isKnownWord: (w) => WordFrequencyService.isKnownWord(w),
+          ),
+          word,
+          reason: 'mode vérifié : $word intact (jamais noth/someth/hundr…)',
+        );
+      }
+    });
+
+    test('restores silent -e, converts -ied -> -y, and preserves lexical doublets',
+        () {
+      bool isEnKnown(String w) => WordFrequencyService.isKnownWord(w);
+
+      expect(lemmatize('making'), 'make');
+      expect(lemmatize('having'), 'have');
+      expect(lemmatize('coming'), 'come');
+      expect(lemmatize('taking'), 'take');
+      expect(lemmatize('giving'), 'give');
+      expect(lemmatize('tired'), 'tire');
+      expect(lemmatize('united'), 'unite');
+      expect(lemmatize('tried'), 'try');
+      expect(lemmatize('telling'), 'tell');
+      expect(lemmatize('calling'), 'call');
+      expect(lemmatize('killed'), 'kill');
+      expect(lemmatize('missing'), 'miss');
+      expect(lemmatize('loves'), 'love');
+      expect(lemmatize('gives'), 'give');
+
+      expect(lemmatizeVerified('making', isKnownWord: isEnKnown), 'make');
+      expect(lemmatizeVerified('coming', isKnownWord: isEnKnown), 'come');
+      expect(lemmatizeVerified('tired', isKnownWord: isEnKnown), 'tire');
+      expect(lemmatizeVerified('united', isKnownWord: isEnKnown), 'unite');
+      expect(lemmatizeVerified('tried', isKnownWord: isEnKnown), 'try');
+      expect(lemmatizeVerified('telling', isKnownWord: isEnKnown), 'tell');
+      expect(lemmatizeVerified('calling', isKnownWord: isEnKnown), 'call');
+      expect(lemmatizeVerified('killed', isKnownWord: isEnKnown), 'kill');
+      expect(lemmatizeVerified('missing', isKnownWord: isEnKnown), 'miss');
+      expect(
+        lemmatizeVerified('travelling', isKnownWord: isEnKnown),
+        'travel',
+        reason: 'travell inconnu -> simplification vers travel validé',
+      );
+    });
+
+    test('preserves surface form when isKnownWord rejects candidate lemma', () {
+      expect(
+        lemmatizeVerified(
+          'blorping',
+          isKnownWord: (w) => WordFrequencyService.isKnownWord(w),
+        ),
+        'blorping',
+      );
+      expect(
+        lemmatizeVerified(
+          'went',
+          isKnownWord: (_) => false,
+        ),
+        'go',
+        reason: 'la table d\'irréguliers reste prioritaire',
+      );
+    });
+
+    test('protects French and German invariants', () {
+      bool isFrKnown(String w) =>
+          WordFrequencyService.isKnownWord(w, language: 'fr');
+      bool isDeKnown(String w) =>
+          WordFrequencyService.isKnownWord(w, language: 'de');
+
+      for (final word in [
+        'temps',
+        'toujours',
+        'jamais',
+        'après',
+        'corps',
+        'pays',
+        'mois',
+        'fois',
+      ]) {
+        expect(lemmatize(word, language: 'fr'), word);
+        expect(
+          lemmatizeVerified(word, language: 'fr', isKnownWord: isFrKnown),
+          word,
+        );
+      }
+
+      expect(lemmatize('morgen', language: 'de'), 'morgen');
+      expect(lemmatize('essen', language: 'de'), 'essen');
+      expect(
+        lemmatizeVerified('morgen', language: 'de', isKnownWord: isDeKnown),
+        'morgen',
+      );
+      expect(
+        lemmatizeVerified('essen', language: 'de', isKnownWord: isDeKnown),
+        'essen',
+      );
+      expect(
+        lemmatizeVerified('tagen', language: 'de', isKnownWord: isDeKnown),
+        'tag',
+      );
+    });
+
+    test('extractCandidateTokens keeps known capitalized words and drops unknown mid-sentence proper nouns',
+        () {
+      final service = TatoebaService();
+      final tokens = service.extractCandidateTokens(
+        'I met Sami and Layla on Monday morning.',
+      );
+
+      expect(tokens, contains('monday'));
+      expect(tokens, contains('morning'));
+      expect(tokens, isNot(contains('sami')));
+      expect(tokens, isNot(contains('layla')));
+      expect(tokens, isNot(contains('morn')));
+    });
+  });
 }

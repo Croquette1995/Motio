@@ -140,4 +140,69 @@ void main() {
       expect(appleCandidate.estimatedLevel, equals(CefrLevel.a1));
     });
   });
+
+  group('Tokenisation saine Tatoeba (Issue 48)', () {
+    test("gère élisions françaises/italiennes et contractions anglaises sans fragments",
+        () {
+      final frTokens = service.extractCandidateTokens(
+        "Aujourd'hui quelqu'un m'a dit qu'il n'est pas jusqu'à l'homme d'eau.",
+        language: 'fr',
+      );
+      expect(frTokens, contains("aujourd'hui"));
+      expect(frTokens, contains('homme'));
+      expect(frTokens, contains('eau'));
+      for (final fragment in ['aujourd', 'hui', 'quelqu', 'qu', 'jusqu']) {
+        expect(frTokens, isNot(contains(fragment)),
+            reason: 'aucun fragment ne doit être produit pour $fragment');
+      }
+
+      final itTokens = service.extractCandidateTokens(
+        "La casa dell'uomo è nell'aria.",
+        language: 'it',
+      );
+      expect(itTokens, contains('uomo'));
+      expect(itTokens, contains('aria'));
+      expect(itTokens, isNot(contains('dell')));
+      expect(itTokens, isNot(contains('nell')));
+
+      final enTokens = service.extractCandidateTokens(
+        "I won't go, they're here and it's the dog's bone.",
+      );
+      expect(enTokens, contains('bone'));
+      expect(enTokens, contains('dog'));
+      expect(enTokens, isNot(contains('won')));
+      expect(enTokens, isNot(contains('re')));
+    });
+
+    test('rejette tout token contenant des chiffres ou des underscores', () {
+      final tokens = service.extractCandidateTokens(
+        'The 10th floor has foo_bar and a_b on 2024-01.',
+      );
+      expect(tokens, contains('floor'));
+      expect(tokens, isNot(contains('10th')));
+      expect(tokens, isNot(contains('th')));
+      expect(tokens, isNot(contains('foo_bar')));
+      expect(tokens, isNot(contains('a_b')));
+      expect(tokens, isNot(contains('2024-01')));
+    });
+
+    test('écarte les noms propres hors wordlist en milieu de phrase sauf en allemand',
+        () {
+      final enTokens = service.extractCandidateTokens(
+        'Yesterday Sami and Layla visited Boston.',
+      );
+      expect(enTokens, contains('yesterday'));
+      expect(enTokens, contains('visited'));
+      expect(enTokens, isNot(contains('sami')));
+      expect(enTokens, isNot(contains('layla')));
+      expect(enTokens, isNot(contains('boston')));
+
+      final deTokens = service.extractCandidateTokens(
+        'Ich sehe einen Hund und eine Katze.',
+        language: 'de',
+      );
+      expect(deTokens, contains('hund'));
+      expect(deTokens, contains('katze'));
+    });
+  });
 }
