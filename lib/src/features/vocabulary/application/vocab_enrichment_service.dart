@@ -66,6 +66,12 @@ class VocabEnrichmentService {
         qualityFilter = qualityFilter ?? const SentenceQualityFilter(),
         _externalTranslationResolver = translationResolver;
 
+  bool Function(String)? _knownWordChecker(String language) {
+    return WordFrequencyService.wordlistSize(language) > 0
+        ? (w) => WordFrequencyService.isKnownWord(w, language: language)
+        : null;
+  }
+
   /// Quota de mots propre au niveau (barème CECRL incrémental) :
   /// A1 = 500, A2 = +700, B1 = +1000, B2 = +1300 (deltas des cibles cumulées).
   static int levelQuota(CefrLevel level) {
@@ -82,7 +88,11 @@ class VocabEnrichmentService {
     if (external != null) return external(term);
 
     final clean = term.trim().toLowerCase();
-    final lemma = lemmatize(clean, language: language);
+    final lemma = lemmatizeVerified(
+      clean,
+      language: language,
+      isKnownWord: _knownWordChecker(language),
+    );
     final lookups =
         lemma.isNotEmpty && lemma != clean ? [clean, lemma] : [clean];
     for (final lookup in lookups) {
@@ -135,7 +145,8 @@ class VocabEnrichmentService {
 
     // Amorce le chargement de la wordlist embarquée de la langue apprise
     // (Issue 31) ; no-op si déjà en cache. Non bloquant : la lecture d'asset
-    // se termine bien avant la première analyse de phrase (fetch réseau).
+    // se termine bien avant la première analyse de phrase (fetch réseau) et
+    // évite de bloquer FakeAsync dans les tests widget.
     unawaited(WordFrequencyService.preloadLanguage(language));
     final existing =
         await wordRepository.getWordsByLevel(level.code, language: language);
@@ -291,12 +302,15 @@ class VocabEnrichmentService {
     CefrLevel level, {
     required String language,
   }) async {
+    final knownCheck = _knownWordChecker(language);
     final knownForms = <String>{};
     for (final word in await wordRepository.getAllWords(language: language)) {
       final term = word.term.trim().toLowerCase();
       if (term.isEmpty) continue;
       knownForms.add(term);
-      knownForms.add(lemmatize(term, language: language));
+      knownForms.add(
+        lemmatizeVerified(term, language: language, isKnownWord: knownCheck),
+      );
       final lemma = word.lemma?.trim().toLowerCase();
       if (lemma != null && lemma.isNotEmpty) knownForms.add(lemma);
     }
@@ -310,10 +324,22 @@ class VocabEnrichmentService {
         .where((word) => !word.contains("'") && !word.contains("’"))
         .where((word) =>
             !knownForms.contains(word) &&
-            !knownForms.contains(lemmatize(word, language: language)))
+            !knownForms.contains(
+              lemmatizeVerified(
+                word,
+                language: language,
+                isKnownWord: knownCheck,
+              ),
+            ))
         // Une seule cible par lemme : la fiche est de toute façon créée sur
         // le lemme, « make » et « made » ne valent qu'une requête.
-        .where((word) => seenLemmas.add(lemmatize(word, language: language)))
+        .where((word) => seenLemmas.add(
+              lemmatizeVerified(
+                word,
+                language: language,
+                isKnownWord: knownCheck,
+              ),
+            ))
         .toList();
 
     final byDomain = <String, List<String>>{};
@@ -332,9 +358,13 @@ class VocabEnrichmentService {
     return ordered;
   }
 
-  /// Crée la fiche d'un candidat sur son lemme (« made » → « make ») : la
-  /// forme fléchie reste visible dans la phrase d'exemple de la carte.
-  /// Renvoie false si une fiche du même lemme a déjà été créée pendant le run.
+  /// Crée la fiche d'un candidat sur son lemme vérifié (« made » → « make ») :
+  /// la forme fléchie reste visible dans la phrase d'exemple de la carte.
+  ///
+  /// N'accepte jamais un lemme non validé ni un mot totalement inconnu de la
+  /// wordlist uniquement promu par l'heuristique de longueur (Issue 48).
+  /// Renvoie false si une fiche du même lemme a déjà été créée pendant le run
+  /// ou si le candidat est rejeté.
   Future<bool> _addWordFromCandidate(
     ExtractedCandidateWord candidate,
     TatoebaSentence sentence,
@@ -343,8 +373,23 @@ class VocabEnrichmentService {
     String language = 'en',
   }) async {
     final term = candidate.term.trim().toLowerCase();
-    final lemma = lemmatize(term, language: language);
-    final cardTerm = lemma != term ? lemma : term;
+    final hasWordlist = WordFrequencyService.wordlistSize(language) > 0;
+    final knownCheck = _knownWordChecker(language);
+    final lemma = lemmatizeVerified(
+      term,
+      language: language,
+      isKnownWord: knownCheck,
+    );
+
+    final termKnown = WordFrequencyService.isKnownWord(term, language: language);
+    final lemmaKnown = lemma != term &&
+        WordFrequencyService.isKnownWord(lemma, language: language);
+    if (hasWordlist && !termKnown && !lemmaKnown) {
+      return false;
+    }
+
+    final cardTerm =
+        (lemma != term && (!hasWordlist || lemmaKnown)) ? lemma : term;
     if (!storedTerms.add(cardTerm)) return false;
 
     var translation = candidate.translation ?? '';

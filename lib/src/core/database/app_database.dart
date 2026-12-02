@@ -13,6 +13,7 @@ import 'tables/lesson_progress_table.dart';
 import 'tables/level_coverage_table.dart';
 import '../../features/vocabulary/data/initial_words_seed.dart';
 import '../../features/vocabulary/domain/lemmatizer.dart';
+import '../../features/vocabulary/domain/word_frequency_service.dart';
 import '../../features/referentiel/data/referentiel_seed_data.dart';
 
 part 'app_database.g.dart';
@@ -300,7 +301,13 @@ class AppDatabase extends _$AppDatabase {
   /// (insensible à la casse), sur la forme de surface PUIS son lemme (Issue 32).
   Future<bool> wordExists(String term, {String language = 'en'}) async {
     final clean = term.trim().toLowerCase();
-    final lemma = lemmatize(clean, language: language);
+    final lemma = lemmatizeVerified(
+      clean,
+      language: language,
+      isKnownWord: WordFrequencyService.wordlistSize(language) > 0
+          ? (w) => WordFrequencyService.isKnownWord(w, language: language)
+          : null,
+    );
     final query = select(wordsTable)
       ..where((tbl) {
         var condition =

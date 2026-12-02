@@ -116,5 +116,23 @@ void main() {
       expect(a2, contains('travel'));
       expect(a2, isNot(contains('water')));
     });
+
+    test('isKnownWord validates real words and rejects truncated fragments (Issue 48)',
+        () async {
+      await WordFrequencyService.preloadLanguage('fr');
+
+      expect(WordFrequencyService.isKnownWord('nothing'), isTrue);
+      expect(WordFrequencyService.isKnownWord('NOTHING'), isTrue);
+      expect(WordFrequencyService.isKnownWord('noth'), isFalse);
+      expect(WordFrequencyService.isKnownWord('someth'), isFalse);
+      expect(WordFrequencyService.isKnownWord('mak'), isFalse);
+      expect(WordFrequencyService.isKnownWord('troubleshoot'), isTrue,
+          reason: 'couvert par la carte curated anglaise');
+
+      expect(WordFrequencyService.isKnownWord('temps', language: 'fr'), isTrue);
+      expect(WordFrequencyService.isKnownWord('temp', language: 'fr'), isFalse);
+      expect(WordFrequencyService.isKnownWord('water', language: 'fr'), isFalse,
+          reason: 'le fallback curated anglais ne fuit pas vers fr');
+    });
   });
 }

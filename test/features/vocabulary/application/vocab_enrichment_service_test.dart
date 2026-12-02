@@ -598,4 +598,61 @@ void main() {
       expect(result.sentencesAnalyzed, 2);
     });
   });
+
+  group('VocabEnrichmentService verified lemmatization & filtering (Issue 48)',
+      () {
+    test('stores nothing intact (never noth) and restores valid lemmas',
+        () async {
+      final tatoeba = _PagedTatoebaService([
+        [sentenceOf('nothing matters during the morning')],
+        [sentenceOf('she was making cakes and telling jokes')],
+      ]);
+      final service = VocabEnrichmentService(
+        wordRepository: repo,
+        tatoebaService: tatoeba,
+        translationResolver: quickTranslation,
+      );
+
+      final result = await service.runToQuota(
+        level: CefrLevel.a1,
+        quotaOverride: 24, // 20 seeds + 4 (nothing, matter, morning, make)
+        maxBatches: 2,
+      );
+
+      expect(result.status, EnrichmentRunStatus.completed);
+      final terms =
+          (await repo.getWordsByLevel('A1')).map((w) => w.term).toSet();
+      expect(terms, contains('nothing'));
+      expect(terms, contains('morning'));
+      expect(terms, contains('make'));
+      expect(terms, isNot(contains('noth')));
+      expect(terms, isNot(contains('morn')));
+      expect(terms, isNot(contains('mak')));
+    });
+
+    test('never adds unknown heuristic-promoted words, proper nouns or fragments',
+        () async {
+      final tatoeba = _PagedTatoebaService([
+        [sentenceOf("Sami won't see 10th foo_bar or xyzzy today")],
+      ]);
+      final service = VocabEnrichmentService(
+        wordRepository: repo,
+        tatoebaService: tatoeba,
+        translationResolver: quickTranslation,
+      );
+
+      await service.runToQuota(
+        level: CefrLevel.a2,
+        quotaOverride: 50,
+        maxBatches: 1,
+      );
+
+      final allTerms = (await repo.getAllWords()).map((w) => w.term).toSet();
+      expect(allTerms, isNot(contains('sami')));
+      expect(allTerms, isNot(contains('won')));
+      expect(allTerms, isNot(contains('10th')));
+      expect(allTerms, isNot(contains('foo_bar')));
+      expect(allTerms, isNot(contains('xyzzy')));
+    });
+  });
 }

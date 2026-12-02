@@ -83,9 +83,32 @@ class WordFrequencyService {
     return _exactCache[_normalizeLanguage(language)]?.length ?? 0;
   }
 
+  /// Retourne `true` si [term] (insensible à la casse) figure dans la wordlist
+  /// embarquée de [language] (forme exacte ou dédiacritisée) ou dans la carte
+  /// curated anglaise. Lookup en $O(1)$.
+  static bool isKnownWord(String term, {String language = 'en'}) {
+    final clean = term.trim().toLowerCase();
+    if (clean.isEmpty) return false;
+    final lang = _normalizeLanguage(language);
+    final exact = _exactCache[lang];
+    if (exact != null) {
+      if (exact.containsKey(clean)) return true;
+      final plain = _stripDiacritics(clean);
+      if (_foldedCache[lang]?.containsKey(plain) ?? false) {
+        return true;
+      }
+    }
+    if ((lang == 'en' || exact == null || exact.isEmpty) &&
+        _curatedEnglishZipf.containsKey(clean)) {
+      return true;
+    }
+    return false;
+  }
+
   /// Zipf de la wordlist embarquée pour [term] : forme de surface d'abord
-  /// (exacte puis dédiacritisée), puis lemme (Issue 32) ; une forme fléchie
-  /// hérite au minimum du Zipf de son lemme (max des deux), sinon null.
+  /// (exacte puis dédiacritisée), puis lemme vérifié (Issue 32 / Issue 48) ;
+  /// une forme fléchie hérite au minimum du Zipf de son lemme (max des deux),
+  /// sinon null.
   double? wordlistZipf(String term, {String language = 'en'}) {
     final clean = term.trim().toLowerCase();
     if (clean.isEmpty) return null;
@@ -94,14 +117,18 @@ class WordFrequencyService {
     if (exact == null) return null;
 
     final plain = _stripDiacritics(clean);
-    final surfaceHit = exact[clean] ??
-        (plain == clean ? null : _foldedCache[lang]?[plain]);
+    final surfaceHit = exact[clean] ?? _foldedCache[lang]?[plain];
 
-    final lemma = lemmatize(clean, language: lang);
+    final lemma = lemmatizeVerified(
+      clean,
+      language: lang,
+      isKnownWord: exact.isNotEmpty
+          ? (w) => isKnownWord(w, language: lang)
+          : null,
+    );
     if (lemma == clean) return surfaceHit;
     final lemmaPlain = _stripDiacritics(lemma);
-    final lemmaHit = exact[lemma] ??
-        (lemmaPlain == lemma ? null : _foldedCache[lang]?[lemmaPlain]);
+    final lemmaHit = exact[lemma] ?? _foldedCache[lang]?[lemmaPlain];
     if (surfaceHit != null && lemmaHit != null) {
       return surfaceHit > lemmaHit ? surfaceHit : lemmaHit;
     }
