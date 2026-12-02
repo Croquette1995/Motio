@@ -10,7 +10,7 @@ import '../domain/sentence_quality_filter.dart';
 import '../domain/tatoeba_sentence.dart';
 import '../domain/word_categorizer_service.dart';
 
-typedef TranslationResolver = Future<String> Function(String term);
+typedef TranslationResolver = Future<String?> Function(String term);
 
 class EnrichmentProgress {
   final int addedWords;
@@ -81,13 +81,21 @@ class VocabEnrichmentService {
 
   /// Traduction dans la langue d'interface d'un terme, résolue sur le
   /// Wiktionnaire : forme de surface puis lemme (« made » → « make »). Sans
-  /// traduction disponible, le mot reste à préciser plutôt que d'enregistrer
-  /// une définition en langue apprise.
-  Future<String> resolveTranslation(String term, {String language = 'en'}) async {
+  /// traduction disponible, renvoie `null` afin de rejeter le candidat plutôt
+  /// que d'enregistrer une carte sans traduction valide.
+  Future<String?> resolveTranslation(
+    String term, {
+    String language = 'en',
+  }) async {
     final external = _externalTranslationResolver;
-    if (external != null) return external(term);
+    if (external != null) {
+      final resolved = (await external(term))?.trim();
+      return (resolved != null && resolved.isNotEmpty) ? resolved : null;
+    }
 
     final clean = term.trim().toLowerCase();
+    if (clean.isEmpty) return null;
+
     final lemma = lemmatizeVerified(
       clean,
       language: language,
@@ -99,14 +107,14 @@ class VocabEnrichmentService {
       try {
         final details = await wiktionaryService.fetchWordDetails(lookup);
         for (final translation in details.translations) {
-          final fr = translation.term.trim();
-          if (fr.isNotEmpty) return fr;
+          final translated = translation.term.trim();
+          if (translated.isNotEmpty) return translated;
         }
       } catch (_) {
-        // La traduction sera complétée manuellement plus tard.
+        // Passe au lookup suivant si l'appel échoue.
       }
     }
-    return 'Traduction à préciser';
+    return null;
   }
 
   /// Pipeline automatique d'enrichissement, boucle query-first (Issue 33) :
@@ -277,6 +285,7 @@ class VocabEnrichmentService {
             level,
             storedTerms: storedTerms,
             language: language,
+            interfaceLanguage: interfaceLanguage,
           );
           if (!stored) continue;
           added++;
@@ -371,6 +380,7 @@ class VocabEnrichmentService {
     CefrLevel level, {
     required Set<String> storedTerms,
     String language = 'en',
+    String interfaceLanguage = 'fr',
   }) async {
     final term = candidate.term.trim().toLowerCase();
     final hasWordlist = WordFrequencyService.wordlistSize(language) > 0;
@@ -392,11 +402,13 @@ class VocabEnrichmentService {
         (lemma != term && (!hasWordlist || lemmaKnown)) ? lemma : term;
     if (!storedTerms.add(cardTerm)) return false;
 
-    var translation = candidate.translation ?? '';
+    var translation = candidate.translation?.trim() ?? '';
     if (translation.isEmpty) {
-      translation = await resolveTranslation(cardTerm, language: language);
+      translation =
+          (await resolveTranslation(cardTerm, language: language))?.trim() ??
+              '';
     }
-    if (translation.isEmpty) translation = 'Traduction à préciser';
+    if (translation.isEmpty) return false;
 
     await wordRepository.addWord(
       term: cardTerm,
@@ -404,6 +416,8 @@ class VocabEnrichmentService {
       contextSentence: sentence.textSource,
       category: candidate.suggestedCategory ?? 'Daily Life & Home',
       level: level.code,
+      language: language,
+      targetLanguage: interfaceLanguage,
       pos: candidate.pos ?? 'noun',
       frequencyScore: candidate.frequencyScore,
       lemma: lemma,

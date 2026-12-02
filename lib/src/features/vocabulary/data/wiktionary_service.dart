@@ -12,9 +12,13 @@ class WiktionaryService {
   final Dio _dio;
   final String language;
   final String interfaceLanguage;
+  final Duration retryBaseDelay;
   final Map<String, WordDetails> _cache = {};
 
   static const String defaultUserAgent = 'LexiFlow/1.0 (contact@lexiflow.app)';
+  static const int _maxRetries = 2;
+  static const int _maxInflectionDepth = 1;
+  static const int _maxSubpages = 3;
 
   /// Noms natifs des langues apprenables (wordlists Issue 31), utilisés pour
   /// les intitulés de traductions et les titres de sections de certaines
@@ -32,6 +36,134 @@ class WiktionaryService {
     'pl': 'Polski',
   };
 
+  /// Variantes de titres de section utilisées selon les éditions Wiktionary
+  /// (`==French==` sur en.wiktionary, `== {{Sprache|Englisch}} ==` sur
+  /// de.wiktionary, etc.).
+  static const Map<String, List<String>> _languageHeadingAliases = {
+    'en': ['English', 'Anglais', 'Englisch'],
+    'fr': ['Français', 'French', 'Französisch'],
+    'es': ['Español', 'Spanish', 'Spanisch', 'Espagnol'],
+    'de': ['Deutsch', 'German', 'Allemand'],
+    'it': ['Italiano', 'Italian', 'Italienisch', 'Italien'],
+    'pt': ['Português', 'Portuguese', 'Portugiesisch', 'Portugais'],
+    'nl': ['Nederlands', 'Dutch', 'Niederländisch', 'Néerlandais'],
+    'sv': ['Svenska', 'Swedish', 'Schwedisch', 'Suédois'],
+    'ro': ['Română', 'Romanian', 'Rumänisch', 'Roumain'],
+    'pl': ['Polski', 'Polish', 'Polnisch', 'Polonais'],
+  };
+
+  static const Set<String> _translationTemplateNames = {
+    't',
+    't+',
+    'tt',
+    'tt+',
+    't-check',
+    't+check',
+    'trad',
+    'trad+',
+    'trad-',
+    'ü',
+    'üt',
+    'ö',
+    'ö+',
+  };
+
+  static const Set<String> _langFirstInflectionTemplates = {
+    'infl of',
+    'inflection of',
+    'plural of',
+    'past tense of',
+    'simple past of',
+    'past participle of',
+    'present participle of',
+    'third-person singular of',
+    'comparative of',
+    'superlative of',
+    'alternative form of',
+    'alternative spelling of',
+    'alt form',
+    'alternate form of',
+    'archaic form of',
+    'obsolete form of',
+    'gerund of',
+  };
+
+  static const Set<String> _directInflectionTemplates = {
+    'pluriel de',
+    'féminin de',
+    'masculin pluriel de',
+    'féminin pluriel de',
+    'flexion de',
+    'lemmaverweis',
+    'grundformverweis',
+    'grundformverweis konj',
+    'grundformverweis dekl',
+  };
+
+  static const Set<String> _ignoredInterfaceSubsections = {
+    'etymology',
+    'étymologie',
+    'etymologie',
+    'herkunft',
+    'pronunciation',
+    'prononciation',
+    'aussprache',
+    'synonyms',
+    'synonymes',
+    'synonyme',
+    'antonyms',
+    'antonymes',
+    'antonyme',
+    'anagrams',
+    'anagrammes',
+    'anagramme',
+    'derived terms',
+    'dérivés',
+    'related terms',
+    'apparentés',
+    'references',
+    'références',
+    'see also',
+    'voir aussi',
+    'translations',
+    'traductions',
+    'übersetzungen',
+  };
+
+  static const Set<String> _labelTemplateNames = {
+    'lb',
+    'label',
+    'info lex',
+    'lexique',
+    'context',
+    'cx',
+    'term',
+    'figuré',
+    'familier',
+    'populaire',
+    'soutenu',
+    'littéraire',
+    'argot',
+    'régionalisme',
+    'désuet',
+    'archaïque',
+    'vieilli',
+    'qualifier',
+    'q',
+    'qq',
+    'gl',
+    'gloss',
+    'g',
+    'm',
+    'f',
+    'n',
+    'p',
+    's',
+    'pron',
+    'ind',
+    'tr',
+  };
+
   static String normalizeLanguage(String language) =>
       language.trim().toLowerCase().split('-').first;
 
@@ -43,14 +175,18 @@ class WiktionaryService {
   static String languageDisplayName(String language) =>
       languageNativeNames[normalizeLanguage(language)] ?? language;
 
-  WiktionaryService({Dio? dio, String language = 'en', String interfaceLanguage = 'fr'})
-      : language = normalizeLanguage(language),
+  WiktionaryService({
+    Dio? dio,
+    String language = 'en',
+    String interfaceLanguage = 'fr',
+    this.retryBaseDelay = const Duration(milliseconds: 250),
+  })  : language = normalizeLanguage(language),
         interfaceLanguage = normalizeLanguage(interfaceLanguage),
         _dio = dio ??
             Dio(
               BaseOptions(
-                connectTimeout: const Duration(seconds: 5),
-                receiveTimeout: const Duration(seconds: 5),
+                connectTimeout: const Duration(seconds: 8),
+                receiveTimeout: const Duration(seconds: 8),
               ),
             ) {
     _dio.options.headers['User-Agent'] = defaultUserAgent;
@@ -79,20 +215,49 @@ class WiktionaryService {
   }
 
   /// Titre de section niveau 2 pour la langue apprise, selon les conventions
-  /// des éditions Wiktionary : `==English==` (en), `== {{langue|fr}} ==` (fr),
-  /// `== {{-it-}} ==` (ancien style it.), `== {{Sprache|Deutsch}} ==` (de, nom
-  /// natif dans le template). Retourne null pour une langue inconnue.
+  /// des éditions Wiktionary : `==English==` / `==French==` (en),
+  /// `== {{langue|fr}} ==` (fr), `== {{-it-}} ==` (ancien style it.),
+  /// `== {{Sprache|Deutsch}} ==` / `== word ({{Sprache|Englisch}}) ==` (de).
+  /// Retourne null pour une langue vide.
   static RegExp? sectionHeadingRegExp(String language) {
     final code = normalizeLanguage(language);
     if (code.isEmpty) return null;
-    final native = languageNativeNames[code];
-    final nativePattern = native != null ? RegExp.escape(native) : r'\u0000';
+    final aliasSet = <String>{
+      if (languageNativeNames.containsKey(code)) languageNativeNames[code]!,
+      ...?_languageHeadingAliases[code],
+    };
+    final aliasesPattern = aliasSet.map(RegExp.escape).join('|');
+    final templateTargets =
+        aliasesPattern.isNotEmpty ? '${RegExp.escape(code)}|$aliasesPattern' : RegExp.escape(code);
+
+    final branches = <String>[
+      r'[^=\n]*\(\s*\{\{[^}]*\|(?:' + templateTargets + r')\}\}\s*\)',
+      r'\{\{[^}]*\|?-?(?:' + templateTargets + r')-?\}\}',
+      if (aliasesPattern.isNotEmpty) '(?:$aliasesPattern)',
+    ];
+
     return RegExp(
-      '^==\\s*(?:\\{\\{[^}]*\\|?-?$code-?\\}\\}'
-      '|$nativePattern)\\s*==',
+      '^==\\s*(?:${branches.join('|')})\\s*==',
       caseSensitive: false,
       multiLine: true,
     );
+  }
+
+  /// Extrait strictement la section de [language] ; retourne `null` si aucun
+  /// titre de niveau 2 ne correspond à cette langue (utile pour le fallback
+  /// inter-éditions afin d'éviter la fuite d'entrées d'une autre langue).
+  static String? extractStrictSection(
+    String wikitext, {
+    required String language,
+  }) {
+    if (wikitext.isEmpty) return null;
+    final heading = sectionHeadingRegExp(language);
+    if (heading == null) return null;
+    final match = heading.firstMatch(wikitext);
+    if (match == null) return null;
+    final rest = wikitext.substring(match.end);
+    final next = RegExp(r'^==[^=]', multiLine: true).firstMatch(rest);
+    return next != null ? rest.substring(0, next.start) : rest;
   }
 
   /// Extrait la section de la langue [language] du wikitext complet ; protège
@@ -100,13 +265,7 @@ class WiktionaryService {
   /// section reconnue, retourne le wikitext entier (comportement dégradé).
   static String extractSection(String wikitext, {String language = 'en'}) {
     if (wikitext.isEmpty) return wikitext;
-    final heading = sectionHeadingRegExp(language);
-    if (heading == null) return wikitext;
-    final match = heading.firstMatch(wikitext);
-    if (match == null) return wikitext;
-    final rest = wikitext.substring(match.end);
-    final next = RegExp(r'^==[^=]', multiLine: true).firstMatch(rest);
-    return next != null ? rest.substring(0, next.start) : rest;
+    return extractStrictSection(wikitext, language: language) ?? wikitext;
   }
 
   /// Compat : section anglaise de l'édition anglaise.
@@ -285,25 +444,388 @@ class WiktionaryService {
     return synSet.toList();
   }
 
+  /// Extrait les appels de templates MediaWiki dont le nom (en minuscules)
+  /// appartient à [allowedNames], en respectant les imbrications `{{...}}` et
+  /// `[[...]]`.
+  static List<({String name, List<String> args})> _extractTemplateCalls(
+    String wikitext,
+    Set<String> allowedNames,
+  ) {
+    final calls = <({String name, List<String> args})>[];
+    var i = 0;
+    final len = wikitext.length;
+
+    while (i < len - 3) {
+      final start = wikitext.indexOf('{{', i);
+      if (start < 0) break;
+      // Ignorer les paramètres de modèle {{{...}}}
+      if (start + 2 < len && wikitext[start + 2] == '{') {
+        i = start + 3;
+        continue;
+      }
+
+      var pos = start + 2;
+      var braceDepth = 1;
+      var bracketDepth = 0;
+      while (pos < len && braceDepth > 0) {
+        if (pos + 1 < len && wikitext[pos] == '{' && wikitext[pos + 1] == '{') {
+          braceDepth++;
+          pos += 2;
+          continue;
+        }
+        if (pos + 1 < len && wikitext[pos] == '}' && wikitext[pos + 1] == '}') {
+          braceDepth--;
+          if (braceDepth == 0) break;
+          pos += 2;
+          continue;
+        }
+        if (pos + 1 < len && wikitext[pos] == '[' && wikitext[pos + 1] == '[') {
+          bracketDepth++;
+          pos += 2;
+          continue;
+        }
+        if (pos + 1 < len && wikitext[pos] == ']' && wikitext[pos + 1] == ']') {
+          if (bracketDepth > 0) bracketDepth--;
+          pos += 2;
+          continue;
+        }
+        pos++;
+      }
+
+      if (braceDepth != 0) {
+        i = start + 2;
+        continue;
+      }
+
+      final inner = wikitext.substring(start + 2, pos);
+      final parts = _splitTopLevelPipes(inner);
+      final name = parts.isNotEmpty ? parts.first.trim().toLowerCase() : '';
+      if (allowedNames.contains(name)) {
+        calls.add((name: name, args: parts.sublist(1)));
+        i = pos + 2;
+      } else {
+        i = start + 2;
+      }
+    }
+    return calls;
+  }
+
+  static List<String> _splitTopLevelPipes(String inner) {
+    final parts = <String>[];
+    var braceDepth = 0;
+    var bracketDepth = 0;
+    var lastSplit = 0;
+
+    for (var i = 0; i < inner.length; i++) {
+      if (i + 1 < inner.length) {
+        final pair = inner.substring(i, i + 2);
+        if (pair == '{{') {
+          braceDepth++;
+          i++;
+          continue;
+        }
+        if (pair == '}}') {
+          if (braceDepth > 0) braceDepth--;
+          i++;
+          continue;
+        }
+        if (pair == '[[') {
+          bracketDepth++;
+          i++;
+          continue;
+        }
+        if (pair == ']]') {
+          if (bracketDepth > 0) bracketDepth--;
+          i++;
+          continue;
+        }
+      }
+      if (inner[i] == '|' && braceDepth == 0 && bracketDepth == 0) {
+        parts.add(inner.substring(lastSplit, i));
+        lastSplit = i + 1;
+      }
+    }
+    parts.add(inner.substring(lastSplit));
+    return parts;
+  }
+
+  static int _topLevelEqualsIndex(String arg) {
+    var braceDepth = 0;
+    var bracketDepth = 0;
+    for (var i = 0; i < arg.length; i++) {
+      if (i + 1 < arg.length) {
+        final pair = arg.substring(i, i + 2);
+        if (pair == '{{') {
+          braceDepth++;
+          i++;
+          continue;
+        }
+        if (pair == '}}') {
+          if (braceDepth > 0) braceDepth--;
+          i++;
+          continue;
+        }
+        if (pair == '[[') {
+          bracketDepth++;
+          i++;
+          continue;
+        }
+        if (pair == ']]') {
+          if (bracketDepth > 0) bracketDepth--;
+          i++;
+          continue;
+        }
+      }
+      if (arg[i] == '=' && braceDepth == 0 && bracketDepth == 0) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  static String _stripWikiLinks(String text) {
+    var clean = text.replaceAllMapped(
+      RegExp(r'\[\[[^\[\]\|]+\|([^\[\]]+)\]\]'),
+      (m) => m.group(1) ?? '',
+    );
+    clean = clean.replaceAllMapped(
+      RegExp(r'\[\[([^\[\]\#\|]+)(?:#[^\[\]]+)?\]\]'),
+      (m) => m.group(1) ?? '',
+    );
+    return clean;
+  }
+
+  static String _cleanTranslationTerm(String raw) {
+    if (raw.isEmpty) return '';
+    var clean = raw;
+    clean = clean.replaceAll(RegExp(r'<ref[^>]*>[\s\S]*?</ref>', caseSensitive: false), '');
+    clean = clean.replaceAll(RegExp(r'<ref[^/>]*/>', caseSensitive: false), '');
+    clean = clean.replaceAll(RegExp(r'<[^>]*>'), '');
+    clean = _stripWikiLinks(clean);
+    clean = clean.replaceAll(RegExp(r'\{\{[^\}]+\}\}'), '');
+    clean = clean.replaceAll("'''", '').replaceAll("''", '');
+    clean = clean.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (clean == '-' || clean == '?' || clean == '—' || clean == '…') {
+      return '';
+    }
+    return clean;
+  }
+
   /// Parse translations towards [targetLanguage] (la langue d'interface) from
-  /// the learned-language section wikitext : templates `{{t+|<code>|term}}`.
+  /// the learned-language section wikitext.
+  ///
+  /// Supporte les principaux modèles multi-éditions :
+  /// - en.wiktionary : `{{t}}`, `{{t+}}`, `{{tt}}`, `{{tt+}}`, `{{t-check}}`, `{{t+check}}`
+  /// - fr.wiktionary : `{{trad}}`, `{{trad+}}`, `{{trad-}}`
+  /// - de.wiktionary : `{{Ü}}`, `{{Üt}}`
+  /// - sv.wiktionary : `{{ö}}`, `{{ö+}}`
+  /// Nettoie les liens `[[cible|affiché]]` / `[[mot]]` et ignore les
+  /// paramètres nommés/qualifieurs (`tr=`, `g=`, `lit=`, `sc=`, etc.).
   static List<WordTranslation> parseTranslations(
     String wikitext, {
     String targetLanguage = 'fr',
   }) {
+    if (wikitext.isEmpty) return const [];
     final target = normalizeLanguage(targetLanguage);
     final transSet = <String>{};
-    final matches = RegExp(r'\{\{t\+?\|' + target + r'\|([^\|\}]+)', caseSensitive: false)
-        .allMatches(wikitext);
-    for (final m in matches) {
-      final term = m.group(1)?.trim();
-      if (term != null && term.isNotEmpty) {
-        transSet.add(term);
+
+    for (final call in _extractTemplateCalls(wikitext, _translationTemplateNames)) {
+      String? langArg;
+      String? positionalTerm;
+      String? namedTerm2;
+      String? altTerm;
+      var positionalCount = 0;
+
+      for (final rawArg in call.args) {
+        final eqIdx = _topLevelEqualsIndex(rawArg);
+        if (eqIdx >= 0) {
+          final key = rawArg.substring(0, eqIdx).trim().toLowerCase();
+          final val = rawArg.substring(eqIdx + 1).trim();
+          if (key == '1') {
+            langArg = val;
+          } else if (key == '2') {
+            namedTerm2 = val;
+          } else if (key == 'alt' || key == 'dif') {
+            altTerm ??= val;
+          }
+          continue;
+        }
+
+        if (positionalCount == 0 && langArg == null) {
+          langArg = rawArg.trim();
+        } else if (positionalCount == 0 || (positionalCount == 1 && langArg != null)) {
+          positionalTerm ??= rawArg.trim();
+        }
+        positionalCount++;
+      }
+
+      if (langArg == null || normalizeLanguage(langArg) != target) continue;
+
+      final candidateRaw = (namedTerm2 != null && namedTerm2.isNotEmpty)
+          ? namedTerm2
+          : ((positionalTerm != null && positionalTerm.isNotEmpty)
+              ? positionalTerm
+              : (altTerm ?? ''));
+      final cleaned = _cleanTranslationTerm(candidateRaw);
+      if (cleaned.isNotEmpty) {
+        transSet.add(cleaned);
       }
     }
+
     return transSet
         .map((t) => WordTranslation(language: languageDisplayName(target), term: t))
         .toList();
+  }
+
+  /// Extrait les sous-pages `/Translations` référencées par
+  /// `{{see translation subpage}}` ou `{{trans-see|...}}`.
+  static List<String> extractTranslationSubpages(
+    String wikitext, {
+    required String baseTitle,
+  }) {
+    if (wikitext.isEmpty || baseTitle.trim().isEmpty) return const [];
+    final subpages = <String>{};
+    final calls = _extractTemplateCalls(
+      wikitext,
+      const {'see translation subpage', 'trans-see'},
+    );
+
+    String normalizeSubpage(String rawPage) {
+      final withoutAnchor = rawPage.split('#').first.trim();
+      if (withoutAnchor.isEmpty) return '';
+      if (withoutAnchor.toLowerCase().endsWith('/translations')) {
+        return withoutAnchor;
+      }
+      return '$withoutAnchor/Translations';
+    }
+
+    for (final call in calls) {
+      if (call.name == 'see translation subpage') {
+        String? explicitPage;
+        for (final arg in call.args) {
+          final eqIdx = _topLevelEqualsIndex(arg);
+          if (eqIdx >= 0) {
+            final key = arg.substring(0, eqIdx).trim().toLowerCase();
+            final val = arg.substring(eqIdx + 1).trim();
+            if (key == 'page' && val.isNotEmpty) {
+              explicitPage = val;
+              break;
+            }
+          }
+        }
+        final resolved = normalizeSubpage(explicitPage ?? baseTitle);
+        if (resolved.isNotEmpty) subpages.add(resolved);
+        continue;
+      }
+
+      // {{trans-see|...}}
+      final positional = <String>[];
+      String? namedPage;
+      for (final arg in call.args) {
+        final eqIdx = _topLevelEqualsIndex(arg);
+        if (eqIdx >= 0) {
+          final key = arg.substring(0, eqIdx).trim().toLowerCase();
+          final val = arg.substring(eqIdx + 1).trim();
+          if (key == 'page' && val.isNotEmpty) namedPage = val;
+          continue;
+        }
+        final cleaned = _stripWikiLinks(arg).trim();
+        if (cleaned.isNotEmpty) positional.add(cleaned);
+      }
+
+      if (namedPage != null) {
+        final resolved = normalizeSubpage(namedPage);
+        if (resolved.isNotEmpty) subpages.add(resolved);
+      } else if (positional.length >= 2) {
+        final resolved = normalizeSubpage(positional[1]);
+        if (resolved.isNotEmpty) subpages.add(resolved);
+      } else if (positional.length == 1) {
+        final single = positional.first;
+        if (single.toLowerCase().contains('/translations')) {
+          final resolved = normalizeSubpage(single);
+          if (resolved.isNotEmpty) subpages.add(resolved);
+        } else {
+          if (!single.contains(' ')) {
+            final targetSub = normalizeSubpage(single);
+            if (targetSub.isNotEmpty) subpages.add(targetSub);
+          }
+          final ownSub = normalizeSubpage(baseTitle);
+          if (ownSub.isNotEmpty) subpages.add(ownSub);
+        }
+      } else {
+        final ownSub = normalizeSubpage(baseTitle);
+        if (ownSub.isNotEmpty) subpages.add(ownSub);
+      }
+    }
+
+    return subpages.take(_maxSubpages).toList(growable: false);
+  }
+
+  /// Extrait un lemme cible depuis les modèles de flexion Wiktionary
+  /// (`{{infl of|<lang>|<lemme>|...}}`, `{{plural of|...}}`,
+  /// `{{past tense of|...}}`, `{{pluriel de|<lemme>|<lang>}}`, etc.).
+  static String? extractInflectionLemma(
+    String wikitext, {
+    String language = 'en',
+  }) {
+    if (wikitext.isEmpty) return null;
+    final lang = normalizeLanguage(language);
+    final specificTemplates = <String>{
+      '$lang-plural of',
+      '$lang-past of',
+      '$lang-third-person singular of',
+      '$lang-ing form of',
+      '$lang-comparative of',
+      '$lang-superlative of',
+    };
+    final allowed = <String>{
+      ..._langFirstInflectionTemplates,
+      ..._directInflectionTemplates,
+      ...specificTemplates,
+    };
+
+    for (final call in _extractTemplateCalls(wikitext, allowed)) {
+      final positional = <String>[];
+      String? named1;
+      String? named2;
+      for (final arg in call.args) {
+        final eqIdx = _topLevelEqualsIndex(arg);
+        if (eqIdx >= 0) {
+          final key = arg.substring(0, eqIdx).trim().toLowerCase();
+          final val = arg.substring(eqIdx + 1).trim();
+          if (key == '1') named1 = val;
+          if (key == '2') named2 = val;
+          continue;
+        }
+        positional.add(arg.trim());
+      }
+
+      String? rawLemma;
+      if (_langFirstInflectionTemplates.contains(call.name)) {
+        final templateLang = named1 ?? (positional.isNotEmpty ? positional[0] : '');
+        if (templateLang.isNotEmpty && normalizeLanguage(templateLang) != lang) {
+          continue;
+        }
+        rawLemma = named2 ??
+            (named1 != null
+                ? (positional.isNotEmpty ? positional[0] : null)
+                : (positional.length >= 2 ? positional[1] : null));
+      } else {
+        final first = named1 ?? (positional.isNotEmpty ? positional[0] : null);
+        if (first != null && normalizeLanguage(first) == lang) {
+          rawLemma = named2 ?? (positional.length >= 2 ? positional[1] : null);
+        } else {
+          rawLemma = first;
+        }
+      }
+
+      if (rawLemma == null) continue;
+      final cleanLemma = _cleanTranslationTerm(rawLemma.split('#').first).toLowerCase();
+      if (cleanLemma.isNotEmpty) {
+        return cleanLemma;
+      }
+    }
+    return null;
   }
 
   /// Détecte les sens marqués désuets, archaïques ou dialectaux dans une
@@ -313,9 +835,143 @@ class WiktionaryService {
   }
 
   static final RegExp _obsoleteLabelRegExp = RegExp(
-    r'\([a-zA-Z, \-]*\b(?:obsolete|archaic|dialect(?:al)?|dated)\b[a-zA-Z, \-]*\)',
+    r'\([a-zA-Z, \-]*\b(?:obsolete|archaic|dialect(?:al)?|dated|désuet|archaïque|vieilli|veraltet)\b[a-zA-Z, \-]*\)',
     caseSensitive: false,
   );
+
+  static final RegExp _obsoleteTemplateRegExp = RegExp(
+    r'\{\{(?:désuet|archaïque|vieilli|veraltet|obsolete|archaic)\b[^\}]*\}\}',
+    caseSensitive: false,
+  );
+
+  /// Extrait des traductions depuis les lignes de définition (`# ...` ou
+  /// `:[1] ...` en allemand) d'une section de l'édition Wiktionary de la
+  /// langue d'interface (ex. `== {{langue|en}} ==` sur `fr.wiktionary.org`,
+  /// `==French==` sur `en.wiktionary.org`).
+  static List<WordTranslation> parseInterfaceDefinitions(
+    String sectionWikitext, {
+    required String targetLanguage,
+  }) {
+    if (sectionWikitext.isEmpty) return const [];
+    final target = normalizeLanguage(targetLanguage);
+    final currentGlosses = <String>{};
+    final obsoleteGlosses = <String>{};
+    var inIgnoredSubsection = false;
+
+    for (final rawLine in sectionWikitext.split('\n')) {
+      final line = rawLine.trim();
+      if (line.isEmpty) continue;
+
+      final headingMatch = RegExp(r'^={3,5}\s*(.+?)\s*={3,5}$').firstMatch(line);
+      if (headingMatch != null) {
+        final rawHeading = headingMatch.group(1) ?? '';
+        final normalizedHeading = _stripHeadingTemplates(rawHeading).toLowerCase();
+        inIgnoredSubsection = _ignoredInterfaceSubsections.any(
+          (ignored) => normalizedHeading == ignored || normalizedHeading.startsWith('$ignored '),
+        );
+        continue;
+      }
+
+      if (inIgnoredSubsection) continue;
+
+      String? defBody;
+      final standardDef = RegExp(r'^#(?!\*|:|#|;)\s*(.+)$').firstMatch(line);
+      if (standardDef != null) {
+        defBody = standardDef.group(1);
+      } else {
+        final deDef = RegExp(r'^:\[\d+[a-z]?\]\s*(.+)$').firstMatch(line);
+        if (deDef != null) {
+          defBody = deDef.group(1);
+        }
+      }
+      if (defBody == null) continue;
+
+      // Ne jamais traiter une ligne purement flexionnelle comme une traduction.
+      if (extractInflectionLemma(defBody, language: target) != null ||
+          _extractInflectionTemplateOnly(defBody)) {
+        continue;
+      }
+
+      final obsolete = isMarkedObsolete(defBody) || _obsoleteTemplateRegExp.hasMatch(defBody);
+      final cleaned = _cleanInterfaceGloss(defBody);
+      if (cleaned.isEmpty) continue;
+
+      if (obsolete) {
+        obsoleteGlosses.add(cleaned);
+      } else {
+        currentGlosses.add(cleaned);
+      }
+    }
+
+    final chosen = currentGlosses.isNotEmpty ? currentGlosses : obsoleteGlosses;
+    return chosen
+        .map((g) => WordTranslation(language: languageDisplayName(target), term: g))
+        .toList();
+  }
+
+  static String _stripHeadingTemplates(String rawHeading) {
+    // `{{S|étymologie}}` / `{{S|nom|en}}` -> `étymologie` / `nom`
+    final sMatch = RegExp(r'\{\{S\|([^\|\}]+)', caseSensitive: false).firstMatch(rawHeading);
+    if (sMatch != null) return (sMatch.group(1) ?? '').trim();
+    return cleanWikitext(rawHeading);
+  }
+
+  static bool _extractInflectionTemplateOnly(String defBody) {
+    return RegExp(
+      r'\{\{(?:[a-z]{2}-)?(?:infl of|inflection of|plural of|past tense of|simple past of|past participle of|present participle of|third-person singular of|comparative of|superlative of|pluriel de|féminin de|flexion de|lemmaverweis|grundformverweis)\b',
+      caseSensitive: false,
+    ).hasMatch(defBody);
+  }
+
+  static String _cleanInterfaceGloss(String rawBody) {
+    var text = rawBody;
+    text = text.replaceAll(RegExp(r'<ref[^>]*>[\s\S]*?</ref>', caseSensitive: false), '');
+    text = text.replaceAll(RegExp(r'<ref[^/>]*/>', caseSensitive: false), '');
+    text = text.replaceAll(RegExp(r'<[^>]*>'), '');
+
+    // Remplacer {{lien|mot|lang}} (fr.wiktionary : le terme est en param 1).
+    text = text.replaceAllMapped(
+      RegExp(r'\{\{lien\|([^\|\}]+)(?:\|[^\}]*)?\}\}', caseSensitive: false),
+      (m) => m.group(1) ?? '',
+    );
+
+    // Remplacer {{l|lang|mot}}, {{m|lang|mot}}.
+    text = text.replaceAllMapped(
+      RegExp(r'\{\{(?:l|m)\|[a-zA-Z\-]+\|([^\|\}]+)(?:\|[^\}]*)?\}\}', caseSensitive: false),
+      (m) => m.group(1) ?? '',
+    );
+
+    // Supprimer les templates de registre/contexte/grammaire.
+    for (final call in _extractTemplateCalls(text, _labelTemplateNames)) {
+      final rawName = RegExp.escape(call.name);
+      text = text.replaceFirst(RegExp(r'\{\{\s*' + rawName + r'(?:\|[^\}]*)?\}\}', caseSensitive: false), '');
+    }
+
+    text = _stripWikiLinks(text);
+    text = text.replaceAll(RegExp(r'\{\{[^\}]+\}\}'), '');
+    text = text.replaceAll("'''", '').replaceAll("''", '');
+    text = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+
+    // Retirer un éventuel préfixe parenthétique `(Familier) ...` s'il reste un terme après.
+    final leadingParen = RegExp(r'^\([^\)]{1,40}\)\s*(.+)$').firstMatch(text);
+    if (leadingParen != null) {
+      final rest = (leadingParen.group(1) ?? '').trim();
+      if (rest.isNotEmpty) text = rest;
+    }
+
+    text = text.replaceAll(RegExp(r'^[\s;.,:]+|[\s;.,:]+$'), '').trim();
+    if (text == '-' || text == '?' || text == '—' || text == '…') return '';
+
+    if (text.length > 200) {
+      final clauseEnd = text.indexOf(RegExp(r'[;.]'));
+      if (clauseEnd > 0 && clauseEnd <= 200) {
+        text = text.substring(0, clauseEnd).trim();
+      } else {
+        text = '${text.substring(0, 197).trim()}...';
+      }
+    }
+    return text;
+  }
 
   /// Helper to parse REST API definition list. Les définitions sont lues sous
   /// la clé de la langue apprise (ex. 'en' sur en.wiktionary.org, 'fr' sur
@@ -374,6 +1030,231 @@ class WiktionaryService {
     return current.isNotEmpty ? current : defs;
   }
 
+  static bool _isTransientStatus(int statusCode) =>
+      statusCode == 429 || (statusCode >= 500 && statusCode < 600);
+
+  static bool _isTransientDioError(DioException error, int? statusCode) {
+    if (statusCode != null) return _isTransientStatus(statusCode);
+    return error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.receiveTimeout ||
+        error.type == DioExceptionType.sendTimeout ||
+        error.type == DioExceptionType.connectionError;
+  }
+
+  Future<void> _sleepRetry(int attempt, String? retryAfterHeader) async {
+    if (retryBaseDelay <= Duration.zero) return;
+    var delay = retryBaseDelay * (1 << attempt);
+    final seconds = int.tryParse(retryAfterHeader?.trim() ?? '');
+    if (seconds != null && seconds > 0) {
+      delay = Duration(milliseconds: (seconds * 1000).clamp(0, 3000));
+    }
+    await Future<void>.delayed(delay);
+  }
+
+  Future<Response<dynamic>?> _getWithRetry(
+    String url, {
+    Map<String, dynamic>? queryParameters,
+    void Function()? onTransientFailure,
+  }) async {
+    for (var attempt = 0; attempt <= _maxRetries; attempt++) {
+      try {
+        final response = await _dio.get(url, queryParameters: queryParameters);
+        final status = response.statusCode ?? 200;
+        if (_isTransientStatus(status)) {
+          if (attempt < _maxRetries) {
+            await _sleepRetry(attempt, response.headers.value('retry-after'));
+            continue;
+          }
+          onTransientFailure?.call();
+          return null;
+        }
+        return response;
+      } on DioException catch (e) {
+        final status = e.response?.statusCode;
+        final transient = _isTransientDioError(e, status);
+        if (transient && attempt < _maxRetries) {
+          await _sleepRetry(attempt, e.response?.headers.value('retry-after'));
+          continue;
+        }
+        if (transient) onTransientFailure?.call();
+        return null;
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  Future<List<WordDefinition>> _fetchRestDefinitions(
+    String pageTitle, {
+    void Function()? onTransientFailure,
+  }) async {
+    final encoded = Uri.encodeComponent(pageTitle);
+    final response = await _getWithRetry(
+      '$baseRestUrl/page/definition/$encoded',
+      onTransientFailure: onTransientFailure,
+    );
+    if (response != null &&
+        response.statusCode == 200 &&
+        response.data is Map<String, dynamic>) {
+      return _parseRestDefinitions(response.data, languageCode: language);
+    }
+    return const [];
+  }
+
+  static String _capitalizeFirst(String term) {
+    if (term.isEmpty) return term;
+    return term[0].toUpperCase() + term.substring(1);
+  }
+
+  Future<({String title, String wikitext})?> _fetchSingleActionPage(
+    String host,
+    String pageTitle, {
+    int redirectDepth = 0,
+    void Function()? onTransientFailure,
+  }) async {
+    final response = await _getWithRetry(
+      'https://$host/w/api.php',
+      queryParameters: {
+        'action': 'parse',
+        'page': pageTitle,
+        'prop': 'wikitext',
+        'redirects': '1',
+        'format': 'json',
+        'origin': '*',
+      },
+      onTransientFailure: onTransientFailure,
+    );
+    if (response == null ||
+        response.statusCode != 200 ||
+        response.data is! Map<String, dynamic>) {
+      return null;
+    }
+
+    final data = response.data as Map<String, dynamic>;
+    if (data.containsKey('error')) return null;
+
+    final parseObj = data['parse'];
+    if (parseObj is! Map<String, dynamic> ||
+        parseObj['wikitext'] is! Map<String, dynamic>) {
+      return null;
+    }
+    final rawWikitext = parseObj['wikitext']['*'] as String? ?? '';
+    if (rawWikitext.isEmpty) return null;
+
+    final resolvedTitle = (parseObj['title'] as String?)?.trim();
+    final title = (resolvedTitle != null && resolvedTitle.isNotEmpty)
+        ? resolvedTitle
+        : pageTitle;
+
+    // Filet de sécurité si un #REDIRECT [[...]] brut est renvoyé malgré redirects=1.
+    if (redirectDepth < 1) {
+      final redirectMatch = RegExp(
+        r'^\s*#REDIRECT\s*\[\[([^\|\]]+)',
+        caseSensitive: false,
+      ).firstMatch(rawWikitext);
+      if (redirectMatch != null) {
+        final target = (redirectMatch.group(1) ?? '').split('#').first.trim();
+        if (target.isNotEmpty && target.toLowerCase() != pageTitle.toLowerCase()) {
+          return _fetchSingleActionPage(
+            host,
+            target,
+            redirectDepth: redirectDepth + 1,
+            onTransientFailure: onTransientFailure,
+          );
+        }
+      }
+    }
+
+    return (title: title, wikitext: rawWikitext);
+  }
+
+  Future<({String title, String wikitext})?> _fetchActionPageWithCaseFallback({
+    required String host,
+    required String term,
+    required String learnedLanguage,
+    void Function()? onTransientFailure,
+  }) async {
+    final primary = await _fetchSingleActionPage(
+      host,
+      term,
+      onTransientFailure: onTransientFailure,
+    );
+    final cap = _capitalizeFirst(term);
+    if (cap == term) return primary;
+
+    if (primary == null) {
+      return _fetchSingleActionPage(
+        host,
+        cap,
+        onTransientFailure: onTransientFailure,
+      );
+    }
+
+    // Si la page minuscule existe uniquement dans une autre langue (ex. un mot
+    // français homographe sans section anglaise), tenter la variante capitalisée.
+    final hasLevel2Heading =
+        RegExp(r'^==[^=]', multiLine: true).hasMatch(primary.wikitext);
+    if (hasLevel2Heading &&
+        extractStrictSection(primary.wikitext, language: learnedLanguage) == null) {
+      final capResult = await _fetchSingleActionPage(
+        host,
+        cap,
+        onTransientFailure: onTransientFailure,
+      );
+      if (capResult != null) return capResult;
+    }
+    return primary;
+  }
+
+  Future<List<WordTranslation>> _fetchInterfaceEditionTranslations({
+    required String term,
+    required Set<String> visited,
+    required int depth,
+    void Function()? onTransientFailure,
+  }) async {
+    if (interfaceLanguage.isEmpty || interfaceLanguage == language) {
+      return const [];
+    }
+
+    final page = await _fetchActionPageWithCaseFallback(
+      host: editionHost(interfaceLanguage),
+      term: term,
+      learnedLanguage: language,
+      onTransientFailure: onTransientFailure,
+    );
+    if (page == null) return const [];
+
+    final section = extractStrictSection(page.wikitext, language: language);
+    if (section == null || section.trim().isEmpty) return const [];
+
+    final directTags = parseTranslations(
+      section,
+      targetLanguage: interfaceLanguage,
+    );
+    if (directTags.isNotEmpty) return directTags;
+
+    final glosses = parseInterfaceDefinitions(
+      section,
+      targetLanguage: interfaceLanguage,
+    );
+    if (glosses.isNotEmpty) return glosses;
+
+    if (depth < _maxInflectionDepth) {
+      final lemma = extractInflectionLemma(section, language: language);
+      if (lemma != null && lemma != term && !visited.contains(lemma)) {
+        visited.add(lemma);
+        return _fetchInterfaceEditionTranslations(
+          term: lemma,
+          visited: visited,
+          depth: depth + 1,
+          onTransientFailure: onTransientFailure,
+        );
+      }
+    }
+    return const [];
+  }
+
   /// Fetch word details from Wiktionary API with cache & error handling.
   Future<WordDetails> fetchWordDetails(String rawTerm) async {
     final word = rawTerm.trim().toLowerCase();
@@ -385,107 +1266,127 @@ class WiktionaryService {
       return _cache[word]!;
     }
 
-    List<WordDefinition> definitions = [];
+    return _fetchWordDetailsInternal(
+      word,
+      visited: <String>{word},
+      depth: 0,
+    );
+  }
+
+  Future<WordDetails> _fetchWordDetailsInternal(
+    String word, {
+    required Set<String> visited,
+    required int depth,
+  }) async {
+    if (_cache.containsKey(word)) {
+      return _cache[word]!;
+    }
+
+    var hadTransientFailure = false;
+    void markTransientFailure() => hadTransientFailure = true;
+
+    List<WordDefinition> definitions = await _fetchRestDefinitions(
+      word,
+      onTransientFailure: markTransientFailure,
+    );
     String? etymology;
     List<String> synonyms = [];
     List<WordTranslation> translations = [];
 
-    final encodedWord = Uri.encodeComponent(word);
-
-    // 1. Fetch REST definitions
-    try {
-      final restResponse = await _dio.get('$baseRestUrl/page/definition/$encodedWord');
-
-      if (restResponse.statusCode == 200 && restResponse.data is Map<String, dynamic>) {
-        definitions =
-            _parseRestDefinitions(restResponse.data, languageCode: language);
-      }
-    } on DioException catch (e) {
-      if (e.response?.statusCode == 404) {
-        // If not found in REST API, continue to Action API (might be inflected form / wikitext)
-      }
-    } catch (_) {
-      // Ignore parsing errors and fallback gracefully
-    }
-
-    // 2. Fetch Wikitext via Action API for Etymology, Synonyms & Translations
     String? linguisticBridge = linguisticBridgeFor(
       word,
       interfaceLanguage: interfaceLanguage,
       learningLanguage: language,
     );
 
-    try {
-      final actionResponse = await _dio.get(
-        actionApiUrl,
-        queryParameters: {
-          'action': 'parse',
-          'page': word,
-          'prop': 'wikitext',
-          'format': 'json',
-          'origin': '*',
-        },
+    final learnedHost = editionHost(language);
+    final actionPage = await _fetchActionPageWithCaseFallback(
+      host: learnedHost,
+      term: word,
+      learnedLanguage: language,
+      onTransientFailure: markTransientFailure,
+    );
+
+    if (actionPage != null) {
+      if (definitions.isEmpty && actionPage.title != word) {
+        definitions = await _fetchRestDefinitions(
+          actionPage.title,
+          onTransientFailure: markTransientFailure,
+        );
+      }
+
+      final learnedSection =
+          extractSection(actionPage.wikitext, language: language);
+
+      etymology = parseEtymology(learnedSection, language: language);
+      synonyms = parseSynonyms(learnedSection, language: language);
+      translations = parseTranslations(
+        learnedSection,
+        targetLanguage: interfaceLanguage,
       );
 
-      if (actionResponse.statusCode == 200 && actionResponse.data is Map<String, dynamic>) {
-        final parseObj = actionResponse.data['parse'];
-        if (parseObj is Map<String, dynamic> && parseObj['wikitext'] is Map<String, dynamic>) {
-          final rawWikitext = parseObj['wikitext']['*'] as String? ?? '';
+      linguisticBridge ??= extractLinguisticBridge(
+        word,
+        learnedSection,
+        interfaceLanguage: interfaceLanguage,
+        learningLanguage: language,
+      );
 
-          if (rawWikitext.isNotEmpty) {
-            // Isolate the learned-language section to avoid foreign language pollution
-            final learnedSection = extractSection(rawWikitext, language: language);
-
-            // Parse Etymology
-            etymology = parseEtymology(learnedSection, language: language);
-
-            // Parse Synonyms
-            synonyms = parseSynonyms(learnedSection, language: language);
-
-            // Parse translations towards the interface language
-            translations = parseTranslations(
-              learnedSection,
-              targetLanguage: interfaceLanguage,
-            );
-
-            // Deduce linguistic bridge if not in the curated registry
-            linguisticBridge ??= extractLinguisticBridge(word, learnedSection,
-                interfaceLanguage: interfaceLanguage, learningLanguage: language);
-
-            // 3. Fallback for inflected forms (e.g. plural of accommodation)
-            if (definitions.isEmpty) {
-              final pluralMatch = RegExp(
-                r'\{\{(?:plural of|' +
-                    language +
-                    r'-plural of|inflection of|pluriel de)\|' +
-                    language +
-                    r'\|([a-zA-Z\-\u00c0-\u024f]+)',
-                caseSensitive: false,
-              ).firstMatch(learnedSection);
-              if (pluralMatch != null) {
-                final lemma = pluralMatch.group(1)?.toLowerCase();
-                if (lemma != null && lemma != word) {
-                  try {
-                    final lemmaRest = await _dio.get('$baseRestUrl/page/definition/$lemma');
-                    if (lemmaRest.statusCode == 200 && lemmaRest.data is Map<String, dynamic>) {
-                      definitions = _parseRestDefinitions(lemmaRest.data,
-                          languageCode: language);
-                    }
-                  } catch (_) {}
-                }
-              }
-            }
+      // 2b. Suivi des sous-pages /Translations ({{see translation subpage}}, {{trans-see}})
+      if (translations.isEmpty) {
+        final subpages = extractTranslationSubpages(
+          learnedSection,
+          baseTitle: actionPage.title,
+        );
+        for (final subpage in subpages) {
+          final subResult = await _fetchSingleActionPage(
+            learnedHost,
+            subpage,
+            onTransientFailure: markTransientFailure,
+          );
+          if (subResult == null) continue;
+          final subSection =
+              extractSection(subResult.wikitext, language: language);
+          final subTrans = parseTranslations(
+            subSection,
+            targetLanguage: interfaceLanguage,
+          );
+          if (subTrans.isNotEmpty) {
+            translations = subTrans;
+            break;
           }
         }
       }
-    } on DioException catch (e) {
-      if (e.response?.statusCode == 404 && definitions.isEmpty && linguisticBridge == null) {
-        final emptyDetails = WordDetails(term: word);
-        _cache[word] = emptyDetails;
-        return emptyDetails;
+
+      // 2c. Suivi du lemme pour les formes fléchies ({{infl of}}, {{plural of}}, {{past tense of}}…)
+      if ((translations.isEmpty || definitions.isEmpty) &&
+          depth < _maxInflectionDepth) {
+        final lemma = extractInflectionLemma(learnedSection, language: language);
+        if (lemma != null && lemma != word && !visited.contains(lemma)) {
+          visited.add(lemma);
+          final lemmaDetails = await _fetchWordDetailsInternal(
+            lemma,
+            visited: visited,
+            depth: depth + 1,
+          );
+          if (translations.isEmpty && lemmaDetails.translations.isNotEmpty) {
+            translations = lemmaDetails.translations;
+          }
+          if (definitions.isEmpty && lemmaDetails.definitions.isNotEmpty) {
+            definitions = lemmaDetails.definitions;
+          }
+        }
       }
-    } catch (_) {
-      // Ignore secondary parsing errors
+    }
+
+    // 3. Fallback inter-éditions : interroger l'édition de la langue d'interface
+    if (translations.isEmpty) {
+      translations = await _fetchInterfaceEditionTranslations(
+        term: word,
+        visited: Set<String>.from(visited),
+        depth: depth,
+        onTransientFailure: markTransientFailure,
+      );
     }
 
     final result = WordDetails(
@@ -497,7 +1398,7 @@ class WiktionaryService {
       linguisticBridge: linguisticBridge,
     );
 
-    if (!result.isEmpty) {
+    if (!result.isEmpty || (!hadTransientFailure && actionPage == null)) {
       _cache[word] = result;
     }
     return result;

@@ -36,6 +36,7 @@ class FakeWordRepository implements IWordRepository {
     required String level,
     String pos = 'noun',
     String language = 'en',
+    String targetLanguage = 'fr',
     double frequencyScore = 4.0,
     String? lemma,
   }) async {
@@ -49,6 +50,7 @@ class FakeWordRepository implements IWordRepository {
       level: level,
       pos: pos,
       language: language,
+      targetLanguage: targetLanguage,
       frequencyScore: frequencyScore,
       createdAt: DateTime.now(),
     );

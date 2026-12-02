@@ -568,10 +568,71 @@ void main() {
         wiktionaryService: _FakeWiktionaryService(),
       );
 
-      expect(await service.resolveTranslation('obsoleteword'),
-          'Traduction à préciser',
+      expect(await service.resolveTranslation('obsoleteword'), isNull,
           reason: 'sans traduction française, la définition anglaise '
               '(« a grub or maggot ») n\'est jamais enregistrée');
+    });
+
+    test('skips candidates without resolved translation during runToQuota',
+        () async {
+      final tatoeba = _PagedTatoebaService([
+        [sentenceOf('the dog made warm bread')],
+      ]);
+      final service = VocabEnrichmentService(
+        wordRepository: repo,
+        tatoebaService: tatoeba,
+        wiktionaryService: _FakeWiktionaryService(),
+      );
+
+      final result = await service.runToQuota(
+        level: CefrLevel.a1,
+        quotaOverride: 21, // 20 seeds + 1 ('make' seul traduit ; 'dog' et 'warm' rejetés)
+        maxBatches: 1,
+      );
+
+      expect(result.status, EnrichmentRunStatus.completed);
+      expect(result.addedWords, 1);
+      final words = await repo.getWordsByLevel('A1');
+      final addedTerms = words.map((w) => w.term).toSet();
+      expect(addedTerms, contains('make'));
+      expect(addedTerms, isNot(contains('dog')),
+          reason: 'un candidat sans traduction résolue est rejeté');
+      expect(addedTerms, isNot(contains('warm')));
+      expect(
+        words.any((w) => w.translation.contains('Traduction à préciser')),
+        isFalse,
+      );
+    });
+
+    test('persists dynamic language and targetLanguage (interfaceLanguage)',
+        () async {
+      await WordFrequencyService.preloadLanguage('fr');
+      final existingFrA1 = await repo.getWordsByLevel('A1', language: 'fr');
+      final tatoeba = _PagedTatoebaService([
+        [sentenceOf('le temps reste doux aujourd hui')],
+      ]);
+      final service = VocabEnrichmentService(
+        wordRepository: repo,
+        tatoebaService: tatoeba,
+        translationResolver: (term) async => 'en-$term',
+      );
+
+      final result = await service.runToQuota(
+        level: CefrLevel.a1,
+        quotaOverride: existingFrA1.length + 1,
+        maxBatches: 1,
+        language: 'fr',
+        interfaceLanguage: 'en',
+      );
+
+      expect(result.status, EnrichmentRunStatus.completed);
+      expect(result.addedWords, 1);
+      final frWords = await repo.getWordsByLevel('A1', language: 'fr');
+      final added = frWords.where((w) => w.targetLanguage == 'en').toList();
+      expect(added, hasLength(1),
+          reason: 'WordsTable.targetLanguage doit refléter interfaceLanguage');
+      expect(added.single.language, 'fr');
+      expect(added.single.translation, startsWith('en-'));
     });
   });
 

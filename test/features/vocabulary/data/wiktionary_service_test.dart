@@ -396,4 +396,636 @@ Du latin {{la|resilire}}.
       expect(otherPair, isNull);
     });
   });
+
+  group('WiktionaryService multi-edition translations & resilience (Issue 95)', () {
+    test('parseTranslations supports multi-edition templates and cleans params/links', () {
+      const wikitext = '''
+====Translations====
+* {{t|fr|aller}}
+* {{t+|fr|[[prendre|prends]] [[garde]]|g=m|tr=ignored|lit=take care}}
+* {{tt|fr|courir|sc=Latn}}
+* {{tt+|fr|[[marcher#French]]|alt=marche}}
+* {{t-check|fr|2=partir|1=fr}}
+* {{t+check|fr||alt=bouger}}
+* {{t-needed|fr}}
+* {{trad|fr|voir}}
+* {{trad+|fr|[[regarder|observer]]|dif=regarder|sens=voir}}
+* {{trad-|fr|écouter}}
+* {{Ü|fr|entendre}}
+* {{Üt|fr|comprendre|komprɑ̃dr}}
+* {{t+|de|gehen}}
+''';
+
+      final fr = WiktionaryService.parseTranslations(wikitext, targetLanguage: 'fr');
+      expect(
+        fr.map((t) => t.term).toList(),
+        equals([
+          'aller',
+          'prends garde',
+          'courir',
+          'marcher',
+          'partir',
+          'bouger',
+          'voir',
+          'observer',
+          'écouter',
+          'entendre',
+          'comprendre',
+        ]),
+      );
+      expect(fr.every((t) => t.language == 'Français'), isTrue);
+      expect(fr.any((t) => t.term.contains('t-needed') || t.term == 'gehen'), isFalse);
+    });
+
+    test('extractSection isolates French/English/German headings across editions', () {
+      const enEdition = '''
+==French==
+===Noun===
+# [[cat]]
+==Old French==
+# [[chat]]
+==Spanish==
+# [[gato]]
+''';
+      final frInEn = WiktionaryService.extractStrictSection(enEdition, language: 'fr');
+      expect(frInEn, isNotNull);
+      expect(frInEn, contains('[[cat]]'));
+      expect(frInEn, isNot(contains('[[chat]]')));
+      expect(frInEn, isNot(contains('[[gato]]')));
+
+      const deEdition = '''
+== dog ({{Sprache|Englisch}}) ==
+=== {{Wortart|Substantiv|Englisch}} ===
+{{Bedeutungen}}
+:[1] [[Hund]]
+== Hund ({{Sprache|Deutsch}}) ==
+:[1] Haustier
+''';
+      final enInDe = WiktionaryService.extractStrictSection(deEdition, language: 'en');
+      expect(enInDe, isNotNull);
+      expect(enInDe, contains('[[Hund]]'));
+      expect(enInDe, isNot(contains('Haustier')));
+    });
+
+    test('fetchWordDetails follows /Translations subpages via {{see translation subpage}} and {{trans-see}}', () async {
+      final dio = Dio();
+      final service = WiktionaryService(dio: dio, retryBaseDelay: Duration.zero);
+
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            final page = options.queryParameters['page'] as String?;
+            if (options.path.contains('/page/definition/')) {
+              return handler.resolve(
+                Response(requestOptions: options, statusCode: 200, data: {'en': []}),
+              );
+            }
+            if (page == 'go') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'go',
+                      'wikitext': {
+                        '*': '==English==\n====Translations====\n{{see translation subpage|Verb}}',
+                      },
+                    },
+                  },
+                ),
+              );
+            }
+            if (page == 'go/Translations') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'go/Translations',
+                      'wikitext': {
+                        '*': '==English==\n===Verb===\n* {{tt+|fr|aller}}\n* {{tt|fr|partir}}',
+                      },
+                    },
+                  },
+                ),
+              );
+            }
+            if (page == 'went') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'went',
+                      'wikitext': {
+                        '*': '==English==\n====Translations====\n{{trans-see|perform|do}}',
+                      },
+                    },
+                  },
+                ),
+              );
+            }
+            if (page == 'do/Translations') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'do/Translations',
+                      'wikitext': {
+                        '*': '* {{tt+|fr|faire}}',
+                      },
+                    },
+                  },
+                ),
+              );
+            }
+            return handler.resolve(
+              Response(
+                requestOptions: options,
+                statusCode: 200,
+                data: {'error': {'code': 'missingtitle'}},
+              ),
+            );
+          },
+        ),
+      );
+
+      final goDetails = await service.fetchWordDetails('go');
+      expect(goDetails.translations.map((t) => t.term), equals(['aller', 'partir']));
+
+      final wentDetails = await service.fetchWordDetails('went');
+      expect(wentDetails.translations.map((t) => t.term), equals(['faire']));
+    });
+
+    test('fetchWordDetails sends redirects=1, handles #REDIRECT and capitalized fallback (Monday)', () async {
+      final dio = Dio();
+      final service = WiktionaryService(dio: dio, retryBaseDelay: Duration.zero);
+      final requestedRedirectsFlags = <dynamic>[];
+
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            if (options.uri.path.contains('/w/api.php')) {
+              requestedRedirectsFlags.add(options.queryParameters['redirects']);
+            }
+            final page = options.queryParameters['page'] as String?;
+
+            if (options.path.contains('/page/definition/Monday')) {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'en': [
+                      {
+                        'partOfSpeech': 'Noun',
+                        'definitions': [
+                          {'definition': 'The first day of the week.'}
+                        ],
+                      }
+                    ],
+                  },
+                ),
+              );
+            }
+            if (options.path.contains('/page/definition/')) {
+              return handler.reject(
+                DioException(
+                  requestOptions: options,
+                  response: Response(requestOptions: options, statusCode: 404),
+                  type: DioExceptionType.badResponse,
+                ),
+              );
+            }
+
+            if (page == 'monday') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {'error': {'code': 'missingtitle'}},
+                ),
+              );
+            }
+            if (page == 'Monday') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'Monday',
+                      'wikitext': {'*': '==English==\n* {{t+|fr|lundi}}'},
+                    },
+                  },
+                ),
+              );
+            }
+            if (page == 'color') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'color',
+                      'wikitext': {'*': '#REDIRECT [[colour]]'},
+                    },
+                  },
+                ),
+              );
+            }
+            if (page == 'colour') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'colour',
+                      'wikitext': {'*': '==English==\n* {{t+|fr|couleur}}'},
+                    },
+                  },
+                ),
+              );
+            }
+            return handler.resolve(
+              Response(
+                requestOptions: options,
+                statusCode: 200,
+                data: {'error': {'code': 'missingtitle'}},
+              ),
+            );
+          },
+        ),
+      );
+
+      final monday = await service.fetchWordDetails('monday');
+      expect(requestedRedirectsFlags, isNotEmpty);
+      expect(requestedRedirectsFlags.every((v) => v == '1'), isTrue);
+      expect(monday.translations.single.term, equals('lundi'));
+      expect(monday.definitions.single.text, equals('The first day of the week.'));
+
+      final color = await service.fetchWordDetails('color');
+      expect(color.translations.single.term, equals('couleur'));
+    });
+
+    test('fetchWordDetails follows {{infl of}} / {{past tense of}} / {{plural of}} lemmas for translations', () async {
+      final dio = Dio();
+      final service = WiktionaryService(dio: dio, retryBaseDelay: Duration.zero);
+
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            if (options.path.contains('/page/definition/')) {
+              return handler.reject(
+                DioException(
+                  requestOptions: options,
+                  response: Response(requestOptions: options, statusCode: 404),
+                  type: DioExceptionType.badResponse,
+                ),
+              );
+            }
+            final page = options.queryParameters['page'] as String?;
+            if (page == 'made') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'made',
+                      'wikitext': {'*': '==English==\n# {{infl of|en|make||ed-form}}'},
+                    },
+                  },
+                ),
+              );
+            }
+            if (page == 'make') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'make',
+                      'wikitext': {'*': '==English==\n{{see translation subpage}}'},
+                    },
+                  },
+                ),
+              );
+            }
+            if (page == 'make/Translations') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'make/Translations',
+                      'wikitext': {'*': '==English==\n* {{tt+|fr|faire}}'},
+                    },
+                  },
+                ),
+              );
+            }
+            if (page == 'children') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'children',
+                      'wikitext': {'*': '==English==\n# {{plural of|en|child}}'},
+                    },
+                  },
+                ),
+              );
+            }
+            if (page == 'child') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'child',
+                      'wikitext': {'*': '==English==\n* {{t+|fr|enfant}}'},
+                    },
+                  },
+                ),
+              );
+            }
+            return handler.resolve(
+              Response(
+                requestOptions: options,
+                statusCode: 200,
+                data: {'error': {'code': 'missingtitle'}},
+              ),
+            );
+          },
+        ),
+      );
+
+      final made = await service.fetchWordDetails('made');
+      expect(made.translations.single.term, equals('faire'));
+
+      final children = await service.fetchWordDetails('children');
+      expect(children.translations.single.term, equals('enfant'));
+    });
+
+    test('fetchWordDetails falls back to interface edition for en→fr and fr→en without leaking wrong sections', () async {
+      // Pair 1: en -> fr (en.wiktionary has no French translation -> fallback to fr.wiktionary.org)
+      final enToFrDio = Dio();
+      final enToFrService = WiktionaryService(
+        dio: enToFrDio,
+        language: 'en',
+        interfaceLanguage: 'fr',
+        retryBaseDelay: Duration.zero,
+      );
+      enToFrDio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            final host = options.uri.host;
+            final page = options.queryParameters['page'] as String?;
+            if (options.path.contains('/page/definition/')) {
+              return handler.resolve(
+                Response(requestOptions: options, statusCode: 200, data: {'en': []}),
+              );
+            }
+            if (host == 'en.wiktionary.org' && page == 'resilient') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'resilient',
+                      'wikitext': {'*': '==English==\n# Able to recover.'},
+                    },
+                  },
+                ),
+              );
+            }
+            if (host == 'fr.wiktionary.org' && page == 'resilient') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'resilient',
+                      'wikitext': {
+                        '*': '''
+== {{langue|en}} ==
+=== {{S|adjectif|en}} ===
+# {{désuet|en}} [[rebondissant|Rebondissant]].
+# [[résilient#fr|Résilient]], [[élastique]].
+''',
+                      },
+                    },
+                  },
+                ),
+              );
+            }
+            if (host == 'en.wiktionary.org' && page == 'main') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'main',
+                      'wikitext': {'*': '==English==\n# Chief or principal.'},
+                    },
+                  },
+                ),
+              );
+            }
+            if (host == 'fr.wiktionary.org' && page == 'main') {
+              // No == {{langue|en}} == section: must NOT leak == {{langue|fr}} ==!
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'main',
+                      'wikitext': {
+                        '*': '== {{langue|fr}} ==\n=== {{S|nom|fr}} ===\n# Organe préhensile.',
+                      },
+                    },
+                  },
+                ),
+              );
+            }
+            return handler.resolve(
+              Response(
+                requestOptions: options,
+                statusCode: 200,
+                data: {'error': {'code': 'missingtitle'}},
+              ),
+            );
+          },
+        ),
+      );
+
+      final resilient = await enToFrService.fetchWordDetails('resilient');
+      expect(resilient.translations, hasLength(1));
+      expect(resilient.translations.first.term, equals('Résilient, élastique'));
+      expect(resilient.translations.first.language, equals('Français'));
+
+      final mainWord = await enToFrService.fetchWordDetails('main');
+      expect(mainWord.translations, isEmpty,
+          reason: 'sans section anglaise sur fr.wiktionary, la section française ne doit pas fuiter');
+
+      // Pair 2: fr -> en (fr.wiktionary has no {{trad+|en|...}} -> fallback to en.wiktionary.org)
+      final frToEnDio = Dio();
+      final frToEnService = WiktionaryService(
+        dio: frToEnDio,
+        language: 'fr',
+        interfaceLanguage: 'en',
+        retryBaseDelay: Duration.zero,
+      );
+      frToEnDio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            final host = options.uri.host;
+            final page = options.queryParameters['page'] as String?;
+            if (options.path.contains('/page/definition/')) {
+              return handler.resolve(
+                Response(requestOptions: options, statusCode: 200, data: {'fr': []}),
+              );
+            }
+            if (host == 'fr.wiktionary.org' && page == 'montagne') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'montagne',
+                      'wikitext': {'*': '== {{langue|fr}} ==\n=== {{S|nom|fr}} ===\n# Élévation naturelle.'},
+                    },
+                  },
+                ),
+              );
+            }
+            if (host == 'en.wiktionary.org' && page == 'montagne') {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'montagne',
+                      'wikitext': {
+                        '*': '''
+==French==
+===Noun===
+# [[mountain]]
+''',
+                      },
+                    },
+                  },
+                ),
+              );
+            }
+            return handler.resolve(
+              Response(
+                requestOptions: options,
+                statusCode: 200,
+                data: {'error': {'code': 'missingtitle'}},
+              ),
+            );
+          },
+        ),
+      );
+
+      final montagne = await frToEnService.fetchWordDetails('montagne');
+      expect(montagne.translations, hasLength(1));
+      expect(montagne.translations.first.term, equals('mountain'));
+      expect(montagne.translations.first.language, equals('English'));
+    });
+
+    test('fetchWordDetails retries transient 429/503/timeouts with bounded attempts and does not retry 404', () async {
+      final dio = Dio();
+      final service = WiktionaryService(dio: dio, retryBaseDelay: Duration.zero);
+      var actionAttempts = 0;
+      var notFoundAttempts = 0;
+
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            if (options.path.contains('/page/definition/')) {
+              return handler.reject(
+                DioException(
+                  requestOptions: options,
+                  response: Response(requestOptions: options, statusCode: 404),
+                  type: DioExceptionType.badResponse,
+                ),
+              );
+            }
+            final page = options.queryParameters['page'] as String?;
+            if (page == 'work') {
+              actionAttempts++;
+              if (actionAttempts == 1) {
+                return handler.reject(
+                  DioException(
+                    requestOptions: options,
+                    response: Response(requestOptions: options, statusCode: 429),
+                    type: DioExceptionType.badResponse,
+                  ),
+                );
+              }
+              if (actionAttempts == 2) {
+                return handler.reject(
+                  DioException(
+                    requestOptions: options,
+                    type: DioExceptionType.receiveTimeout,
+                  ),
+                );
+              }
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'parse': {
+                      'title': 'work',
+                      'wikitext': {'*': '==English==\n* {{t+|fr|travailler}}'},
+                    },
+                  },
+                ),
+              );
+            }
+            if (page == 'ghost' && options.uri.host == 'en.wiktionary.org') {
+              notFoundAttempts++;
+            }
+            return handler.reject(
+              DioException(
+                requestOptions: options,
+                response: Response(requestOptions: options, statusCode: 404),
+                type: DioExceptionType.badResponse,
+              ),
+            );
+          },
+        ),
+      );
+
+      final work = await service.fetchWordDetails('work');
+      expect(actionAttempts, equals(3));
+      expect(work.translations.single.term, equals('travailler'));
+
+      final ghost = await service.fetchWordDetails('ghost');
+      expect(ghost.isEmpty, isTrue);
+      expect(notFoundAttempts, equals(1), reason: '404 ne doit pas être relancé en retry');
+    });
+  });
 }
