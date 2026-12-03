@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
+import 'package:lexiflow/src/features/vocabulary/domain/lemmatizer.dart';
 import 'package:lexiflow/src/features/vocabulary/domain/sentence_quality_filter.dart';
 import 'package:lexiflow/src/features/vocabulary/domain/word_frequency_service.dart';
 
@@ -42,8 +43,6 @@ void main() {
     });
 
     test('B2 words return Zipf < 3.5 and CefrLevel.b2', () {
-      // Hors du top 10 000 de la wordlist (coupure ~3.8) : la carte curated
-      // anglaise reste le référentiel des mots spécialisés.
       expect(frequencyService.determineLevel('troubleshoot'), equals(CefrLevel.b2));
       expect(frequencyService.determineLevel('streamline'), equals(CefrLevel.b2));
       expect(frequencyService.determineLevel('itinerary'), equals(CefrLevel.b2));
@@ -81,15 +80,15 @@ void main() {
       expect(frequencyService.getFrequencyScore('water', language: 'xx'), 5.8);
     });
 
-    test('embedding covers the 10 v1 languages with ~10k entries each', () async {
+    test('embedding covers the 10 v1 languages with extended B2 entries', () async {
       const languages = [
         'en', 'fr', 'de', 'es', 'it', 'pt', 'nl', 'sv', 'pl', 'ro',
       ];
       for (final language in languages) {
         await WordFrequencyService.preloadLanguage(language);
         expect(WordFrequencyService.wordlistSize(language),
-            greaterThanOrEqualTo(9000),
-            reason: 'wordlist_$language.json embarquée et complète');
+            greaterThanOrEqualTo(15000),
+            reason: 'wordlist_$language.json embarquée avec bandes A1..B2');
       }
       expect(WordFrequencyService.wordlistSize('zz'), 0,
           reason: 'langue sans wordlist : cache vide, fallback gracieux');
@@ -131,8 +130,73 @@ void main() {
 
       expect(WordFrequencyService.isKnownWord('temps', language: 'fr'), isTrue);
       expect(WordFrequencyService.isKnownWord('temp', language: 'fr'), isFalse);
-      expect(WordFrequencyService.isKnownWord('water', language: 'fr'), isFalse,
+      expect(WordFrequencyService.isKnownWord('kitchen', language: 'fr'), isFalse,
           reason: 'le fallback curated anglais ne fuit pas vers fr');
+    });
+  });
+
+  group('WordFrequencyService B2 coverage & hygiene (Issue 51 / #97)', () {
+    const languages = [
+      'en', 'fr', 'de', 'es', 'it', 'pt', 'nl', 'sv', 'pl', 'ro',
+    ];
+    final validTokenRegex = RegExp(
+      r'^[a-zA-Z\u00c0-\u024f]+(?:-[a-zA-Z\u00c0-\u024f]+)*$',
+    );
+
+    test('all 10 languages cover A1..B2 quotas with B2 >= 1300 and zero contractions',
+        () async {
+      for (final language in languages) {
+        await WordFrequencyService.preloadLanguage(language);
+
+        for (final level in CefrLevel.values) {
+          final words = frequencyService.wordsAtLevel(level, language: language);
+          expect(
+            words.length,
+            greaterThanOrEqualTo(level.levelWordQuota),
+            reason: '$language ${level.code} doit couvrir >= ${level.levelWordQuota} mots',
+          );
+
+          for (final word in words) {
+            expect(
+              word.contains("'") || word.contains('’') || word.contains('‘') || word.contains('ʼ'),
+              isFalse,
+              reason: '$language ${level.code}: contraction interdite ($word)',
+            );
+            expect(
+              validTokenRegex.hasMatch(word),
+              isTrue,
+              reason: '$language ${level.code}: token alphabétique invalide ($word)',
+            );
+          }
+        }
+      }
+    });
+
+    test('extractable B2 pool covers the 1300-word quota across all 10 languages',
+        () async {
+      for (final language in languages) {
+        await WordFrequencyService.preloadLanguage(language);
+        final stopwords = SentenceQualityFilter.stopwordsFor(language);
+        final seenLemmas = <String>{};
+        final pool = frequencyService
+            .wordsAtLevel(CefrLevel.b2, language: language)
+            .where((w) => !stopwords.contains(w))
+            .where((w) => seenLemmas.add(
+                  lemmatizeVerified(
+                    w,
+                    language: language,
+                    isKnownWord: (cand) =>
+                        WordFrequencyService.isKnownWord(cand, language: language),
+                  ),
+                ))
+            .toList();
+
+        expect(
+          pool.length,
+          greaterThanOrEqualTo(CefrLevel.b2.levelWordQuota),
+          reason: '$language B2 extractible après lemmatisation >= ${CefrLevel.b2.levelWordQuota}',
+        );
+      }
     });
   });
 }
