@@ -197,5 +197,30 @@ void main() {
       expect(distribution.values.every((count) => count <= 3), isTrue,
           reason: 'aucun domaine ne monopolise le lot de pré-remplissage');
     });
+
+    test('selectDiverseBatch propagates language to domainFor', () {
+      // 'pour' et 'les' sont des stopwords français, pas anglais :
+      // sans propagation de language='fr', toutes les phrases iraient dans
+      // Daily Life & Home (sur 'pour') au lieu d'alterner Food & Drink / Nature & Animals.
+      final batch = [
+        sentenceOf('pour les apple bread cheese', id: 90),
+        sentenceOf('pour les coffee milk sugar', id: 91),
+        sentenceOf('pour les dog cat bird', id: 92),
+        sentenceOf('pour les tree flower forest', id: 93),
+      ];
+
+      final selected = filter.selectDiverseBatch(
+        batch,
+        level: CefrLevel.a1,
+        maxSentences: 2,
+        language: 'fr',
+      );
+      final domains = selected
+          .map((s) => filter.domainFor(s, language: 'fr'))
+          .toSet();
+
+      expect(selected, hasLength(2));
+      expect(domains, containsAll(['Food & Drink', 'Nature & Animals']));
+    });
   });
 }

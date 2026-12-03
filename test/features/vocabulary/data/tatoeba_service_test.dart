@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
 import 'package:lexiflow/src/features/vocabulary/data/tatoeba_service.dart';
@@ -6,6 +7,7 @@ import 'package:lexiflow/src/features/vocabulary/domain/word.dart';
 
 class FakeWordRepository implements IWordRepository {
   final Set<String> knownTerms = {'cat', 'house', 'water'};
+  int wordExistsCalls = 0;
 
   @override
   Future<List<Word>> getAllWords({String? language}) async => [];
@@ -24,6 +26,7 @@ class FakeWordRepository implements IWordRepository {
 
   @override
   Future<bool> wordExists(String term, {String language = 'en'}) async {
+    wordExistsCalls++;
     return knownTerms.contains(term.toLowerCase());
   }
 
@@ -52,8 +55,35 @@ class FakeWordRepository implements IWordRepository {
       language: language,
       targetLanguage: targetLanguage,
       frequencyScore: frequencyScore,
+      lemma: lemma,
       createdAt: DateTime.now(),
     );
+  }
+
+  @override
+  Future<List<Word>> addWordsBatch(List<WordBatchEntry> entries) async {
+    final added = <Word>[];
+    for (var i = 0; i < entries.length; i++) {
+      final entry = entries[i];
+      knownTerms.add(entry.term.toLowerCase());
+      added.add(
+        Word(
+          id: 1000 + i,
+          term: entry.term,
+          translation: entry.translation,
+          contextSentence: entry.contextSentence,
+          category: entry.category,
+          level: entry.level,
+          pos: entry.pos,
+          language: entry.language,
+          targetLanguage: entry.targetLanguage,
+          frequencyScore: entry.frequencyScore,
+          lemma: entry.lemma,
+          createdAt: DateTime.now(),
+        ),
+      );
+    }
+    return added;
   }
 }
 
@@ -205,6 +235,128 @@ void main() {
       );
       expect(deTokens, contains('hund'));
       expect(deTokens, contains('katze'));
+    });
+  });
+
+  group('TatoebaService resilience & knownForms (Issue 50 / #96)', () {
+    test('returns empty list without exception on 200 OK with empty results',
+        () async {
+      final dio = Dio();
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) => handler.resolve(
+            Response(
+              requestOptions: options,
+              statusCode: 200,
+              data: {'results': []},
+            ),
+          ),
+        ),
+      );
+      final httpService = TatoebaService(
+        dio: dio,
+        retryBaseDelay: Duration.zero,
+      );
+
+      final result = await httpService.getExamplesForWord(
+        word: 'rareword',
+        from: 'eng',
+        to: 'fra',
+      );
+
+      expect(result, isEmpty);
+    });
+
+    test('retries transient 429/timeout and throws TatoebaFetchException on failure',
+        () async {
+      final dio = Dio();
+      var attempts = 0;
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            attempts++;
+            if (attempts <= 2) {
+              return handler.reject(
+                DioException(
+                  requestOptions: options,
+                  response: Response(requestOptions: options, statusCode: 429),
+                  type: DioExceptionType.badResponse,
+                ),
+              );
+            }
+            return handler.resolve(
+              Response(
+                requestOptions: options,
+                statusCode: 200,
+                data: {
+                  'results': [
+                    {
+                      'id': 42,
+                      'text': 'The cat sleeps well.',
+                      'translations': [
+                        [
+                          {'text': 'Le chat dort bien.'}
+                        ]
+                      ],
+                    }
+                  ],
+                },
+              ),
+            );
+          },
+        ),
+      );
+      final retryingService = TatoebaService(
+        dio: dio,
+        retryBaseDelay: Duration.zero,
+      );
+
+      final ok = await retryingService.getExamplesForWord(
+        word: 'cat',
+        from: 'eng',
+        to: 'fra',
+      );
+      expect(attempts, 3);
+      expect(ok, hasLength(1));
+
+      final failingDio = Dio();
+      failingDio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) => handler.reject(
+            DioException(
+              requestOptions: options,
+              type: DioExceptionType.connectionTimeout,
+            ),
+          ),
+        ),
+      );
+      final failingService = TatoebaService(
+        dio: failingDio,
+        retryBaseDelay: Duration.zero,
+      );
+
+      await expectLater(
+        () => failingService.getExamplesForWord(
+          word: 'cat',
+          from: 'eng',
+          to: 'fra',
+        ),
+        throwsA(isA<TatoebaFetchException>()),
+      );
+    });
+
+    test('analyzeSentenceWords skips wordRepository.wordExists when knownForms is passed',
+        () async {
+      final candidates = await service.analyzeSentenceWords(
+        sentence: 'A cat drinks water in the big house and sees an apple.',
+        wordRepository: repo,
+        knownForms: {'cat', 'water', 'house'},
+      );
+
+      expect(repo.wordExistsCalls, 0,
+          reason: 'zéro requête SQLite wordExists quand knownForms est fourni');
+      expect(candidates.firstWhere((c) => c.term == 'cat').isAlreadyInDb, isTrue);
+      expect(candidates.firstWhere((c) => c.term == 'apple').isAlreadyInDb, isFalse);
     });
   });
 }

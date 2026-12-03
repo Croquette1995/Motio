@@ -2,22 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/generated/app_localizations.dart';
-import '../../../core/database/database_providers.dart';
 import '../../../core/responsive/responsive.dart';
 import '../../../core/theme/bauhaus_theme.dart';
-import '../../settings/application/learned_language_controller.dart';
 import '../../settings/application/user_level_controller.dart';
 import '../../settings/domain/cefr_level.dart';
 import '../application/vocab_enrichment_service.dart';
 import 'vocab_enrichment_controller.dart';
-
-final _levelWordCountProvider =
-    FutureProvider.family<int, CefrLevel>((ref, level) async {
-  final repo = ref.watch(wordRepositoryProvider);
-  final language = ref.watch(learnedLanguageProvider).code;
-  final words = await repo.getWordsByLevel(level.code, language: language);
-  return words.length;
-});
 
 /// Écran d'enrichissement « en 1 clic » du niveau actif : un bouton lance le
 /// pipeline automatique jusqu'au quota CECRL, avec progression temps réel.
@@ -129,7 +119,7 @@ class _IdleView extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
     final layout = context.layout;
-    final coverageAsync = ref.watch(_levelWordCountProvider(level));
+    final coverageAsync = ref.watch(levelWordCountProvider(level));
     final quota = VocabEnrichmentService.levelQuota(level);
 
     final wordCount = coverageAsync.asData?.value;

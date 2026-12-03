@@ -1,5 +1,31 @@
 import 'word.dart';
 
+class WordBatchEntry {
+  final String term;
+  final String translation;
+  final String contextSentence;
+  final String category;
+  final String level;
+  final String pos;
+  final String language;
+  final String targetLanguage;
+  final double frequencyScore;
+  final String? lemma;
+
+  const WordBatchEntry({
+    required this.term,
+    required this.translation,
+    required this.contextSentence,
+    required this.category,
+    required this.level,
+    this.pos = 'noun',
+    this.language = 'en',
+    this.targetLanguage = 'fr',
+    this.frequencyScore = 4.0,
+    this.lemma,
+  });
+}
+
 abstract class IWordRepository {
   Future<List<Word>> getAllWords({String? language});
   Future<Word?> getWordById(int id);
@@ -19,4 +45,5 @@ abstract class IWordRepository {
     double frequencyScore = 4.0,
     String? lemma,
   });
+  Future<List<Word>> addWordsBatch(List<WordBatchEntry> entries);
 }
