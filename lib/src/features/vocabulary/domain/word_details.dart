@@ -25,10 +25,12 @@ class WordDefinition {
 class WordTranslation {
   final String language;
   final String term;
+  final String? pos;
 
   const WordTranslation({
     required this.language,
     required this.term,
+    this.pos,
   });
 
   @override

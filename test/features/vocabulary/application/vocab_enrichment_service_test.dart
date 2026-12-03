@@ -283,9 +283,9 @@ void main() {
     test('fills the quota with active-level words only, without duplicates',
         () async {
       final tatoeba = _PagedTatoebaService([
-        [sentenceOf('the dog is happy')],
-        [sentenceOf('the money works today')],
-        [sentenceOf('station feedback water')],
+        [sentenceOf('the dog wandered station feedback')],
+        [sentenceOf('the money wandered station feedback')],
+        [sentenceOf('she works wandering station feedback')],
       ]);
       final service = VocabEnrichmentService(
         wordRepository: repo,
@@ -310,9 +310,9 @@ void main() {
       expect(result.addedWords, 3);
       expect(addedTerms.toSet(), {'dog', 'money', 'work'},
           reason: 'seuls les mots du niveau actif sont ajoutés, sur le lemme '
-              '« works » → « work » (Issue 34), sans doublon');
-      expect(result.sentencesAnalyzed, 2,
-          reason: 'le pipeline s\'arrête dès que le quota est atteint');
+              '« works » → « work » (Issue 34), sans doublon ni réemploi de phrase');
+      expect(result.sentencesAnalyzed, 3,
+          reason: 'un mot maximum par phrase unique ; arrêt dès quota atteint');
       expect(progressUpdates, isNotEmpty);
       expect(progressUpdates.first, 0);
       expect(progressUpdates.last, 3);
@@ -436,7 +436,7 @@ void main() {
 
     test('stores translation, sentence context and level code', () async {
       final tatoeba = _PagedTatoebaService([
-        [sentenceOf('the money is good today')],
+        [sentenceOf('the money vanished into station feedback')],
       ]);
       final service = VocabEnrichmentService(
         wordRepository: repo,
@@ -453,7 +453,7 @@ void main() {
       final money =
           (await repo.getWordsByLevel('A1')).firstWhere((w) => w.term == 'money');
       expect(money.translation, 'trad-money');
-      expect(money.contextSentence, 'the money is good today');
+      expect(money.contextSentence, 'the money vanished into station feedback');
       expect(money.level, 'A1');
       expect(money.category, isNotEmpty, reason: 'catégorie sémantique déduite');
     });
@@ -667,8 +667,8 @@ void main() {
     test('adds only one card per lemma within a run', () async {
       final tatoeba = _PagedTatoebaService([
         [
-          sentenceOf('she made a cake yesterday'),
-          sentenceOf('he makes good cakes'),
+          sentenceOf('she made happy station feedback'),
+          sentenceOf('he makes happy station feedback'),
         ],
       ]);
       final service = VocabEnrichmentService(
@@ -804,8 +804,13 @@ void main() {
     test('stores nothing intact (never noth) and restores valid lemmas',
         () async {
       final tatoeba = _PagedTatoebaService([
-        [sentenceOf('nothing matters during the morning')],
-        [sentenceOf('she was making cakes and telling jokes')],
+        [
+          sentenceOf('nothing stays station feedback'),
+          sentenceOf('in the morning station feedback'),
+        ],
+        [
+          sentenceOf('she was making station feedback'),
+        ],
       ]);
       final service = VocabEnrichmentService(
         wordRepository: repo,
@@ -815,7 +820,7 @@ void main() {
 
       final result = await service.runToQuota(
         level: CefrLevel.a1,
-        quotaOverride: 24, // 20 seeds + 4 (nothing, matter, morning, make)
+        quotaOverride: 23, // 20 seeds + 3 (nothing, morning, make)
         maxBatches: 2,
       );
 
@@ -1069,7 +1074,137 @@ void main() {
       final wordIdsWithProgress = progressRows.map((p) => p.wordId).toSet();
       expect(wordIdsWithProgress, containsAll(inserted.map((w) => w.id)));
     });
+
+    test('never reuses the same context sentence for two different words across batches or runs',
+        () async {
+      final initialWords = await repo.getWordsByLevel('A1');
+      final initialIds = initialWords.map((w) => w.id).toSet();
+      final tatoeba = _PagedTatoebaService([
+        [
+          sentenceOf('the dog wandered station feedback'),
+          sentenceOf('the money wandered station feedback'),
+        ],
+        [
+          sentenceOf('the dog wandered station feedback'), // déjà utilisée au lot 1 !
+          sentenceOf('in the morning station feedback'),
+        ],
+      ]);
+      final service = VocabEnrichmentService(
+        wordRepository: repo,
+        tatoebaService: tatoeba,
+        translationResolver: quickTranslation,
+      );
+
+      final firstRun = await service.runToQuota(
+        level: CefrLevel.a1,
+        quotaOverride: 22,
+        maxBatches: 1,
+      );
+      expect(firstRun.addedWords, 2);
+
+      final secondRun = await service.runToQuota(
+        level: CefrLevel.a1,
+        quotaOverride: 23,
+        maxBatches: 1,
+      );
+      expect(secondRun.addedWords, 1);
+
+      final allA1 = await repo.getWordsByLevel('A1');
+      final nonSeed =
+          allA1.where((w) => !initialIds.contains(w.id)).toList();
+      expect(nonSeed, hasLength(3));
+      final uniqueSentences =
+          nonSeed.map((w) => w.contextSentence.trim().toLowerCase()).toSet();
+      expect(uniqueSentences, hasLength(3),
+          reason: 'chaque mot enrichi doit avoir sa propre phrase unique');
+    });
+
+    test('selects verb translation and pos=verb when sentence uses a verb (e.g. watch = regarder, not montre)',
+        () async {
+      final tatoeba = _PagedTatoebaService([
+        [
+          const TatoebaSentence(
+            id: 9901,
+            textSource: 'I watch television at night.',
+            textTarget: 'Je regarde la télévision le soir.',
+          ),
+        ],
+      ]);
+      final service = VocabEnrichmentService(
+        wordRepository: repo,
+        tatoebaService: tatoeba,
+        wiktionaryService: _PosAwareWiktionaryService({
+          'watch': const [
+            WordTranslation(language: 'Français', term: 'montre', pos: 'noun'),
+            WordTranslation(language: 'Français', term: 'regarder', pos: 'verb'),
+          ],
+        }),
+      );
+
+      final result = await service.runToQuota(
+        level: CefrLevel.a1,
+        quotaOverride: 21,
+        maxBatches: 1,
+      );
+
+      expect(result.addedWords, 1);
+      final watch = (await repo.getWordsByLevel('A1'))
+          .firstWhere((w) => w.term == 'watch');
+      expect(watch.pos, 'verb');
+      expect(watch.translation, 'regarder');
+    });
+
+    test('rejects mismatched POS translation when Wiktionary only returns the opposite POS',
+        () async {
+      final tatoeba = _PagedTatoebaService([
+        [
+          const TatoebaSentence(
+            id: 9902,
+            textSource: 'You must watch carefully!',
+            textTarget: 'Tu dois regarder attentivement !',
+          ),
+        ],
+      ]);
+      final service = VocabEnrichmentService(
+        wordRepository: repo,
+        tatoebaService: tatoeba,
+        wiktionaryService: _PosAwareWiktionaryService({
+          // Seule la traduction nominale est fournie alors que « must watch » est un verbe.
+          'watch': const [
+            WordTranslation(language: 'Français', term: 'montre', pos: 'noun'),
+          ],
+        }),
+      );
+
+      final result = await service.runToQuota(
+        level: CefrLevel.a1,
+        quotaOverride: 21,
+        maxBatches: 1,
+      );
+
+      expect(result.addedWords, 0);
+      expect(await repo.wordExists('watch'), isFalse,
+          reason: 'ne jamais enregistrer un nom pour un verbe en contexte');
+    });
   });
+}
+
+class _PosAwareWiktionaryService extends WiktionaryService {
+  final Map<String, List<WordTranslation>> catalog;
+
+  _PosAwareWiktionaryService(this.catalog);
+
+  @override
+  Future<Map<String, List<WordTranslation>>> fetchTranslationsBatch(
+    List<String> terms, {
+    int batchSize = WiktionaryService.maxBatchTitles,
+  }) async {
+    return {
+      for (final term in terms)
+        term.trim().toLowerCase():
+            catalog[term.trim().toLowerCase()] ?? const <WordTranslation>[],
+    };
+  }
 }
 
 class _ConcurrentStubTatoeba extends TatoebaService {
