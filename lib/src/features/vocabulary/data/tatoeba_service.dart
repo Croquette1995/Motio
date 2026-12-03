@@ -29,14 +29,25 @@ class TatoebaFetchException implements Exception {
       'TatoebaFetchException($message, statusCode: $statusCode)';
 }
 
+class TatoebaSearchPage {
+  final List<TatoebaSentence> sentences;
+  final String? nextUrl;
+
+  const TatoebaSearchPage({
+    required this.sentences,
+    this.nextUrl,
+  });
+}
+
 class TatoebaService {
   final Dio _dio;
   final WordFrequencyService _frequencyService;
   final WordCategorizerService _categorizerService;
   final Duration retryBaseDelay;
 
-  static const String baseUrl = 'https://tatoeba.org/en/api_v0';
+  static const String baseUrl = 'https://api.tatoeba.org/v1';
   static const String userAgent = 'LexiFlow/1.0 (https://github.com/cchiodo/Motio)';
+  static const int maxPageSize = 50;
   static const int _maxRetries = 2;
 
   /// Stopwords anglais canoniques (définis dans le filtre qualité, Issue 28).
@@ -67,13 +78,13 @@ class TatoebaService {
     Dio? dio,
     WordFrequencyService frequencyService = const WordFrequencyService(),
     WordCategorizerService categorizerService = const WordCategorizerService(),
-    this.retryBaseDelay = const Duration(milliseconds: 250),
+    this.retryBaseDelay = const Duration(milliseconds: 400),
   })  : _dio = dio ??
             Dio(
               BaseOptions(
                 baseUrl: baseUrl,
-                connectTimeout: const Duration(seconds: 8),
-                receiveTimeout: const Duration(seconds: 8),
+                connectTimeout: const Duration(seconds: 10),
+                receiveTimeout: const Duration(seconds: 20),
                 headers: {'User-Agent': userAgent},
               ),
             ),
@@ -96,45 +107,50 @@ class TatoebaService {
     var delay = retryBaseDelay * (1 << attempt);
     final seconds = int.tryParse(retryAfterHeader?.trim() ?? '');
     if (seconds != null && seconds > 0) {
-      delay = Duration(milliseconds: (seconds * 1000).clamp(0, 3000));
+      delay = Duration(milliseconds: (seconds * 1000).clamp(0, 5000));
     }
     await Future<void>.delayed(delay);
   }
 
-  /// Recherche des phrases bilingues sur Tatoeba (sans clé API). La paire
-  /// [from]/[to] est dérivée des réglages par les appelants : langue apprise
-  /// (contenu) → langue d'interface (traduction, Issue 73).
+  /// Recherche paginée sur l'API Tatoeba v1 (`/v1/sentences`, sans clé API).
   ///
-  /// Retourne `[]` lorsqu'aucune phrase ne correspond (HTTP 200 OK avec liste
-  /// vide) et lève [TatoebaFetchException] sur toute erreur HTTP/réseau après
-  /// retries bornés.
-  Future<List<TatoebaSentence>> searchSentences({
+  /// Retourne [TatoebaSearchPage] contenant jusqu'à 50 phrases et le curseur
+  /// `nextUrl` éventuel pour enchaîner les pages sans doublon. Lève
+  /// [TatoebaFetchException] sur toute erreur HTTP/réseau après retries bornés.
+  Future<TatoebaSearchPage> searchSentencesPage({
     required String from,
     required String to,
     String query = '',
     bool random = true,
-    int pageSize = 5,
+    int pageSize = maxPageSize,
     int wordCountMin = 3,
-    int wordCountMax = 12,
+    int wordCountMax = 15,
+    bool includeAudios = false,
+    String? nextPageUrl,
   }) async {
+    final limit = pageSize.clamp(1, maxPageSize);
+    final cleanQuery = query.trim();
+    final hasCursor = nextPageUrl != null && nextPageUrl.trim().isNotEmpty;
+
     final params = <String, dynamic>{
-      'from': from,
-      'to': to,
-      if (query.trim().isNotEmpty) 'query': query.trim(),
-      'trans_filter': 'limit',
-      'trans_to': to,
+      'lang': from,
+      'trans:lang': to,
+      'showtrans:lang': to,
+      if (cleanQuery.isNotEmpty) 'q': cleanQuery,
       'sort': random ? 'random' : 'relevance',
-      'pageSize': pageSize,
-      'word_count_min': wordCountMin,
-      'word_count_max': wordCountMax,
-      'orphans': 'no',
-      'unapproved': 'no',
+      'limit': limit,
+      'word_count': '$wordCountMin-$wordCountMax',
+      'is_orphan': 'no',
+      'is_unapproved': 'no',
+      if (includeAudios) 'include': 'audios',
     };
 
     Response<dynamic>? response;
     for (var attempt = 0; attempt <= _maxRetries; attempt++) {
       try {
-        final candidate = await _dio.get('/search', queryParameters: params);
+        final candidate = hasCursor
+            ? await _dio.get(nextPageUrl.trim())
+            : await _dio.get('/sentences', queryParameters: params);
         final status = candidate.statusCode ?? 200;
         if (_isTransientStatus(status)) {
           if (attempt < _maxRetries) {
@@ -178,52 +194,135 @@ class TatoebaService {
       );
     }
 
-    final results = response.data['results'];
-    if (results is! List) return const [];
+    final payload = response.data as Map<String, dynamic>;
+    final rawItems = payload['data'] ?? payload['results'];
+    if (rawItems is! List) {
+      return const TatoebaSearchPage(sentences: []);
+    }
 
-    final List<TatoebaSentence> sentences = [];
+    final sentences = <TatoebaSentence>[];
+    for (final item in rawItems) {
+      if (item is! Map<String, dynamic>) continue;
+      final id = item['id'] as int? ?? 0;
+      final sourceText = item['text'] as String? ?? '';
+      final license = item['license'] as String? ?? 'CC BY 2.0 FR';
+      final targetText = _parseTranslation(item['translations'], to: to);
+      final audio = _parseAudio(item);
 
-    for (final item in results) {
-      if (item is Map<String, dynamic>) {
-        final id = item['id'] as int? ?? 0;
-        final sourceText = item['text'] as String? ?? '';
-        final license = item['license'] as String? ?? 'CC BY 2.0 FR';
-
-        String targetText = '';
-        final translations = item['translations'];
-        if (translations is List && translations.isNotEmpty) {
-          for (final group in translations) {
-            if (group is List && group.isNotEmpty) {
-              final firstTrans = group.first;
-              if (firstTrans is Map<String, dynamic>) {
-                final candidateTranslation =
-                    firstTrans['text'] as String? ?? '';
-                if (candidateTranslation.isNotEmpty) {
-                  targetText = candidateTranslation;
-                  break;
-                }
-              }
-            }
-          }
-        }
-
-        final audio = _parseAudio(item);
-        if (sourceText.isNotEmpty && targetText.isNotEmpty) {
-          sentences.add(
-            TatoebaSentence(
-              id: id,
-              textSource: sourceText,
-              textTarget: targetText,
-              audioUrl: audio.$1,
-              hasAudio: audio.$2,
-              license: license,
-            ),
-          );
-        }
+      if (sourceText.isNotEmpty && targetText.isNotEmpty) {
+        sentences.add(
+          TatoebaSentence(
+            id: id,
+            textSource: sourceText,
+            textTarget: targetText,
+            audioUrl: audio.$1,
+            hasAudio: audio.$2,
+            license: license,
+          ),
+        );
       }
     }
 
-    return sentences;
+    String? nextUrl;
+    final paging = payload['paging'];
+    if (paging is Map<String, dynamic>) {
+      final hasNext = paging['has_next'] as bool? ?? false;
+      final candidateNext = paging['next'] as String?;
+      if (hasNext && candidateNext != null && candidateNext.trim().isNotEmpty) {
+        nextUrl = candidateNext.trim();
+      }
+    }
+
+    return TatoebaSearchPage(sentences: sentences, nextUrl: nextUrl);
+  }
+
+  /// Recherche des phrases bilingues sur Tatoeba v1 (sans clé API). La paire
+  /// [from]/[to] est dérivée des réglages par les appelants : langue apprise
+  /// (contenu) → langue d'interface (traduction, Issue 73).
+  Future<List<TatoebaSentence>> searchSentences({
+    required String from,
+    required String to,
+    String query = '',
+    bool random = true,
+    int pageSize = 20,
+    int wordCountMin = 3,
+    int wordCountMax = 15,
+  }) async {
+    final page = await searchSentencesPage(
+      from: from,
+      to: to,
+      query: query,
+      random: random,
+      pageSize: pageSize,
+      wordCountMin: wordCountMin,
+      wordCountMax: wordCountMax,
+    );
+    return page.sentences;
+  }
+
+  /// Recherche multi-mots en syntaxe OR ManticoreSearch (`mot1|mot2|...`) sur
+  /// l'API v1 : permet de ramener jusqu'à 50 phrases couvrant un lot de mots
+  /// cibles en une seule requête HTTP.
+  Future<List<TatoebaSentence>> searchSentencesForWords({
+    required List<String> words,
+    required String from,
+    required String to,
+    int limit = maxPageSize,
+    bool random = true,
+    int wordCountMin = 4,
+    int wordCountMax = 15,
+  }) async {
+    final formatted = <String>[];
+    for (final raw in words) {
+      final clean = raw.trim();
+      if (clean.isEmpty) continue;
+      if (clean.contains('-') || clean.contains(' ')) {
+        formatted.add('"$clean"');
+      } else {
+        formatted.add(clean);
+      }
+    }
+    if (formatted.isEmpty) return const [];
+
+    return searchSentences(
+      from: from,
+      to: to,
+      query: formatted.join('|'),
+      random: random,
+      pageSize: limit,
+      wordCountMin: wordCountMin,
+      wordCountMax: wordCountMax,
+    );
+  }
+
+  String _parseTranslation(dynamic translations, {required String to}) {
+    if (translations is! List || translations.isEmpty) return '';
+
+    String? fallback;
+    for (final entry in translations) {
+      if (entry is Map<String, dynamic>) {
+        final text = (entry['text'] as String? ?? '').trim();
+        if (text.isEmpty) continue;
+        final lang = (entry['lang'] as String?)?.trim().toLowerCase();
+        if (lang != null && lang.isNotEmpty && lang != to.toLowerCase()) {
+          continue;
+        }
+        if (entry['is_direct'] == true) {
+          return text;
+        }
+        fallback ??= text;
+      } else if (entry is List && entry.isNotEmpty) {
+        // Compatibilité descendante si un mock utilise encore le format v0.
+        final firstTrans = entry.first;
+        if (firstTrans is Map<String, dynamic>) {
+          final text = (firstTrans['text'] as String? ?? '').trim();
+          if (text.isNotEmpty) {
+            fallback ??= text;
+          }
+        }
+      }
+    }
+    return fallback ?? '';
   }
 
   /// Extrait la présence d'audio et son URL de téléchargement depuis la
@@ -236,7 +335,8 @@ class TatoebaService {
       if (audio is! Map<String, dynamic>) continue;
       final download = audio['download_url'] as String?;
       if (download == null || download.isEmpty) continue;
-      final url = download.startsWith('http') ? download : 'https://tatoeba.org$download';
+      final url =
+          download.startsWith('http') ? download : 'https://api.tatoeba.org$download';
       return (url, true);
     }
     return (null, false);
@@ -406,7 +506,7 @@ class TatoebaService {
         inDb = await wordRepository.wordExists(token, language: language);
       }
       final score = _frequencyService.getFrequencyScore(token, language: language);
-      final level = _frequencyService.determineLevel(token, language: language);
+      final level = WordFrequencyService.levelForScore(score);
       final category = _categorizerService.categorizeWord(token, contextSentence: sentence);
 
       candidates.add(
