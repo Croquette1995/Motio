@@ -33,8 +33,28 @@ class _QueryFirstTatoebaService extends TatoebaService {
     int wordCountMin = 3,
     int wordCountMax = 12,
   }) async {
-    randomFetches++;
-    return const [];
+    final clean = query.trim();
+    if (clean.isEmpty) {
+      randomFetches++;
+      return const [];
+    }
+    final words = clean
+        .split('|')
+        .map((w) => w.replaceAll('"', '').trim())
+        .where((w) => w.isNotEmpty);
+    final results = <TatoebaSentence>[];
+    for (final word in words) {
+      results.addAll(
+        await getExamplesForWord(
+          word: word,
+          from: from,
+          to: to,
+          limit: pageSize,
+          random: random,
+        ),
+      );
+    }
+    return results;
   }
 
   @override
@@ -899,8 +919,8 @@ void main() {
       final started = <String>[];
       var callCount = 0;
 
-      final concurrentTatoeba = _ConcurrentStubTatoeba((word) {
-        started.add(word);
+      final concurrentTatoeba = _ConcurrentStubTatoeba((query) {
+        started.add(query);
         callCount++;
         final completer = Completer<List<TatoebaSentence>>();
         gates.add(completer);
@@ -924,18 +944,100 @@ void main() {
         isCancelled: () => cancelled,
       );
 
-      // Laisse la première vague (3 requêtes concurrentes) démarrer et la 1re compléter.
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);
       expect(started.length, greaterThanOrEqualTo(3),
           reason: 'la concurrence bornée lance le pool Tatoeba en parallèle');
 
       cancelled = true;
-      gates[1].complete(const []);
+      for (final gate in gates) {
+        if (!gate.isCompleted) {
+          gate.complete(const []);
+        }
+      }
 
       final result = await runFuture;
       expect(result.status, EnrichmentRunStatus.cancelled);
-      expect(result.addedWords, 1);
+      expect(result.addedWords, 0);
+    });
+
+    test('pipelined OR-batching overlaps Tatoeba prefetch with Wiktionary and cancels immediately',
+        () async {
+      final startedQueries = <String>[];
+      final prefetchGate = Completer<List<TatoebaSentence>>();
+      var call = 0;
+
+      final tatoeba = _ConcurrentStubTatoeba((query) {
+        startedQueries.add(query);
+        call++;
+        if (call == 1) {
+          return Future.value([sentenceOf('the dog is very happy')]);
+        }
+        return prefetchGate.future;
+      });
+
+      var cancelled = false;
+      final wiktionaryGate = Completer<String?>();
+      final service = VocabEnrichmentService(
+        wordRepository: repo,
+        tatoebaService: tatoeba,
+        translationResolver: (term) async {
+          if (term == 'dog') {
+            return wiktionaryGate.future;
+          }
+          return 'trad-$term';
+        },
+      );
+
+      final runFuture = service.runToQuota(
+        level: CefrLevel.a1,
+        quotaOverride: 30,
+        isCancelled: () => cancelled,
+      );
+
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(startedQueries, hasLength(2),
+          reason: 'le 2e lot OR Tatoeba démarre en parallèle de Wiktionary');
+      expect(startedQueries.first, contains('|'),
+          reason: 'les cibles sont groupées en requête OR ManticoreSearch');
+
+      cancelled = true;
+      wiktionaryGate.complete('chien');
+
+      // Annulation immédiate sans attendre prefetchGate !
+      final result = await runFuture;
+      expect(result.status, EnrichmentRunStatus.cancelled);
+    });
+
+    test('clean B2 target queue skips lemma-promoted A1/A2/B1 forms like actresses/authored',
+        () async {
+      final existingB2 = await repo.getWordsByLevel('B2');
+      final capturedQueries = <String>[];
+      final tatoeba = _ConcurrentStubTatoeba((query) async {
+        capturedQueries.add(query);
+        return [
+          sentenceOf('my ancestor wore botanical attire for the autograph'),
+        ];
+      });
+
+      final service = VocabEnrichmentService(
+        wordRepository: repo,
+        tatoebaService: tatoeba,
+        translationResolver: quickTranslation,
+      );
+
+      await service.runToQuota(
+        level: CefrLevel.b2,
+        quotaOverride: existingB2.length + 10,
+        maxBatches: 1,
+      );
+
+      expect(capturedQueries, isNotEmpty);
+      final firstBatchTargets = capturedQueries.first.split('|').toSet();
+      expect(firstBatchTargets, isNot(contains('actresses')));
+      expect(firstBatchTargets, isNot(contains('authored')));
+      expect(firstBatchTargets, isNot(contains('ae')));
     });
 
     test('DriftWordRepository.addWordsBatch persists words and WordProgress rows',
@@ -971,7 +1073,7 @@ void main() {
 }
 
 class _ConcurrentStubTatoeba extends TatoebaService {
-  final Future<List<TatoebaSentence>> Function(String word) onFetch;
+  final Future<List<TatoebaSentence>> Function(String query) onFetch;
 
   _ConcurrentStubTatoeba(this.onFetch);
 
@@ -994,6 +1096,6 @@ class _ConcurrentStubTatoeba extends TatoebaService {
     int pageSize = 5,
     int wordCountMin = 3,
     int wordCountMax = 12,
-  }) async =>
-      const [];
+  }) =>
+      onFetch(query);
 }

@@ -116,8 +116,13 @@ class WordFrequencyService {
     final exact = _exactCache[lang];
     if (exact == null) return null;
 
-    final plain = _stripDiacritics(clean);
-    final surfaceHit = exact[clean] ?? _foldedCache[lang]?[plain];
+    var surfaceHit = exact[clean];
+    if (surfaceHit == null) {
+      final folded = _foldedCache[lang];
+      if (folded != null && folded.isNotEmpty) {
+        surfaceHit = folded[_stripDiacritics(clean)];
+      }
+    }
 
     final lemma = lemmatizeVerified(
       clean,
@@ -127,8 +132,13 @@ class WordFrequencyService {
           : null,
     );
     if (lemma == clean) return surfaceHit;
-    final lemmaPlain = _stripDiacritics(lemma);
-    final lemmaHit = exact[lemma] ?? _foldedCache[lang]?[lemmaPlain];
+    var lemmaHit = exact[lemma];
+    if (lemmaHit == null) {
+      final folded = _foldedCache[lang];
+      if (folded != null && folded.isNotEmpty) {
+        lemmaHit = folded[_stripDiacritics(lemma)];
+      }
+    }
     if (surfaceHit != null && lemmaHit != null) {
       return surfaceHit > lemmaHit ? surfaceHit : lemmaHit;
     }
@@ -161,9 +171,8 @@ class WordFrequencyService {
     }
   }
 
-  /// Détermine le niveau CECRL (A1, A2, B1, B2) à partir du score de fréquence
-  CefrLevel determineLevel(String term, {String language = 'en'}) {
-    final score = getFrequencyScore(term, language: language);
+  /// Déduit le niveau CECRL depuis un score Zipf déjà calculé.
+  static CefrLevel levelForScore(double score) {
     if (score >= CefrLevel.a1.minZipf) {
       return CefrLevel.a1;
     } else if (score >= CefrLevel.a2.minZipf) {
@@ -173,6 +182,11 @@ class WordFrequencyService {
     } else {
       return CefrLevel.b2;
     }
+  }
+
+  /// Détermine le niveau CECRL (A1, A2, B1, B2) à partir du score de fréquence
+  CefrLevel determineLevel(String term, {String language = 'en'}) {
+    return levelForScore(getFrequencyScore(term, language: language));
   }
 
   /// Mots de la wordlist embarquée classés au niveau [level], triés par Zipf

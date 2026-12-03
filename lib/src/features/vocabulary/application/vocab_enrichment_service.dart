@@ -171,31 +171,30 @@ class VocabEnrichmentService {
     return result;
   }
 
-  /// Pipeline automatique d'enrichissement, boucle query-first (Issue 33) :
-  /// les mots-cibles manquants du niveau actif (wordlist embarquée Issue 31,
-  /// round-robin par domaine) sont servis en priorité via des requêtes Tatoeba
-  /// ciblées en concurrence bornée, avec une part de tirage aléatoire conservée
-  /// (1 lot aléatoire tous les [randomBatchEvery] lots ciblés).
+  /// Pipeline automatique d'enrichissement sur Tatoeba API v1 :
+  /// - cible les mots manquants du niveau actif (wordlist embarquée Issue 31,
+  ///   filtrée pour exclure les formes dont le lemme appartient à un autre
+  ///   niveau CECRL) par paquets OR ManticoreSearch ([orBatchSize], `limit=50`) ;
+  /// - extrait opportunément tous les candidats du niveau présents dans les
+  ///   50 phrases reçues, puis recouvre le reste via tirage aléatoire paginé ;
+  /// - recouvre les appels Wiktionary batch avec le fetch Tatoeba suivant dès
+  ///   que la vague courante ne couvre pas encore tout le reliquat.
   ///
-  /// Parking : un mot-cible sans phrase acceptable (`200 OK`, `[]`) est essayé
-  /// une fois puis mis de côté sans incrémenter [consecutiveNetworkErrors] ;
-  /// seules les vraies erreurs HTTP/réseau ([TatoebaFetchException]) comptent
-  /// vers [EnrichmentRunStatus.networkError].
-  ///
-  /// Idempotent : les mots déjà en base (seeds, runs précédents, run en cours)
-  /// ne sont jamais re-traités. Résilient : les ajouts sont persistés par batch
-  /// et l'appelant peut interrompre à tout moment via [isCancelled].
+  /// Concurrence : Tatoeba limitant chaque client à ~1 requête / 3 s,
+  /// [tatoebaConcurrency] vaut `1` par défaut afin d'éviter l'accumulation de
+  /// latence et les timeouts en cascade.
   Future<EnrichmentRunResult> runToQuota({
     required CefrLevel level,
     void Function(EnrichmentProgress progress)? onProgress,
     bool Function()? isCancelled,
-    int batchSize = 20,
+    int batchSize = TatoebaService.maxPageSize,
+    int orBatchSize = 40,
     int maxConsecutiveNetworkErrors = 3,
     @Deprecated('Use maxConsecutiveNetworkErrors instead')
     int? maxConsecutiveEmptyFetches,
     int maxBatches = 800,
-    int randomBatchEvery = 5,
-    int tatoebaConcurrency = 3,
+    int randomBatchEvery = 8,
+    int tatoebaConcurrency = 1,
     int? quotaOverride,
     String language = 'en',
     String interfaceLanguage = 'fr',
@@ -204,6 +203,8 @@ class VocabEnrichmentService {
     final maxNetworkErrors =
         (maxConsecutiveEmptyFetches ?? maxConsecutiveNetworkErrors).clamp(1, 100);
     final concurrencyLimit = tatoebaConcurrency.clamp(1, 8);
+    final effectiveBatchSize = batchSize.clamp(1, TatoebaService.maxPageSize);
+    final effectiveOrSize = orBatchSize.clamp(1, 60);
 
     // Paire Tatoeba dérivée des réglages (Issue 73) : langue apprise (contenu)
     // → langue d'interface (traduction).
@@ -241,6 +242,7 @@ class VocabEnrichmentService {
     var batchesSinceRandom = 0;
     final addedTerms = <String>{};
     final storedTerms = <String>{};
+    final targetAttempts = <String, int>{};
 
     report(added, sentencesAnalyzed);
 
@@ -250,31 +252,30 @@ class VocabEnrichmentService {
 
     final hasWordlist = WordFrequencyService.wordlistSize(language) > 0;
     final knownCheck = _knownWordChecker(language);
+    final minWords = qualityFilter.minWordsFor(level);
+    final maxWords = qualityFilter.maxWordsFor(level);
+    String? nextRandomPageUrl;
 
-    final inFlight = <Future<void>>{};
-    final completed = <({
+    Future<({
       bool isRandom,
+      List<String> queriedBatch,
       List<TatoebaSentence> sentences,
       TatoebaFetchException? error,
-    })>[];
-    Completer<void>? readySignal;
-
-    void notifyReady() {
-      final signal = readySignal;
-      if (signal != null && !signal.isCompleted) {
-        signal.complete();
-      }
-    }
-
-    void scheduleNextFetch() {
+    })> executeFetch() async {
       final useRandomBatch =
           (randomBatchEvery > 0 && batchesSinceRandom >= randomBatchEvery) ||
               targetQueue.isEmpty;
-      final String? target =
-          (!useRandomBatch && targetQueue.isNotEmpty)
-              ? targetQueue.removeAt(0)
-              : null;
-      final isRandom = target == null;
+
+      final targets = <String>[];
+      if (!useRandomBatch) {
+        while (targets.length < effectiveOrSize && targetQueue.isNotEmpty) {
+          final candidate = targetQueue.removeAt(0);
+          if (!knownForms.contains(candidate)) {
+            targets.add(candidate);
+          }
+        }
+      }
+      final isRandom = targets.isEmpty;
       if (isRandom) {
         batchesSinceRandom = 0;
       } else {
@@ -282,38 +283,108 @@ class VocabEnrichmentService {
       }
       batches++;
 
-      late final Future<void> task;
-      task = (target != null
-              ? tatoebaService.getExamplesForWord(
-                  word: target,
-                  from: tatoebaFrom,
-                  to: tatoebaTo,
-                  limit: batchSize,
-                )
-              : tatoebaService.searchSentences(
-                  from: tatoebaFrom,
-                  to: tatoebaTo,
-                  random: true,
-                  pageSize: batchSize,
-                ))
-          .then(
-        (sentences) {
-          completed.add((isRandom: isRandom, sentences: sentences, error: null));
-        },
-        onError: (Object err, StackTrace _) {
-          final fetchErr = err is TatoebaFetchException
-              ? err
-              : TatoebaFetchException('Tatoeba fetch failed: $err', cause: err);
-          completed.add(
-            (isRandom: isRandom, sentences: const [], error: fetchErr),
+      try {
+        if (isRandom) {
+          if (nextRandomPageUrl != null) {
+            final page = await tatoebaService.searchSentencesPage(
+              from: tatoebaFrom,
+              to: tatoebaTo,
+              random: true,
+              pageSize: effectiveBatchSize,
+              wordCountMin: minWords,
+              wordCountMax: maxWords,
+              nextPageUrl: nextRandomPageUrl,
+            );
+            nextRandomPageUrl = page.nextUrl;
+            return (
+              isRandom: true,
+              queriedBatch: const <String>[],
+              sentences: page.sentences,
+              error: null,
+            );
+          }
+          final sentences = await tatoebaService.searchSentences(
+            from: tatoebaFrom,
+            to: tatoebaTo,
+            random: true,
+            pageSize: effectiveBatchSize,
+            wordCountMin: minWords,
+            wordCountMax: maxWords,
           );
-        },
-      ).whenComplete(() {
-        inFlight.remove(task);
-        notifyReady();
-      });
-      inFlight.add(task);
+          return (
+            isRandom: true,
+            queriedBatch: const <String>[],
+            sentences: sentences,
+            error: null,
+          );
+        }
+
+        final sentences = targets.length == 1
+            ? await tatoebaService.getExamplesForWord(
+                word: targets.single,
+                from: tatoebaFrom,
+                to: tatoebaTo,
+                limit: effectiveBatchSize,
+              )
+            : await tatoebaService.searchSentencesForWords(
+                words: targets,
+                from: tatoebaFrom,
+                to: tatoebaTo,
+                limit: effectiveBatchSize,
+                random: true,
+                wordCountMin: minWords,
+                wordCountMax: maxWords,
+              );
+        return (
+          isRandom: false,
+          queriedBatch: targets,
+          sentences: sentences,
+          error: null,
+        );
+      } on TatoebaFetchException catch (e) {
+        return (
+          isRandom: isRandom,
+          queriedBatch: targets,
+          sentences: const <TatoebaSentence>[],
+          error: e,
+        );
+      } catch (e) {
+        return (
+          isRandom: isRandom,
+          queriedBatch: targets,
+          sentences: const <TatoebaSentence>[],
+          error: TatoebaFetchException('Tatoeba fetch failed: $e', cause: e),
+        );
+      }
     }
+
+    Future<List<({
+      bool isRandom,
+      List<String> queriedBatch,
+      List<TatoebaSentence> sentences,
+      TatoebaFetchException? error,
+    })>> fetchWave(int count) async {
+      if (count <= 1) {
+        return [await executeFetch()];
+      }
+      final futures = <Future<({
+        bool isRandom,
+        List<String> queriedBatch,
+        List<TatoebaSentence> sentences,
+        TatoebaFetchException? error,
+      })>>[];
+      for (var i = 0; i < count && batches < maxBatches; i++) {
+        futures.add(executeFetch());
+      }
+      return Future.wait(futures);
+    }
+
+    Future<List<({
+      bool isRandom,
+      List<String> queriedBatch,
+      List<TatoebaSentence> sentences,
+      TatoebaFetchException? error,
+    })>>? prefetchedWave;
 
     while (added < remaining) {
       if (isCancelled?.call() ?? false) {
@@ -325,8 +396,18 @@ class VocabEnrichmentService {
         );
       }
 
-      if (completed.isEmpty) {
-        if (inFlight.isEmpty && batches >= maxBatches) {
+      final List<({
+        bool isRandom,
+        List<String> queriedBatch,
+        List<TatoebaSentence> sentences,
+        TatoebaFetchException? error,
+      })> readyBatch;
+
+      if (prefetchedWave != null) {
+        readyBatch = await prefetchedWave;
+        prefetchedWave = null;
+      } else {
+        if (batches >= maxBatches) {
           return EnrichmentRunResult(
             status: EnrichmentRunStatus.sourceExhausted,
             addedWords: added,
@@ -337,41 +418,33 @@ class VocabEnrichmentService {
                 'quota. Les ajouts sont conservés : relance plus tard pour compléter.',
           );
         }
-
         final remainingNeeded = remaining - added;
         final errorBudget = maxNetworkErrors - consecutiveNetworkErrors;
-        var targetInFlight = consecutiveNetworkErrors > 0
+        var waveSize = consecutiveNetworkErrors > 0
             ? 1
             : (concurrencyLimit < errorBudget ? concurrencyLimit : errorBudget);
-        if (remainingNeeded < targetInFlight) {
-          targetInFlight = remainingNeeded;
-        }
-        if (targetInFlight < 1) targetInFlight = 1;
-
-        while (inFlight.length < targetInFlight &&
-            batches < maxBatches &&
-            completed.isEmpty) {
-          scheduleNextFetch();
-        }
-
-        if (completed.isEmpty && inFlight.isNotEmpty) {
-          readySignal = Completer<void>();
-          await readySignal.future;
-          readySignal = null;
-        }
-        continue;
+        if (remainingNeeded < waveSize) waveSize = remainingNeeded;
+        if (waveSize < 1) waveSize = 1;
+        readyBatch = await fetchWave(waveSize);
       }
 
-      final readyBatch = List.of(completed);
-      completed.clear();
+      if (isCancelled?.call() ?? false) {
+        return EnrichmentRunResult(
+          status: EnrichmentRunStatus.cancelled,
+          addedWords: added,
+          targetWords: quota,
+          sentencesAnalyzed: sentencesAnalyzed,
+        );
+      }
 
       var hadAnySuccess = false;
-      var errorCountInBatch = 0;
+      var hadAnyError = false;
       final selectedWaveSentences = <TatoebaSentence>[];
+      final requeueCandidates = <String>[];
 
       for (final item in readyBatch) {
         if (item.error != null) {
-          errorCountInBatch++;
+          hadAnyError = true;
           continue;
         }
         hadAnySuccess = true;
@@ -385,17 +458,23 @@ class VocabEnrichmentService {
             qualityFilter.selectDiverseBatch(
               item.sentences,
               level: level,
-              maxSentences: batchSize,
+              maxSentences: effectiveBatchSize,
               language: language,
             ),
           );
+          // Si Tatoeba a plafonné la réponse à 50 phrases, certains mots du lot
+          // OR ont pu être éclipsés : on pourra les remettre une fois en queue.
+          if (item.queriedBatch.length > 1 &&
+              item.sentences.length >= (effectiveBatchSize - 5).clamp(1, 50)) {
+            requeueCandidates.addAll(item.queriedBatch);
+          }
         }
       }
 
       if (hadAnySuccess) {
         consecutiveNetworkErrors = 0;
-      } else if (errorCountInBatch > 0) {
-        consecutiveNetworkErrors += errorCountInBatch;
+      } else if (hadAnyError) {
+        consecutiveNetworkErrors++;
         if (consecutiveNetworkErrors >= maxNetworkErrors) {
           return EnrichmentRunResult(
             status: EnrichmentRunStatus.networkError,
@@ -427,123 +506,158 @@ class VocabEnrichmentService {
       final sentences = qualityFilter.deduplicate(selectedWaveSentences);
       if (sentences.isEmpty) continue;
 
-      var sentenceIdx = 0;
-      while (sentenceIdx < sentences.length && added < remaining) {
+      final needed = remaining - added;
+      final pending = <({
+        ExtractedCandidateWord candidate,
+        TatoebaSentence sentence,
+        String cardTerm,
+        String lemma,
+      })>[];
+      final seenInWave = <String>{};
+
+      for (final sentence in sentences) {
         if (isCancelled?.call() ?? false) break;
+        if (pending.length >= needed && requeueCandidates.isEmpty) break;
+        sentencesAnalyzed++;
+        report(added, sentencesAnalyzed);
 
-        final pending = <({
-          ExtractedCandidateWord candidate,
-          TatoebaSentence sentence,
-          String cardTerm,
-          String lemma,
-        })>[];
-        final needed = remaining - added;
+        final candidates = await tatoebaService.analyzeSentenceWords(
+          sentence: sentence.textSource,
+          wordRepository: wordRepository,
+          language: language,
+          knownForms: knownForms,
+        );
 
-        while (sentenceIdx < sentences.length && pending.length < needed) {
-          if (isCancelled?.call() ?? false) break;
-          final sentence = sentences[sentenceIdx++];
-          sentencesAnalyzed++;
-          report(added, sentencesAnalyzed);
+        for (final candidate in candidates) {
+          final term = candidate.term.trim().toLowerCase();
+          seenInWave.add(term);
+          if (candidate.estimatedLevel != level) continue;
+          if (candidate.isAlreadyInDb) continue;
+          if (!addedTerms.add(candidate.term)) continue;
 
-          final candidates = await tatoebaService.analyzeSentenceWords(
-            sentence: sentence.textSource,
-            wordRepository: wordRepository,
+          final lemma = lemmatizeVerified(
+            term,
             language: language,
-            knownForms: knownForms,
+            isKnownWord: knownCheck,
           );
+          seenInWave.add(lemma);
+          final termKnown =
+              WordFrequencyService.isKnownWord(term, language: language);
+          final lemmaKnown = lemma != term &&
+              WordFrequencyService.isKnownWord(lemma, language: language);
+          if (hasWordlist && !termKnown && !lemmaKnown) continue;
 
-          for (final candidate in candidates) {
-            if (candidate.estimatedLevel != level) continue;
-            if (candidate.isAlreadyInDb) continue;
-            if (!addedTerms.add(candidate.term)) continue;
+          final cardTerm =
+              (lemma != term && (!hasWordlist || lemmaKnown)) ? lemma : term;
+          if (!storedTerms.add(cardTerm)) continue;
 
-            final term = candidate.term.trim().toLowerCase();
-            final lemma = lemmatizeVerified(
-              term,
-              language: language,
-              isKnownWord: knownCheck,
-            );
-            final termKnown =
-                WordFrequencyService.isKnownWord(term, language: language);
-            final lemmaKnown = lemma != term &&
-                WordFrequencyService.isKnownWord(lemma, language: language);
-            if (hasWordlist && !termKnown && !lemmaKnown) continue;
-
-            final cardTerm =
-                (lemma != term && (!hasWordlist || lemmaKnown)) ? lemma : term;
-            if (!storedTerms.add(cardTerm)) continue;
-
-            pending.add((
-              candidate: candidate,
-              sentence: sentence,
-              cardTerm: cardTerm,
-              lemma: lemma,
-            ));
-          }
-        }
-
-        if (pending.isEmpty) continue;
-        if (isCancelled?.call() ?? false) break;
-
-        final termsToResolve = <String>[];
-        for (final item in pending) {
-          final preTranslated = item.candidate.translation?.trim() ?? '';
-          if (preTranslated.isEmpty) {
-            termsToResolve.add(item.cardTerm);
-          }
-        }
-
-        final translationsMap = termsToResolve.isNotEmpty
-            ? await resolveTranslationsBatch(
-                termsToResolve,
-                language: language,
-              )
-            : const <String, String?>{};
-
-        if (isCancelled?.call() ?? false) break;
-
-        final toInsert = <WordBatchEntry>[];
-        final insertedMeta = <({String cardTerm, String lemma, String surface})>[];
-
-        for (final item in pending) {
-          if (toInsert.length >= remaining - added) break;
-          final preTranslated = item.candidate.translation?.trim() ?? '';
-          final translation = preTranslated.isNotEmpty
-              ? preTranslated
-              : (translationsMap[item.cardTerm]?.trim() ?? '');
-          if (translation.isEmpty) continue;
-
-          toInsert.add(
-            WordBatchEntry(
-              term: item.cardTerm,
-              translation: translation,
-              contextSentence: item.sentence.textSource,
-              category: item.candidate.suggestedCategory ?? 'Daily Life & Home',
-              level: level.code,
-              language: language,
-              targetLanguage: interfaceLanguage,
-              pos: item.candidate.pos ?? 'noun',
-              frequencyScore: item.candidate.frequencyScore,
-              lemma: item.lemma,
-            ),
-          );
-          insertedMeta.add((
-            cardTerm: item.cardTerm,
-            lemma: item.lemma,
-            surface: item.candidate.term.trim().toLowerCase(),
+          pending.add((
+            candidate: candidate,
+            sentence: sentence,
+            cardTerm: cardTerm,
+            lemma: lemma,
           ));
         }
+      }
 
-        if (toInsert.isNotEmpty) {
-          final persisted = await wordRepository.addWordsBatch(toInsert);
-          for (final meta in insertedMeta) {
-            knownForms.add(meta.cardTerm);
-            knownForms.add(meta.lemma);
-            knownForms.add(meta.surface);
+      if (requeueCandidates.isNotEmpty) {
+        for (final target in requeueCandidates) {
+          if (!seenInWave.contains(target) && !knownForms.contains(target)) {
+            final tries = (targetAttempts[target] ?? 0) + 1;
+            targetAttempts[target] = tries;
+            if (tries < 2) {
+              targetQueue.add(target);
+            }
           }
-          added += persisted.length;
-          report(added, sentencesAnalyzed);
         }
+      }
+
+      if (isCancelled?.call() ?? false) {
+        return EnrichmentRunResult(
+          status: EnrichmentRunStatus.cancelled,
+          addedWords: added,
+          targetWords: quota,
+          sentencesAnalyzed: sentencesAnalyzed,
+        );
+      }
+
+      if (pending.isEmpty) continue;
+
+      // Recouvrement producteur/consommateur : tant que cette vague ne couvre
+      // pas tout le reliquat, on lance la requête Tatoeba suivante en parallèle
+      // de la résolution Wiktionary + écriture SQLite.
+      if (concurrencyLimit == 1 &&
+          added + pending.length < remaining &&
+          batches < maxBatches &&
+          !(isCancelled?.call() ?? false)) {
+        prefetchedWave = fetchWave(1);
+      }
+
+      final termsToResolve = <String>[];
+      for (final item in pending) {
+        final preTranslated = item.candidate.translation?.trim() ?? '';
+        if (preTranslated.isEmpty) {
+          termsToResolve.add(item.cardTerm);
+        }
+      }
+
+      final translationsMap = termsToResolve.isNotEmpty
+          ? await resolveTranslationsBatch(
+              termsToResolve,
+              language: language,
+            )
+          : const <String, String?>{};
+
+      if (isCancelled?.call() ?? false) {
+        return EnrichmentRunResult(
+          status: EnrichmentRunStatus.cancelled,
+          addedWords: added,
+          targetWords: quota,
+          sentencesAnalyzed: sentencesAnalyzed,
+        );
+      }
+
+      final toInsert = <WordBatchEntry>[];
+      final insertedMeta = <({String cardTerm, String lemma, String surface})>[];
+
+      for (final item in pending) {
+        if (toInsert.length >= remaining - added) break;
+        final preTranslated = item.candidate.translation?.trim() ?? '';
+        final translation = preTranslated.isNotEmpty
+            ? preTranslated
+            : (translationsMap[item.cardTerm]?.trim() ?? '');
+        if (translation.isEmpty) continue;
+
+        toInsert.add(
+          WordBatchEntry(
+            term: item.cardTerm,
+            translation: translation,
+            contextSentence: item.sentence.textSource,
+            category: item.candidate.suggestedCategory ?? 'Daily Life & Home',
+            level: level.code,
+            language: language,
+            targetLanguage: interfaceLanguage,
+            pos: item.candidate.pos ?? 'noun',
+            frequencyScore: item.candidate.frequencyScore,
+            lemma: item.lemma,
+          ),
+        );
+        insertedMeta.add((
+          cardTerm: item.cardTerm,
+          lemma: item.lemma,
+          surface: item.candidate.term.trim().toLowerCase(),
+        ));
+      }
+
+      if (toInsert.isNotEmpty) {
+        final persisted = await wordRepository.addWordsBatch(toInsert);
+        for (final meta in insertedMeta) {
+          knownForms.add(meta.cardTerm);
+          knownForms.add(meta.lemma);
+          knownForms.add(meta.surface);
+        }
+        added += persisted.length;
+        report(added, sentencesAnalyzed);
       }
     }
 
@@ -575,30 +689,31 @@ class VocabEnrichmentService {
     }
 
     const frequencyService = WordFrequencyService();
+    final hasWordlist = WordFrequencyService.wordlistSize(language) > 0;
     // Les contractions (it's, don't…) sont exclues : l'extraction de candidats
     // sépare l'apostrophe, elles ne seraient jamais retrouvées dans une phrase.
     final seenLemmas = <String>{};
     final candidates = frequencyService.wordsAtLevel(level, language: language)
+        .where((word) => level != CefrLevel.b2 || word.length >= 3)
         .where((word) => !SentenceQualityFilter.stopwordsFor(language).contains(word))
         .where((word) => !word.contains("'") && !word.contains("’"))
-        .where((word) =>
-            !knownForms.contains(word) &&
-            !knownForms.contains(
-              lemmatizeVerified(
-                word,
-                language: language,
-                isKnownWord: knownCheck,
-              ),
-            ))
-        // Une seule cible par lemme : la fiche est de toute façon créée sur
-        // le lemme, « make » et « made » ne valent qu'une requête.
-        .where((word) => seenLemmas.add(
-              lemmatizeVerified(
-                word,
-                language: language,
-                isKnownWord: knownCheck,
-              ),
-            ))
+        .where((word) {
+          final lemma = lemmatizeVerified(
+            word,
+            language: language,
+            isKnownWord: knownCheck,
+          );
+          if (knownForms.contains(word) || knownForms.contains(lemma)) {
+            return false;
+          }
+          // Exclut les formes dont le lemme est promu à un autre niveau
+          // (ex. « actresses » B2 -> « actress » A2) pour éviter des requêtes à vide.
+          if (hasWordlist &&
+              frequencyService.determineLevel(word, language: language) != level) {
+            return false;
+          }
+          return seenLemmas.add(lemma);
+        })
         .toList();
 
     final byDomain = <String, List<String>>{};

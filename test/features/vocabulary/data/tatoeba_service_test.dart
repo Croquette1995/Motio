@@ -345,6 +345,116 @@ void main() {
       );
     });
 
+    test('parses API v1 payload, prefers direct translation, handles audios and paging cursor',
+        () async {
+      final requestedUrls = <String>[];
+      final requestedParams = <Map<String, dynamic>>[];
+      final dio = Dio();
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            requestedUrls.add(options.path);
+            requestedParams.add(Map<String, dynamic>.from(options.queryParameters));
+            if (options.path.contains('after=')) {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'data': [
+                      {
+                        'id': 200,
+                        'text': 'Page two sentence.',
+                        'lang': 'eng',
+                        'translations': [
+                          {'id': 201, 'text': 'Phrase page deux.', 'lang': 'fra', 'is_direct': true},
+                        ],
+                      },
+                    ],
+                    'paging': {'has_next': false, 'next': null},
+                  },
+                ),
+              );
+            }
+            return handler.resolve(
+              Response(
+                requestOptions: options,
+                statusCode: 200,
+                data: {
+                  'data': [
+                    {
+                      'id': 42,
+                      'text': 'The cat sleeps well.',
+                      'lang': 'eng',
+                      'license': 'CC BY 2.0 FR',
+                      'translations': [
+                        {'id': 1, 'text': 'Traduction indirecte.', 'lang': 'fra', 'is_direct': false},
+                        {'id': 2, 'text': 'Le chat dort bien.', 'lang': 'fra', 'is_direct': true},
+                      ],
+                      'audios': [
+                        {'id': 99, 'download_url': 'https://api.tatoeba.org/v1/audios/99/file'},
+                      ],
+                    },
+                  ],
+                  'paging': {
+                    'has_next': true,
+                    'next': 'https://api.tatoeba.org/v1/sentences?after=cursor123',
+                  },
+                },
+              ),
+            );
+          },
+        ),
+      );
+
+      final v1Service = TatoebaService(dio: dio, retryBaseDelay: Duration.zero);
+      final page1 = await v1Service.searchSentencesPage(
+        from: 'eng',
+        to: 'fra',
+        random: true,
+        pageSize: 50,
+        wordCountMin: 4,
+        wordCountMax: 12,
+      );
+
+      expect(requestedUrls.first, '/sentences');
+      expect(requestedParams.first['lang'], 'eng');
+      expect(requestedParams.first['trans:lang'], 'fra');
+      expect(requestedParams.first['showtrans:lang'], 'fra');
+      expect(requestedParams.first['word_count'], '4-12');
+      expect(requestedParams.first['limit'], 50);
+      expect(requestedParams.first.containsKey('include'), isFalse);
+      expect(page1.sentences, hasLength(1));
+      expect(page1.sentences.first.textTarget, 'Le chat dort bien.');
+      expect(page1.sentences.first.hasAudio, isTrue);
+      expect(page1.sentences.first.audioUrl, 'https://api.tatoeba.org/v1/audios/99/file');
+      expect(page1.nextUrl, 'https://api.tatoeba.org/v1/sentences?after=cursor123');
+
+      final page2 = await v1Service.searchSentencesPage(
+        from: 'eng',
+        to: 'fra',
+        nextPageUrl: page1.nextUrl,
+      );
+      expect(requestedUrls.last, 'https://api.tatoeba.org/v1/sentences?after=cursor123');
+      expect(page2.sentences.single.textSource, 'Page two sentence.');
+      expect(page2.nextUrl, isNull);
+
+      await v1Service.searchSentencesForWords(
+        words: ['ancestor', 'well-known', 'barley'],
+        from: 'eng',
+        to: 'fra',
+      );
+      expect(requestedParams.last['q'], 'ancestor|"well-known"|barley');
+
+      await v1Service.searchSentencesPage(
+        from: 'eng',
+        to: 'fra',
+        query: 'cat',
+        includeAudios: true,
+      );
+      expect(requestedParams.last['include'], 'audios');
+    });
+
     test('analyzeSentenceWords skips wordRepository.wordExists when knownForms is passed',
         () async {
       final candidates = await service.analyzeSentenceWords(
