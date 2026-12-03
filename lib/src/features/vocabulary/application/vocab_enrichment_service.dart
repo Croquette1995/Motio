@@ -4,6 +4,7 @@ import '../../settings/domain/cefr_level.dart';
 import '../data/tatoeba_service.dart';
 import '../domain/word_frequency_service.dart';
 import '../data/wiktionary_service.dart';
+import '../domain/contextual_pos_tagger.dart';
 import '../domain/i_word_repository.dart';
 import '../domain/lemmatizer.dart';
 import '../domain/sentence_quality_filter.dart';
@@ -102,6 +103,31 @@ class VocabEnrichmentService {
     List<String> terms, {
     String language = 'en',
   }) async {
+    final detailed = await resolveTranslationsDetailedBatch(
+      terms,
+      language: language,
+    );
+    final result = <String, String?>{};
+    for (final entry in detailed.entries) {
+      String? first;
+      for (final item in entry.value) {
+        final cleaned = item.term.trim();
+        if (cleaned.isNotEmpty) {
+          first = cleaned;
+          break;
+        }
+      }
+      result[entry.key] = first;
+    }
+    return result;
+  }
+
+  /// Résolution batch détaillée conservant la catégorie grammaticale (`pos`)
+  /// de chaque traduction Wiktionnaire pour désambiguïser noms et verbes.
+  Future<Map<String, List<WordTranslation>>> resolveTranslationsDetailedBatch(
+    List<String> terms, {
+    String language = 'en',
+  }) async {
     final normalizedTerms = <String>[];
     final seen = <String>{};
     for (final raw in terms) {
@@ -114,11 +140,12 @@ class VocabEnrichmentService {
 
     final external = _externalTranslationResolver;
     if (external != null) {
-      final result = <String, String?>{};
+      final result = <String, List<WordTranslation>>{};
       for (final clean in normalizedTerms) {
         final resolved = (await external(clean))?.trim();
-        result[clean] =
-            (resolved != null && resolved.isNotEmpty) ? resolved : null;
+        result[clean] = (resolved != null && resolved.isNotEmpty)
+            ? [WordTranslation(language: language, term: resolved)]
+            : const [];
       }
       return result;
     }
@@ -148,27 +175,78 @@ class VocabEnrichmentService {
       batchTranslations = const {};
     }
 
-    String? firstValid(List<WordTranslation>? list) {
-      if (list == null) return null;
-      for (final translation in list) {
-        final translated = translation.term.trim();
-        if (translated.isNotEmpty) return translated;
-      }
-      return null;
+    List<WordTranslation> nonEmptyOnly(List<WordTranslation>? list) {
+      if (list == null || list.isEmpty) return const [];
+      return list
+          .where((t) => t.term.trim().isNotEmpty)
+          .toList(growable: false);
     }
 
-    final result = <String, String?>{};
+    final result = <String, List<WordTranslation>>{};
     for (final clean in normalizedTerms) {
-      var translated = firstValid(batchTranslations[clean]);
-      if (translated == null) {
+      var options = nonEmptyOnly(batchTranslations[clean]);
+      if (options.isEmpty) {
         final lemma = lemmaByTerm[clean];
         if (lemma != null) {
-          translated = firstValid(batchTranslations[lemma]);
+          options = nonEmptyOnly(batchTranslations[lemma]);
         }
       }
-      result[clean] = translated;
+      result[clean] = options;
     }
     return result;
+  }
+
+  static ({String translation, String pos})? selectTranslationAndPos({
+    required List<WordTranslation> options,
+    required String? expectedPos,
+    required String targetSentence,
+  }) {
+    final valid = options
+        .where((t) => t.term.trim().isNotEmpty)
+        .toList(growable: false);
+    if (valid.isEmpty) return null;
+
+    final List<WordTranslation> pool;
+    if (expectedPos != null) {
+      final exact = valid
+          .where((t) => t.pos == expectedPos)
+          .toList(growable: false);
+      if (exact.isNotEmpty) {
+        pool = exact;
+      } else {
+        final untagged = valid
+            .where((t) => t.pos == null)
+            .toList(growable: false);
+        if (untagged.isNotEmpty) {
+          pool = untagged;
+        } else {
+          // Wiktionary a explicitement renvoyé une autre catégorie
+          // grammaticale (ex. nom uniquement alors que la phrase est un verbe)
+          // : on rejette plutôt que d'enregistrer un faux sens.
+          return null;
+        }
+      }
+    } else {
+      pool = valid;
+    }
+
+    var chosen = pool.first;
+    if (pool.length > 1 && targetSentence.trim().isNotEmpty) {
+      var bestScore = 0;
+      for (final candidate in pool) {
+        final score = ContextualPosTagger.translationContextOverlapScore(
+          candidateTranslation: candidate.term,
+          translatedSentence: targetSentence,
+        );
+        if (score > bestScore) {
+          bestScore = score;
+          chosen = candidate;
+        }
+      }
+    }
+
+    final resolvedPos = expectedPos ?? chosen.pos ?? 'noun';
+    return (translation: chosen.term.trim(), pos: resolvedPos);
   }
 
   /// Pipeline automatique d'enrichissement sur Tatoeba API v1 :
@@ -249,6 +327,7 @@ class VocabEnrichmentService {
     final targetState = await _buildTargetState(level, language: language);
     final knownForms = targetState.knownForms;
     final targetQueue = targetState.targetQueue;
+    final usedSentences = targetState.usedSentences;
 
     final hasWordlist = WordFrequencyService.wordlistSize(language) > 0;
     final knownCheck = _knownWordChecker(language);
@@ -441,6 +520,7 @@ class VocabEnrichmentService {
       var hadAnyError = false;
       final selectedWaveSentences = <TatoebaSentence>[];
       final requeueCandidates = <String>[];
+      final waveQueriedTargets = <String>{};
 
       for (final item in readyBatch) {
         if (item.error != null) {
@@ -448,6 +528,7 @@ class VocabEnrichmentService {
           continue;
         }
         hadAnySuccess = true;
+        waveQueriedTargets.addAll(item.queriedBatch);
         if (item.sentences.isEmpty) {
           if (item.isRandom && targetQueue.isEmpty) {
             consecutiveEmptyRandomFetches++;
@@ -507,17 +588,27 @@ class VocabEnrichmentService {
       if (sentences.isEmpty) continue;
 
       final needed = remaining - added;
-      final pending = <({
+      final pendingGroups = <List<({
         ExtractedCandidateWord candidate,
         TatoebaSentence sentence,
         String cardTerm,
         String lemma,
-      })>[];
+        String sentenceKey,
+      })>>[];
       final seenInWave = <String>{};
+      final waveSentenceKeys = <String>{};
 
       for (final sentence in sentences) {
         if (isCancelled?.call() ?? false) break;
-        if (pending.length >= needed && requeueCandidates.isEmpty) break;
+        if (pendingGroups.length >= needed && requeueCandidates.isEmpty) break;
+
+        final sentenceKey = _normalizeSentenceKey(sentence.textSource);
+        if (sentenceKey.isEmpty ||
+            usedSentences.contains(sentenceKey) ||
+            !waveSentenceKeys.add(sentenceKey)) {
+          continue;
+        }
+
         sentencesAnalyzed++;
         report(added, sentencesAnalyzed);
 
@@ -528,12 +619,24 @@ class VocabEnrichmentService {
           knownForms: knownForms,
         );
 
-        for (final candidate in candidates) {
+        final sentenceCandidates = <({
+          ExtractedCandidateWord candidate,
+          TatoebaSentence sentence,
+          String cardTerm,
+          String lemma,
+          String sentenceKey,
+          bool isQueried,
+          int order,
+        })>[];
+        final seenCardInSentence = <String>{};
+
+        for (var idx = 0; idx < candidates.length; idx++) {
+          final candidate = candidates[idx];
           final term = candidate.term.trim().toLowerCase();
           seenInWave.add(term);
           if (candidate.estimatedLevel != level) continue;
           if (candidate.isAlreadyInDb) continue;
-          if (!addedTerms.add(candidate.term)) continue;
+          if (addedTerms.contains(candidate.term)) continue;
 
           final lemma = lemmatizeVerified(
             term,
@@ -549,14 +652,38 @@ class VocabEnrichmentService {
 
           final cardTerm =
               (lemma != term && (!hasWordlist || lemmaKnown)) ? lemma : term;
-          if (!storedTerms.add(cardTerm)) continue;
+          if (storedTerms.contains(cardTerm)) continue;
+          if (!seenCardInSentence.add(cardTerm)) continue;
 
-          pending.add((
+          final isQueried = waveQueriedTargets.contains(cardTerm) ||
+              waveQueriedTargets.contains(term) ||
+              waveQueriedTargets.contains(lemma);
+          sentenceCandidates.add((
             candidate: candidate,
             sentence: sentence,
             cardTerm: cardTerm,
             lemma: lemma,
+            sentenceKey: sentenceKey,
+            isQueried: isQueried,
+            order: idx,
           ));
+        }
+
+        if (sentenceCandidates.isNotEmpty) {
+          sentenceCandidates.sort((a, b) {
+            if (a.isQueried != b.isQueried) return a.isQueried ? -1 : 1;
+            return a.order.compareTo(b.order);
+          });
+          pendingGroups.add([
+            for (final c in sentenceCandidates.take(3))
+              (
+                candidate: c.candidate,
+                sentence: c.sentence,
+                cardTerm: c.cardTerm,
+                lemma: c.lemma,
+                sentenceKey: c.sentenceKey,
+              ),
+          ]);
         }
       }
 
@@ -581,32 +708,35 @@ class VocabEnrichmentService {
         );
       }
 
-      if (pending.isEmpty) continue;
+      if (pendingGroups.isEmpty) continue;
 
       // Recouvrement producteur/consommateur : tant que cette vague ne couvre
       // pas tout le reliquat, on lance la requête Tatoeba suivante en parallèle
       // de la résolution Wiktionary + écriture SQLite.
       if (concurrencyLimit == 1 &&
-          added + pending.length < remaining &&
+          added + pendingGroups.length < remaining &&
           batches < maxBatches &&
           !(isCancelled?.call() ?? false)) {
         prefetchedWave = fetchWave(1);
       }
 
       final termsToResolve = <String>[];
-      for (final item in pending) {
-        final preTranslated = item.candidate.translation?.trim() ?? '';
-        if (preTranslated.isEmpty) {
-          termsToResolve.add(item.cardTerm);
+      final seenResolve = <String>{};
+      for (final group in pendingGroups) {
+        for (final item in group) {
+          final preTranslated = item.candidate.translation?.trim() ?? '';
+          if (preTranslated.isEmpty && seenResolve.add(item.cardTerm)) {
+            termsToResolve.add(item.cardTerm);
+          }
         }
       }
 
-      final translationsMap = termsToResolve.isNotEmpty
-          ? await resolveTranslationsBatch(
+      final detailedTranslations = termsToResolve.isNotEmpty
+          ? await resolveTranslationsDetailedBatch(
               termsToResolve,
               language: language,
             )
-          : const <String, String?>{};
+          : const <String, List<WordTranslation>>{};
 
       if (isCancelled?.call() ?? false) {
         return EnrichmentRunResult(
@@ -618,35 +748,70 @@ class VocabEnrichmentService {
       }
 
       final toInsert = <WordBatchEntry>[];
-      final insertedMeta = <({String cardTerm, String lemma, String surface})>[];
+      final insertedMeta = <({
+        String cardTerm,
+        String lemma,
+        String surface,
+        String rawSurface,
+        String sentenceKey,
+      })>[];
+      final insertedCardsInWave = <String>{};
+      final insertedSurfaceInWave = <String>{};
 
-      for (final item in pending) {
+      for (final group in pendingGroups) {
         if (toInsert.length >= remaining - added) break;
-        final preTranslated = item.candidate.translation?.trim() ?? '';
-        final translation = preTranslated.isNotEmpty
-            ? preTranslated
-            : (translationsMap[item.cardTerm]?.trim() ?? '');
-        if (translation.isEmpty) continue;
 
-        toInsert.add(
-          WordBatchEntry(
-            term: item.cardTerm,
-            translation: translation,
-            contextSentence: item.sentence.textSource,
-            category: item.candidate.suggestedCategory ?? 'Daily Life & Home',
-            level: level.code,
-            language: language,
-            targetLanguage: interfaceLanguage,
-            pos: item.candidate.pos ?? 'noun',
-            frequencyScore: item.candidate.frequencyScore,
+        for (final item in group) {
+          if (insertedCardsInWave.contains(item.cardTerm) ||
+              insertedSurfaceInWave.contains(item.candidate.term)) {
+            continue;
+          }
+
+          final preTranslated = item.candidate.translation?.trim() ?? '';
+          final String translation;
+          final String resolvedPos;
+          if (preTranslated.isNotEmpty) {
+            translation = preTranslated;
+            resolvedPos = item.candidate.pos ?? 'noun';
+          } else {
+            final options =
+                detailedTranslations[item.cardTerm] ?? const <WordTranslation>[];
+            final picked = selectTranslationAndPos(
+              options: options,
+              expectedPos: item.candidate.pos,
+              targetSentence: item.sentence.textTarget,
+            );
+            if (picked == null) continue;
+            translation = picked.translation;
+            resolvedPos = picked.pos;
+          }
+
+          insertedCardsInWave.add(item.cardTerm);
+          insertedSurfaceInWave.add(item.candidate.term);
+          toInsert.add(
+            WordBatchEntry(
+              term: item.cardTerm,
+              translation: translation,
+              contextSentence: item.sentence.textSource,
+              category: item.candidate.suggestedCategory ?? 'Daily Life & Home',
+              level: level.code,
+              language: language,
+              targetLanguage: interfaceLanguage,
+              pos: resolvedPos,
+              frequencyScore: item.candidate.frequencyScore,
+              lemma: item.lemma,
+            ),
+          );
+          insertedMeta.add((
+            cardTerm: item.cardTerm,
             lemma: item.lemma,
-          ),
-        );
-        insertedMeta.add((
-          cardTerm: item.cardTerm,
-          lemma: item.lemma,
-          surface: item.candidate.term.trim().toLowerCase(),
-        ));
+            surface: item.candidate.term.trim().toLowerCase(),
+            rawSurface: item.candidate.term,
+            sentenceKey: item.sentenceKey,
+          ));
+          // Au plus un mot retenu par phrase unique.
+          break;
+        }
       }
 
       if (toInsert.isNotEmpty) {
@@ -655,6 +820,9 @@ class VocabEnrichmentService {
           knownForms.add(meta.cardTerm);
           knownForms.add(meta.lemma);
           knownForms.add(meta.surface);
+          storedTerms.add(meta.cardTerm);
+          addedTerms.add(meta.rawSurface);
+          usedSentences.add(meta.sentenceKey);
         }
         added += persisted.length;
         report(added, sentencesAnalyzed);
@@ -669,15 +837,27 @@ class VocabEnrichmentService {
     );
   }
 
+  static String _normalizeSentenceKey(String text) =>
+      text.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+
   /// Construit simultanément l'ensemble en mémoire [knownForms] des termes et
-  /// lemmes déjà en base et la file de mots-cibles query-first (Issue 33).
-  Future<({Set<String> knownForms, List<String> targetQueue})> _buildTargetState(
+  /// lemmes déjà en base, la liste des phrases d'exemple déjà utilisées et la
+  /// file de mots-cibles query-first (Issue 33).
+  Future<({
+    Set<String> knownForms,
+    List<String> targetQueue,
+    Set<String> usedSentences,
+  })> _buildTargetState(
     CefrLevel level, {
     required String language,
   }) async {
     final knownCheck = _knownWordChecker(language);
     final knownForms = <String>{};
+    final usedSentences = <String>{};
     for (final word in await wordRepository.getAllWords(language: language)) {
+      final sentenceKey = _normalizeSentenceKey(word.contextSentence);
+      if (sentenceKey.isNotEmpty) usedSentences.add(sentenceKey);
+
       final term = word.term.trim().toLowerCase();
       if (term.isEmpty) continue;
       knownForms.add(term);
@@ -729,6 +909,10 @@ class VocabEnrichmentService {
         if (rank < queue.length) ordered.add(queue[rank]);
       }
     }
-    return (knownForms: knownForms, targetQueue: ordered);
+    return (
+      knownForms: knownForms,
+      targetQueue: ordered,
+      usedSentences: usedSentences,
+    );
   }
 }

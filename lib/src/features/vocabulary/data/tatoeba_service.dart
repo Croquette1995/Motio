@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../domain/contextual_pos_tagger.dart';
 import '../domain/i_word_repository.dart';
 import '../domain/sentence_quality_filter.dart';
 import '../domain/tatoeba_sentence.dart';
@@ -484,30 +485,33 @@ class TatoebaService {
     final tokens = extractCandidateTokens(sentence, language: language);
     final List<ExtractedCandidateWord> candidates = [];
     final lang = language.trim().toLowerCase();
-    final knownCheck = knownForms != null && WordFrequencyService.wordlistSize(lang) > 0
+    final knownCheck = WordFrequencyService.wordlistSize(lang) > 0
         ? (String w) => WordFrequencyService.isKnownWord(w, language: lang)
         : null;
 
     for (final token in tokens) {
+      final lower = token.trim().toLowerCase();
+      final lemma = lemmatizeVerified(
+        lower,
+        language: lang,
+        isKnownWord: knownCheck,
+      );
       final bool inDb;
       if (knownForms != null) {
-        final lower = token.trim().toLowerCase();
-        if (knownForms.contains(lower)) {
-          inDb = true;
-        } else {
-          final lemma = lemmatizeVerified(
-            lower,
-            language: lang,
-            isKnownWord: knownCheck,
-          );
-          inDb = lemma != lower && knownForms.contains(lemma);
-        }
+        inDb = knownForms.contains(lower) ||
+            (lemma != lower && knownForms.contains(lemma));
       } else {
         inDb = await wordRepository.wordExists(token, language: language);
       }
       final score = _frequencyService.getFrequencyScore(token, language: language);
       final level = WordFrequencyService.levelForScore(score);
       final category = _categorizerService.categorizeWord(token, contextSentence: sentence);
+      final inferredPos = ContextualPosTagger.inferPosInSentence(
+        sentence: sentence,
+        token: lower,
+        language: lang,
+        lemma: lemma,
+      );
 
       candidates.add(
         ExtractedCandidateWord(
@@ -515,6 +519,7 @@ class TatoebaService {
           frequencyScore: score,
           estimatedLevel: level,
           isAlreadyInDb: inDb,
+          pos: inferredPos,
           suggestedCategory: category,
         ),
       );

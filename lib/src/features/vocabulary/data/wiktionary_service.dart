@@ -613,6 +613,105 @@ class WiktionaryService {
     return clean;
   }
 
+  static const Set<String> _posPreservingSubsections = {
+    'translations',
+    'traductions',
+    'traductions à trier',
+    'übersetzungen',
+    'traducciones',
+    'traduzioni',
+    'traduções',
+    'vertalingen',
+    'översättningar',
+    'traduceri',
+    'tłumaczenia',
+    'synonyms',
+    'synonymes',
+    'synonyme',
+    'antonyms',
+    'antonymes',
+    'antonyme',
+    'derived terms',
+    'dérivés',
+    'related terms',
+    'apparentés',
+    'usage notes',
+    'notes',
+    'conjugation',
+    'conjugaison',
+    'declension',
+    'déclinaison',
+  };
+
+  /// Normalise un titre de catégorie grammaticale Wiktionary multi-éditions
+  /// (`Verb`, `{{S|verbe|en}}`, `{{Wortart|Substantiv|Deutsch}}`, etc.) en code
+  /// canonique (`verb`, `noun`, `adjective`, `adverb`, ...), ou `null`.
+  static String? normalizePosHeading(String heading) {
+    final cleaned = heading
+        .toLowerCase()
+        .replaceAll(RegExp(r'\s*\d+\s*$'), '')
+        .trim();
+    if (cleaned.isEmpty) return null;
+
+    if (cleaned == 'verb' ||
+        cleaned == 'verbe' ||
+        cleaned == 'verbo' ||
+        cleaned == 'werkwoord' ||
+        cleaned == 'czasownik' ||
+        cleaned.startsWith('verb ') ||
+        cleaned.startsWith('verbe ')) {
+      return 'verb';
+    }
+    if (cleaned == 'noun' ||
+        cleaned == 'nom' ||
+        cleaned == 'nom commun' ||
+        cleaned == 'substantiv' ||
+        cleaned == 'sustantivo' ||
+        cleaned == 'sostantivo' ||
+        cleaned == 'naamwoord' ||
+        cleaned == 'rzeczownik' ||
+        cleaned.startsWith('noun ') ||
+        cleaned.startsWith('nom ')) {
+      return 'noun';
+    }
+    if (cleaned == 'adjective' ||
+        cleaned == 'adjectif' ||
+        cleaned == 'adjektiv' ||
+        cleaned == 'adjetivo' ||
+        cleaned == 'aggettivo' ||
+        cleaned == 'adjectivo' ||
+        cleaned == 'bijvoeglijk naamwoord' ||
+        cleaned == 'przymiotnik') {
+      return 'adjective';
+    }
+    if (cleaned == 'adverb' ||
+        cleaned == 'adverbe' ||
+        cleaned == 'adverbio' ||
+        cleaned == 'avverbio' ||
+        cleaned == 'advérbio' ||
+        cleaned == 'bijwoord' ||
+        cleaned == 'przysłówek') {
+      return 'adverb';
+    }
+    if (cleaned == 'pronoun' || cleaned == 'pronom' || cleaned == 'pronomen') {
+      return 'pronoun';
+    }
+    if (cleaned == 'preposition' ||
+        cleaned == 'préposition' ||
+        cleaned == 'präposition') {
+      return 'preposition';
+    }
+    if (cleaned == 'conjunction' ||
+        cleaned == 'conjonction' ||
+        cleaned == 'konjunktion') {
+      return 'conjunction';
+    }
+    if (cleaned == 'interjection' || cleaned == 'interjektion') {
+      return 'interjection';
+    }
+    return null;
+  }
+
   /// Parse translations towards [targetLanguage] (la langue d'interface) from
   /// the learned-language section wikitext.
   ///
@@ -621,62 +720,105 @@ class WiktionaryService {
   /// - fr.wiktionary : `{{trad}}`, `{{trad+}}`, `{{trad-}}`
   /// - de.wiktionary : `{{Ü}}`, `{{Üt}}`
   /// - sv.wiktionary : `{{ö}}`, `{{ö+}}`
-  /// Nettoie les liens `[[cible|affiché]]` / `[[mot]]` et ignore les
-  /// paramètres nommés/qualifieurs (`tr=`, `g=`, `lit=`, `sc=`, etc.).
+  /// Nettoie les liens `[[cible|affiché]]` / `[[mot]]`, ignore les paramètres
+  /// nommés/qualifieurs (`tr=`, `g=`, `lit=`, `sc=`, etc.) et associe la
+  /// catégorie grammaticale (`pos`) issue du titre englobant (`===Verb===`…).
   static List<WordTranslation> parseTranslations(
     String wikitext, {
     String targetLanguage = 'fr',
   }) {
     if (wikitext.isEmpty) return const [];
     final target = normalizeLanguage(targetLanguage);
-    final transSet = <String>{};
+    final seen = <String>{};
+    final translations = <WordTranslation>[];
 
-    for (final call in _extractTemplateCalls(wikitext, _translationTemplateNames)) {
-      String? langArg;
-      String? positionalTerm;
-      String? namedTerm2;
-      String? altTerm;
-      var positionalCount = 0;
+    final headingRegex = RegExp(r'^(={2,6})\s*(.+?)\s*={2,6}\s*$', multiLine: true);
+    final matches = headingRegex.allMatches(wikitext).toList(growable: false);
 
-      for (final rawArg in call.args) {
-        final eqIdx = _topLevelEqualsIndex(rawArg);
-        if (eqIdx >= 0) {
-          final key = rawArg.substring(0, eqIdx).trim().toLowerCase();
-          final val = rawArg.substring(eqIdx + 1).trim();
-          if (key == '1') {
-            langArg = val;
-          } else if (key == '2') {
-            namedTerm2 = val;
-          } else if (key == 'alt' || key == 'dif') {
-            altTerm ??= val;
-          }
-          continue;
-        }
-
-        if (positionalCount == 0 && langArg == null) {
-          langArg = rawArg.trim();
-        } else if (positionalCount == 0 || (positionalCount == 1 && langArg != null)) {
-          positionalTerm ??= rawArg.trim();
-        }
-        positionalCount++;
+    final slices = <({String text, String? pos})>[];
+    if (matches.isEmpty) {
+      slices.add((text: wikitext, pos: null));
+    } else {
+      if (matches.first.start > 0) {
+        slices.add((text: wikitext.substring(0, matches.first.start), pos: null));
       }
-
-      if (langArg == null || normalizeLanguage(langArg) != target) continue;
-
-      final candidateRaw = (namedTerm2 != null && namedTerm2.isNotEmpty)
-          ? namedTerm2
-          : ((positionalTerm != null && positionalTerm.isNotEmpty)
-              ? positionalTerm
-              : (altTerm ?? ''));
-      final cleaned = _cleanTranslationTerm(candidateRaw);
-      if (cleaned.isNotEmpty) {
-        transSet.add(cleaned);
+      String? currentPos;
+      for (var i = 0; i < matches.length; i++) {
+        final m = matches[i];
+        final level = (m.group(1) ?? '===').length;
+        final rawHeading = m.group(2) ?? '';
+        final normalizedHeading = _stripHeadingTemplates(rawHeading).toLowerCase();
+        if (level == 2) {
+          currentPos = null;
+        } else {
+          final maybePos = normalizePosHeading(normalizedHeading);
+          if (maybePos != null) {
+            currentPos = maybePos;
+          } else if (!_posPreservingSubsections.any(
+            (sub) =>
+                normalizedHeading == sub || normalizedHeading.startsWith('$sub '),
+          )) {
+            currentPos = null;
+          }
+        }
+        final end = i + 1 < matches.length ? matches[i + 1].start : wikitext.length;
+        slices.add((text: wikitext.substring(m.end, end), pos: currentPos));
       }
     }
 
-    return transSet
-        .map((t) => WordTranslation(language: languageDisplayName(target), term: t))
-        .toList();
+    for (final slice in slices) {
+      for (final call in _extractTemplateCalls(slice.text, _translationTemplateNames)) {
+        String? langArg;
+        String? positionalTerm;
+        String? namedTerm2;
+        String? altTerm;
+        var positionalCount = 0;
+
+        for (final rawArg in call.args) {
+          final eqIdx = _topLevelEqualsIndex(rawArg);
+          if (eqIdx >= 0) {
+            final key = rawArg.substring(0, eqIdx).trim().toLowerCase();
+            final val = rawArg.substring(eqIdx + 1).trim();
+            if (key == '1') {
+              langArg = val;
+            } else if (key == '2') {
+              namedTerm2 = val;
+            } else if (key == 'alt' || key == 'dif') {
+              altTerm ??= val;
+            }
+            continue;
+          }
+
+          if (positionalCount == 0 && langArg == null) {
+            langArg = rawArg.trim();
+          } else if (positionalCount == 0 ||
+              (positionalCount == 1 && langArg != null)) {
+            positionalTerm ??= rawArg.trim();
+          }
+          positionalCount++;
+        }
+
+        if (langArg == null || normalizeLanguage(langArg) != target) continue;
+
+        final candidateRaw = (namedTerm2 != null && namedTerm2.isNotEmpty)
+            ? namedTerm2
+            : ((positionalTerm != null && positionalTerm.isNotEmpty)
+                ? positionalTerm
+                : (altTerm ?? ''));
+        final cleaned = _cleanTranslationTerm(candidateRaw);
+        if (cleaned.isNotEmpty && seen.add('$cleaned\u0000${slice.pos ?? ''}')) {
+          translations.add(
+            WordTranslation(
+              language: languageDisplayName(target),
+              term: cleaned,
+              pos: slice.pos,
+            ),
+          );
+        }
+      }
+    }
+
+    return translations;
   }
 
   /// Extrait les sous-pages `/Translations` référencées par
@@ -856,9 +998,12 @@ class WiktionaryService {
   }) {
     if (sectionWikitext.isEmpty) return const [];
     final target = normalizeLanguage(targetLanguage);
-    final currentGlosses = <String>{};
-    final obsoleteGlosses = <String>{};
+    final currentSeen = <String>{};
+    final obsoleteSeen = <String>{};
+    final currentGlosses = <WordTranslation>[];
+    final obsoleteGlosses = <WordTranslation>[];
     var inIgnoredSubsection = false;
+    String? currentPos;
 
     for (final rawLine in sectionWikitext.split('\n')) {
       final line = rawLine.trim();
@@ -871,6 +1016,12 @@ class WiktionaryService {
         inIgnoredSubsection = _ignoredInterfaceSubsections.any(
           (ignored) => normalizedHeading == ignored || normalizedHeading.startsWith('$ignored '),
         );
+        final maybePos = normalizePosHeading(normalizedHeading);
+        if (maybePos != null) {
+          currentPos = maybePos;
+        } else if (inIgnoredSubsection) {
+          currentPos = null;
+        }
         continue;
       }
 
@@ -898,22 +1049,28 @@ class WiktionaryService {
       final cleaned = _cleanInterfaceGloss(defBody);
       if (cleaned.isEmpty) continue;
 
+      final key = '$cleaned\u0000${currentPos ?? ''}';
+      final item = WordTranslation(
+        language: languageDisplayName(target),
+        term: cleaned,
+        pos: currentPos,
+      );
       if (obsolete) {
-        obsoleteGlosses.add(cleaned);
+        if (obsoleteSeen.add(key)) obsoleteGlosses.add(item);
       } else {
-        currentGlosses.add(cleaned);
+        if (currentSeen.add(key)) currentGlosses.add(item);
       }
     }
 
-    final chosen = currentGlosses.isNotEmpty ? currentGlosses : obsoleteGlosses;
-    return chosen
-        .map((g) => WordTranslation(language: languageDisplayName(target), term: g))
-        .toList();
+    return currentGlosses.isNotEmpty ? currentGlosses : obsoleteGlosses;
   }
 
   static String _stripHeadingTemplates(String rawHeading) {
-    // `{{S|étymologie}}` / `{{S|nom|en}}` -> `étymologie` / `nom`
-    final sMatch = RegExp(r'\{\{S\|([^\|\}]+)', caseSensitive: false).firstMatch(rawHeading);
+    // `{{S|étymologie}}` / `{{S|nom|en}}` / `{{Wortart|Verb|Deutsch}}`
+    final sMatch = RegExp(
+      r'\{\{(?:S|Wortart)\|([^\|\}]+)',
+      caseSensitive: false,
+    ).firstMatch(rawHeading);
     if (sMatch != null) return (sMatch.group(1) ?? '').trim();
     return cleanWikitext(rawHeading);
   }

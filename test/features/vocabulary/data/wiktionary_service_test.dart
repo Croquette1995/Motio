@@ -1347,5 +1347,40 @@ Du latin {{la|resilire}}.
           equals('A domesticated carnivorous mammal.'));
       expect(details.translations.single.term, equals('chien'));
     });
+
+    test('parseTranslations and parseInterfaceDefinitions attach POS from headings',
+        () {
+      const enWikitext = '''
+====Noun====
+=====Translations=====
+* French: {{t+|fr|montre|f}}
+====Verb====
+=====Translations=====
+* French: {{t+|fr|regarder}}
+====Adjective====
+=====Translations=====
+* French: {{t+|fr|attentif}}
+''';
+      final trans = WiktionaryService.parseTranslations(
+        enWikitext,
+        targetLanguage: 'fr',
+      );
+      expect(trans.firstWhere((t) => t.term == 'montre').pos, 'noun');
+      expect(trans.firstWhere((t) => t.term == 'regarder').pos, 'verb');
+      expect(trans.firstWhere((t) => t.term == 'attentif').pos, 'adjective');
+
+      const frSection = '''
+=== {{S|nom|en}} ===
+# Montre (horlogerie).
+=== {{S|verbe|en}} ===
+# Regarder attentivement.
+''';
+      final defs = WiktionaryService.parseInterfaceDefinitions(
+        frSection,
+        targetLanguage: 'fr',
+      );
+      expect(defs.firstWhere((d) => d.term.contains('Montre')).pos, 'noun');
+      expect(defs.firstWhere((d) => d.term.contains('Regarder')).pos, 'verb');
+    });
   });
 }
