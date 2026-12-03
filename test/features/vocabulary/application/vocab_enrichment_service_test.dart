@@ -536,6 +536,30 @@ void main() {
           reason: 'chaque mot-cible est interrogé au plus une fois par run');
     });
 
+    test('completes the full B2 quota of 1300 without sourceExhausted (Issue 51)',
+        () async {
+      final existingB2 = await repo.getWordsByLevel('B2', language: 'en');
+      final tatoeba = _QueryFirstTatoebaService();
+      final service = VocabEnrichmentService(
+        wordRepository: repo,
+        tatoebaService: tatoeba,
+        translationResolver: quickTranslation,
+      );
+
+      final result = await service.runToQuota(
+        level: CefrLevel.b2,
+        maxBatches: 3000,
+      );
+
+      expect(result.status, EnrichmentRunStatus.completed,
+          reason: 'le pool B2 étendu couvre tout le quota sans épuisement');
+      expect(result.addedWords, 1300 - existingB2.length,
+          reason: '1300 - ${existingB2.length} seeds B2');
+      expect(result.targetWords, 1300);
+      expect(tatoeba.wordFetches.values.every((c) => c == 1), isTrue,
+          reason: 'chaque mot-cible B2 est interrogé au plus une fois par run');
+    });
+
     test('parks target words without an acceptable sentence and moves on',
         () async {
       final tatoeba = _QueryFirstTatoebaService()..emptyEvery = 7;

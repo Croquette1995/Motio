@@ -274,12 +274,12 @@ void main() {
         () {
       final service = TatoebaService();
       final tokens = service.extractCandidateTokens(
-        'I met Sami and Layla on Monday morning.',
+        'I met Kaelen and Layla on Monday morning.',
       );
 
       expect(tokens, contains('monday'));
       expect(tokens, contains('morning'));
-      expect(tokens, isNot(contains('sami')));
+      expect(tokens, isNot(contains('kaelen')));
       expect(tokens, isNot(contains('layla')));
       expect(tokens, isNot(contains('morn')));
     });
