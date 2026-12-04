@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/features/referentiel/data/referentiel_seed_data.dart';
-import 'package:lexiflow/src/features/referentiel/domain/bundle_validator.dart';
-import 'package:lexiflow/src/features/referentiel/domain/exercise_type_policy.dart';
-import 'package:lexiflow/src/features/referentiel/domain/grammar_lesson.dart';
-import 'package:lexiflow/src/features/referentiel/domain/grammar_profile.dart';
+import 'package:motio/src/features/referentiel/data/referentiel_seed_data.dart';
+import 'package:motio/src/features/referentiel/domain/bundle_validator.dart';
+import 'package:motio/src/features/referentiel/domain/exercise_type_policy.dart';
+import 'package:motio/src/features/referentiel/domain/grammar_lesson.dart';
+import 'package:motio/src/features/referentiel/domain/grammar_profile.dart';
 
 LanguageRecord _langFromSpec(SeedLanguageSpec spec, int id) {
   return LanguageRecord(

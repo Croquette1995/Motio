@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/features/referentiel/domain/bundle_validator.dart';
-import 'package:lexiflow/src/features/referentiel/domain/grammar_profile.dart';
+import 'package:motio/src/features/referentiel/domain/bundle_validator.dart';
+import 'package:motio/src/features/referentiel/domain/grammar_profile.dart';
 
 void main() {
   group('BundleValidator', () {

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/features/vocabulary/data/linguistic_bridges.dart';
+import 'package:motio/src/features/vocabulary/data/linguistic_bridges.dart';
 
 void main() {
   group('Registre des ponts linguistiques (Issue 73)', () {

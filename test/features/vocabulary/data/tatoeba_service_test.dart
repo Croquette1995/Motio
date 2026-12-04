@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
-import 'package:lexiflow/src/features/vocabulary/data/tatoeba_service.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/i_word_repository.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/word.dart';
+import 'package:motio/src/features/settings/domain/cefr_level.dart';
+import 'package:motio/src/features/vocabulary/data/tatoeba_service.dart';
+import 'package:motio/src/features/vocabulary/domain/i_word_repository.dart';
+import 'package:motio/src/features/vocabulary/domain/word.dart';
 
 class FakeWordRepository implements IWordRepository {
   final Set<String> knownTerms = {'cat', 'house', 'water'};

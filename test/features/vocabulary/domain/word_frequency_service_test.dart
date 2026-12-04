@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/lemmatizer.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/sentence_quality_filter.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/word_frequency_service.dart';
+import 'package:motio/src/features/settings/domain/cefr_level.dart';
+import 'package:motio/src/features/vocabulary/domain/lemmatizer.dart';
+import 'package:motio/src/features/vocabulary/domain/sentence_quality_filter.dart';
+import 'package:motio/src/features/vocabulary/domain/word_frequency_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

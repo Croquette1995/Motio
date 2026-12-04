@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.lexiflow.lexiflow"
+    namespace = "com.motio.motio"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -16,7 +16,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.lexiflow.lexiflow"
+        applicationId = "com.motio.motio"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

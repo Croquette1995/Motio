@@ -2,17 +2,17 @@ import 'dart:async';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/core/database/app_database.dart';
-import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
-import 'package:lexiflow/src/features/vocabulary/application/vocab_enrichment_service.dart';
-import 'package:lexiflow/src/features/vocabulary/data/drift_word_repository.dart';
-import 'package:lexiflow/src/features/vocabulary/data/tatoeba_service.dart';
-import 'package:lexiflow/src/features/vocabulary/data/wiktionary_service.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/i_word_repository.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/tatoeba_sentence.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/word.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/word_details.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/word_frequency_service.dart';
+import 'package:motio/src/core/database/app_database.dart';
+import 'package:motio/src/features/settings/domain/cefr_level.dart';
+import 'package:motio/src/features/vocabulary/application/vocab_enrichment_service.dart';
+import 'package:motio/src/features/vocabulary/data/drift_word_repository.dart';
+import 'package:motio/src/features/vocabulary/data/tatoeba_service.dart';
+import 'package:motio/src/features/vocabulary/data/wiktionary_service.dart';
+import 'package:motio/src/features/vocabulary/domain/i_word_repository.dart';
+import 'package:motio/src/features/vocabulary/domain/tatoeba_sentence.dart';
+import 'package:motio/src/features/vocabulary/domain/word.dart';
+import 'package:motio/src/features/vocabulary/domain/word_details.dart';
+import 'package:motio/src/features/vocabulary/domain/word_frequency_service.dart';
 
 /// Fake Tatoeba pour la boucle query-first (Issue 33) : chaque requête ciblée
 /// renvoie une phrase contenant le mot demandé ; le tirage aléatoire est

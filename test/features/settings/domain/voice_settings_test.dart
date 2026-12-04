@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/features/settings/domain/voice_settings.dart';
+import 'package:motio/src/features/settings/domain/voice_settings.dart';
 
 void main() {
   group('LearningLanguage.forCode (Issue 73 : TTS suit la langue apprise)', () {

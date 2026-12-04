@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/features/learning_engine/domain/adaptive_mode_policy.dart';
-import 'package:lexiflow/src/features/learning_engine/domain/practice_mode.dart';
-import 'package:lexiflow/src/features/learning_engine/domain/study_session.dart';
-import 'package:lexiflow/src/features/learning_engine/domain/word_progress.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/word.dart';
+import 'package:motio/src/features/learning_engine/domain/adaptive_mode_policy.dart';
+import 'package:motio/src/features/learning_engine/domain/practice_mode.dart';
+import 'package:motio/src/features/learning_engine/domain/study_session.dart';
+import 'package:motio/src/features/learning_engine/domain/word_progress.dart';
+import 'package:motio/src/features/vocabulary/domain/word.dart';
 
 void main() {
   final sampleWord = Word(

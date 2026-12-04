@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/word_categorizer_service.dart';
+import 'package:motio/src/features/vocabulary/domain/word_categorizer_service.dart';
 
 void main() {
   group('WordCategorizerService Unit Tests', () {

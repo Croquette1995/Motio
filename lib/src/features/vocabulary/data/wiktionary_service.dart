@@ -16,7 +16,7 @@ class WiktionaryService {
   final Map<String, WordDetails> _cache = {};
   final Map<String, List<WordTranslation>> _translationsCache = {};
 
-  static const String defaultUserAgent = 'LexiFlow/1.0 (contact@lexiflow.app)';
+  static const String defaultUserAgent = 'Motio/1.2 (https://github.com/Croquette1995/Motio)';
   static const int _maxRetries = 2;
   static const int _maxInflectionDepth = 1;
   static const int _maxSubpages = 3;

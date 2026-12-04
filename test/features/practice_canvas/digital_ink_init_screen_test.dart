@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/l10n/generated/app_localizations.dart';
-import 'package:lexiflow/src/core/responsive/responsive.dart';
-import 'package:lexiflow/src/core/theme/app_theme.dart';
-import 'package:lexiflow/src/features/practice_canvas/presentation/digital_ink_init_screen.dart';
-import 'package:lexiflow/src/features/practice_canvas/presentation/digital_ink_providers.dart';
-import 'package:lexiflow/src/features/practice_canvas/services/digital_ink_service.dart';
+import 'package:motio/l10n/generated/app_localizations.dart';
+import 'package:motio/src/core/responsive/responsive.dart';
+import 'package:motio/src/core/theme/app_theme.dart';
+import 'package:motio/src/features/practice_canvas/presentation/digital_ink_init_screen.dart';
+import 'package:motio/src/features/practice_canvas/presentation/digital_ink_providers.dart';
+import 'package:motio/src/features/practice_canvas/services/digital_ink_service.dart';
 
 class _FakeInkService extends DigitalInkRecognitionService {
   @override

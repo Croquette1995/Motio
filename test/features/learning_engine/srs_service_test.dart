@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/native.dart';
-import 'package:lexiflow/src/core/database/app_database.dart';
-import 'package:lexiflow/src/features/learning_engine/application/srs_service.dart';
-import 'package:lexiflow/src/features/learning_engine/data/drift_progress_repository.dart';
-import 'package:lexiflow/src/features/learning_engine/domain/practice_mode.dart';
-import 'package:lexiflow/src/features/learning_engine/domain/study_session.dart';
-import 'package:lexiflow/src/features/learning_engine/domain/word_progress.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/word.dart';
+import 'package:motio/src/core/database/app_database.dart';
+import 'package:motio/src/features/learning_engine/application/srs_service.dart';
+import 'package:motio/src/features/learning_engine/data/drift_progress_repository.dart';
+import 'package:motio/src/features/learning_engine/domain/practice_mode.dart';
+import 'package:motio/src/features/learning_engine/domain/study_session.dart';
+import 'package:motio/src/features/learning_engine/domain/word_progress.dart';
+import 'package:motio/src/features/vocabulary/domain/word.dart';
 
 void main() {
   late AppDatabase db;

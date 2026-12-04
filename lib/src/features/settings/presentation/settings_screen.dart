@@ -21,7 +21,7 @@ class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   static const _sample = 'The quick brown fox jumps over the lazy dog.';
-  static const _appVersion = '1.0.0';
+  static const _appVersion = '1.2.2';
   static const _repoUrl = 'github.com/Croquette1995/Motio';
 
   @override

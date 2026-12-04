@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/core/theme/app_theme.dart';
+import 'package:motio/src/core/theme/app_theme.dart';
 
 void main() {
   group('Bauhaus Theme Tests', () {
