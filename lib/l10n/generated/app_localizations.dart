@@ -2710,6 +2710,90 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Aucun import lancé pour le moment. Collez un bundle JSON ou exportez les données de la langue active pour consulter le rapport de validation ici.'**
   String get studioImportReportEmpty;
+
+  /// No description provided for @practiceModeAdaptive.
+  ///
+  /// In fr, this message translates to:
+  /// **'Adaptatif · Lingvist'**
+  String get practiceModeAdaptive;
+
+  /// No description provided for @dashboardModeAdaptiveDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Parcours progressif : guidé puis rappel actif selon votre maîtrise'**
+  String get dashboardModeAdaptiveDesc;
+
+  /// No description provided for @sessionModeAdaptiveShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'ADAPTATIF'**
+  String get sessionModeAdaptiveShort;
+
+  /// No description provided for @sessionCardStatusRelearning.
+  ///
+  /// In fr, this message translates to:
+  /// **'À CONSOLIDER'**
+  String get sessionCardStatusRelearning;
+
+  /// No description provided for @sessionCardStatusNew.
+  ///
+  /// In fr, this message translates to:
+  /// **'NOUVEAU'**
+  String get sessionCardStatusNew;
+
+  /// No description provided for @sessionToConsolidateNext.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} mot(s) à consolider dès la prochaine séance.'**
+  String sessionToConsolidateNext(int count);
+
+  /// No description provided for @clozeTypeMissingWord.
+  ///
+  /// In fr, this message translates to:
+  /// **'SAISIR LE MOT MANQUANT :'**
+  String get clozeTypeMissingWord;
+
+  /// No description provided for @clozeAnswerHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre réponse...'**
+  String get clozeAnswerHint;
+
+  /// No description provided for @clozeSubmit.
+  ///
+  /// In fr, this message translates to:
+  /// **'VALIDER'**
+  String get clozeSubmit;
+
+  /// No description provided for @clozeShowHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'INDICE'**
+  String get clozeShowHint;
+
+  /// No description provided for @clozeHintPattern.
+  ///
+  /// In fr, this message translates to:
+  /// **'Indice : {hint}'**
+  String clozeHintPattern(String hint);
+
+  /// No description provided for @clozeCorrectWithHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trouvé avec indice : à consolider sans aide.'**
+  String get clozeCorrectWithHint;
+
+  /// No description provided for @canvasUsedTracingHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappel avec tracé : le mot reviendra sans aide.'**
+  String get canvasUsedTracingHint;
+
+  /// No description provided for @matchingMistakeWarning.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} erreur(s) sur la cible : ce mot reviendra en réapprentissage.'**
+  String matchingMistakeWarning(int count);
 }
 
 class _AppLocalizationsDelegate

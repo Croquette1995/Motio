@@ -543,6 +543,7 @@ class DashboardScreen extends ConsumerWidget {
                     children: PracticeMode.values.map((mode) {
                       final isSelected = sessionState.currentMode == mode;
                       final icon = switch (mode) {
+                        PracticeMode.adaptive => Icons.auto_awesome,
                         PracticeMode.canvas => Icons.draw,
                         PracticeMode.cloze => Icons.text_fields,
                         PracticeMode.matching => Icons.grid_view,
@@ -620,6 +621,8 @@ class DashboardScreen extends ConsumerWidget {
                                       const SizedBox(height: 2),
                                       AdaptiveText.body(
                                         switch (mode) {
+                                          PracticeMode.adaptive =>
+                                            l10n.dashboardModeAdaptiveDesc,
                                           PracticeMode.canvas =>
                                             l10n.dashboardModeCanvasDesc,
                                           PracticeMode.cloze =>

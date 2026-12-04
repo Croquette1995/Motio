@@ -1193,5 +1193,40 @@
   "dockUtilitySettings": "Paramètres",
   "referentielOpenFullScreen": "Plein écran",
   "studioImportReportTitle": "RAPPORT D'IMPORT & VALIDATION",
-  "studioImportReportEmpty": "Aucun import lancé pour le moment. Collez un bundle JSON ou exportez les données de la langue active pour consulter le rapport de validation ici."
+  "studioImportReportEmpty": "Aucun import lancé pour le moment. Collez un bundle JSON ou exportez les données de la langue active pour consulter le rapport de validation ici.",
+  "practiceModeAdaptive": "Adaptatif · Lingvist",
+  "dashboardModeAdaptiveDesc": "Parcours progressif : guidé puis rappel actif selon votre maîtrise",
+  "sessionModeAdaptiveShort": "ADAPTATIF",
+  "sessionCardStatusRelearning": "À CONSOLIDER",
+  "sessionCardStatusNew": "NOUVEAU",
+  "sessionToConsolidateNext": "{count} mot(s) à consolider dès la prochaine séance.",
+  "@sessionToConsolidateNext": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clozeTypeMissingWord": "SAISIR LE MOT MANQUANT :",
+  "clozeAnswerHint": "Votre réponse...",
+  "clozeSubmit": "VALIDER",
+  "clozeShowHint": "INDICE",
+  "clozeHintPattern": "Indice : {hint}",
+  "@clozeHintPattern": {
+    "placeholders": {
+      "hint": {
+        "type": "String"
+      }
+    }
+  },
+  "clozeCorrectWithHint": "Trouvé avec indice : à consolider sans aide.",
+  "canvasUsedTracingHint": "Rappel avec tracé : le mot reviendra sans aide.",
+  "matchingMistakeWarning": "{count} erreur(s) sur la cible : ce mot reviendra en réapprentissage.",
+  "@matchingMistakeWarning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -15,11 +15,13 @@ import 'tracing_painter.dart';
 class CanvasPracticeView extends ConsumerStatefulWidget {
   final Word word;
   final ValueChanged<bool>? onSelfEvaluation;
+  final void Function(bool isSuccess, {bool usedHint})? onEvaluated;
 
   const CanvasPracticeView({
     super.key,
     required this.word,
     this.onSelfEvaluation,
+    this.onEvaluated,
   });
 
   @override
@@ -30,6 +32,12 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
   late final CanvasController _controller;
   Timer? _autoAdvanceTimer;
   bool _hasValidated = false;
+
+  void _emitEvaluation(bool isSuccess) {
+    final usedHint = isSuccess && _controller.state.showWatermark;
+    widget.onSelfEvaluation?.call(isSuccess);
+    widget.onEvaluated?.call(isSuccess, usedHint: usedHint);
+  }
 
   @override
   void initState() {
@@ -52,7 +60,7 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
           debugPrint(
             '[CanvasPracticeView] Auto-advancing via onSelfEvaluation(true)...',
           );
-          widget.onSelfEvaluation?.call(true);
+          _emitEvaluation(true);
         }
       });
     }
@@ -393,7 +401,7 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
                       ),
                       onPressed: () {
                         _autoAdvanceTimer?.cancel();
-                        widget.onSelfEvaluation?.call(true);
+                        _emitEvaluation(true);
                       },
                       child: AdaptiveText.label(
                         l10n.canvasContinue,
@@ -542,6 +550,30 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
               ],
             ),
             if (state.isRevealed) ...[
+              if (state.showWatermark) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: b.pastelYellow.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: b.slate, width: 1),
+                  ),
+                  child: AdaptiveText.body(
+                    l10n.canvasUsedTracingHint,
+                    textAlign: TextAlign.center,
+                    minFontSize: 11.0,
+                    maxFontSize: 13.0,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: b.slate,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 10),
               AdaptiveActionButtons(
                 stretchOnWide: true,
@@ -559,7 +591,7 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
                         vertical: 13,
                       ),
                     ),
-                    onPressed: () => widget.onSelfEvaluation?.call(false),
+                    onPressed: () => _emitEvaluation(false),
                     icon: const Icon(Icons.close, size: 20),
                     label: AdaptiveText.label(
                       l10n.canvasToReview,
@@ -583,7 +615,7 @@ class _CanvasPracticeViewState extends ConsumerState<CanvasPracticeView> {
                         vertical: 13,
                       ),
                     ),
-                    onPressed: () => widget.onSelfEvaluation?.call(true),
+                    onPressed: () => _emitEvaluation(true),
                     icon: const Icon(Icons.check, size: 20),
                     label: AdaptiveText.label(
                       l10n.canvasMemorized,

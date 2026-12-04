@@ -25,6 +25,9 @@ class WordProgress {
   final DateTime? lastReviewedAt;
   final DateTime? nextReviewAt;
   final int consecutiveSuccesses;
+  final int lapses;
+  final int relearningRemaining;
+  final String? lastMode;
 
   const WordProgress({
     this.id,
@@ -36,6 +39,9 @@ class WordProgress {
     this.lastReviewedAt,
     this.nextReviewAt,
     this.consecutiveSuccesses = 0,
+    this.lapses = 0,
+    this.relearningRemaining = 0,
+    this.lastMode,
   });
 
   bool isDue([DateTime? now]) {
@@ -44,7 +50,8 @@ class WordProgress {
     return nextReviewAt!.isBefore(reference) || nextReviewAt!.isAtSameMomentAs(reference);
   }
 
-  bool get isNew => status == WordStatus.newWord || step == 0;
+  bool get isNew => status == WordStatus.newWord || (step == 0 && lastReviewedAt == null);
+  bool get isRelearning => relearningRemaining > 0;
 
   WordProgress copyWith({
     int? id,
@@ -56,6 +63,9 @@ class WordProgress {
     DateTime? lastReviewedAt,
     DateTime? nextReviewAt,
     int? consecutiveSuccesses,
+    int? lapses,
+    int? relearningRemaining,
+    String? lastMode,
   }) {
     return WordProgress(
       id: id ?? this.id,
@@ -67,6 +77,9 @@ class WordProgress {
       lastReviewedAt: lastReviewedAt ?? this.lastReviewedAt,
       nextReviewAt: nextReviewAt ?? this.nextReviewAt,
       consecutiveSuccesses: consecutiveSuccesses ?? this.consecutiveSuccesses,
+      lapses: lapses ?? this.lapses,
+      relearningRemaining: relearningRemaining ?? this.relearningRemaining,
+      lastMode: lastMode ?? this.lastMode,
     );
   }
 }

@@ -439,5 +439,19 @@
   "dockUtilitySettings": "Settings",
   "referentielOpenFullScreen": "Full screen",
   "studioImportReportTitle": "IMPORT & VALIDATION REPORT",
-  "studioImportReportEmpty": "No import run yet. Paste a JSON bundle or export the active language data to inspect the validation report here."
+  "studioImportReportEmpty": "No import run yet. Paste a JSON bundle or export the active language data to inspect the validation report here.",
+  "practiceModeAdaptive": "Adaptive · Lingvist",
+  "dashboardModeAdaptiveDesc": "Progressive path: guided to active recall based on mastery",
+  "sessionModeAdaptiveShort": "ADAPTIVE",
+  "sessionCardStatusRelearning": "RELEARNING",
+  "sessionCardStatusNew": "NEW",
+  "sessionToConsolidateNext": "{count} word(s) scheduled for next session consolidation.",
+  "clozeTypeMissingWord": "TYPE THE MISSING WORD:",
+  "clozeAnswerHint": "Your answer...",
+  "clozeSubmit": "SUBMIT",
+  "clozeShowHint": "HINT",
+  "clozeHintPattern": "Hint: {hint}",
+  "clozeCorrectWithHint": "Found with hint: will return unassisted.",
+  "canvasUsedTracingHint": "Tracing aid used: this word will return unassisted.",
+  "matchingMistakeWarning": "{count} mistake(s) on target: this word will return for relearning."
 }
