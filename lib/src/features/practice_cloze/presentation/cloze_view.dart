@@ -4,18 +4,25 @@ import 'package:flutter/material.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../core/responsive/responsive.dart';
 import '../../../core/theme/bauhaus_theme.dart';
+import '../../../core/widgets/adaptive_bauhaus_dialog.dart';
+import '../../learning_engine/domain/practice_mode.dart';
+import '../../referentiel/domain/text_normalizer.dart';
 import '../../vocabulary/domain/word.dart';
 
 class ClozePracticeView extends StatefulWidget {
   final Word word;
   final List<Word> availableWords;
+  final ClozeInputMode inputMode;
   final ValueChanged<bool>? onAnswerSubmitted;
+  final void Function(bool isSuccess, {bool usedHint})? onAnswerSubmittedWithMeta;
 
   const ClozePracticeView({
     super.key,
     required this.word,
     this.availableWords = const [],
+    this.inputMode = ClozeInputMode.multipleChoice,
     this.onAnswerSubmitted,
+    this.onAnswerSubmittedWithMeta,
   });
 
   @override
@@ -26,6 +33,7 @@ class _ClozePracticeViewState extends State<ClozePracticeView> {
   final TextEditingController _textController = TextEditingController();
   bool _isAnswered = false;
   bool _isCorrect = false;
+  bool _usedHint = false;
   late List<String> _choiceOptions;
 
   @override
@@ -37,23 +45,83 @@ class _ClozePracticeViewState extends State<ClozePracticeView> {
   @override
   void didUpdateWidget(covariant ClozePracticeView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.word.id != widget.word.id) {
+    if (oldWidget.word.id != widget.word.id ||
+        oldWidget.inputMode != widget.inputMode) {
       _textController.clear();
       _isAnswered = false;
       _isCorrect = false;
+      _usedHint = false;
       _setupOptions();
     }
   }
 
   void _setupOptions() {
-    final distractors =
-        widget.availableWords
-            .where((w) => w.id != widget.word.id)
-            .map((w) => w.term)
+    final targetNorm = widget.word.term.trim().toLowerCase();
+    final targetPos = widget.word.pos.trim().toLowerCase();
+    final targetLevel = widget.word.level.trim().toUpperCase();
+
+    final pool = widget.availableWords
+        .where(
+          (w) =>
+              w.id != widget.word.id &&
+              w.term.trim().toLowerCase() != targetNorm,
+        )
+        .toList();
+
+    final samePosAndLevel =
+        pool
+            .where(
+              (w) =>
+                  w.pos.trim().toLowerCase() == targetPos &&
+                  w.level.trim().toUpperCase() == targetLevel,
+            )
+            .toList()
+          ..shuffle();
+    final samePos =
+        pool
+            .where(
+              (w) =>
+                  w.pos.trim().toLowerCase() == targetPos &&
+                  w.level.trim().toUpperCase() != targetLevel,
+            )
+            .toList()
+          ..shuffle();
+    final sameLevel =
+        pool
+            .where(
+              (w) =>
+                  w.pos.trim().toLowerCase() != targetPos &&
+                  w.level.trim().toUpperCase() == targetLevel,
+            )
+            .toList()
+          ..shuffle();
+    final remaining =
+        pool
+            .where(
+              (w) =>
+                  w.pos.trim().toLowerCase() != targetPos &&
+                  w.level.trim().toUpperCase() != targetLevel,
+            )
             .toList()
           ..shuffle();
 
-    _choiceOptions = [widget.word.term, ...distractors.take(3)]..shuffle();
+    final selectedDistractors = <String>[];
+    final seen = <String>{targetNorm};
+    for (final candidate in [
+      ...samePosAndLevel,
+      ...samePos,
+      ...sameLevel,
+      ...remaining,
+    ]) {
+      final term = candidate.term.trim();
+      final lower = term.toLowerCase();
+      if (term.isNotEmpty && seen.add(lower)) {
+        selectedDistractors.add(term);
+        if (selectedDistractors.length >= 3) break;
+      }
+    }
+
+    _choiceOptions = [widget.word.term, ...selectedDistractors]..shuffle();
   }
 
   @override
@@ -65,14 +133,36 @@ class _ClozePracticeViewState extends State<ClozePracticeView> {
   void _validateSelection(String selected) {
     if (_isAnswered) return;
 
-    final correct =
-        selected.trim().toLowerCase() == widget.word.term.trim().toLowerCase();
+    final eval = TextNormalizer.evaluateAnswer(
+      input: selected,
+      expected: widget.word.term,
+      langCode: widget.word.language,
+    );
+    final correct = widget.inputMode == ClozeInputMode.freeText
+        ? !eval.isWrong
+        : selected.trim().toLowerCase() ==
+              widget.word.term.trim().toLowerCase();
+
     setState(() {
       _isAnswered = true;
       _isCorrect = correct;
     });
 
     widget.onAnswerSubmitted?.call(correct);
+    widget.onAnswerSubmittedWithMeta?.call(
+      correct,
+      usedHint: correct && _usedHint,
+    );
+  }
+
+  String _buildHintMask(String term) {
+    final clean = term.trim();
+    if (clean.length <= 2) return clean;
+    final buffer = StringBuffer(clean[0]);
+    for (var i = 1; i < clean.length; i++) {
+      buffer.write(clean[i] == ' ' ? '  ' : ' _');
+    }
+    return buffer.toString();
   }
 
   @override
@@ -216,7 +306,9 @@ class _ClozePracticeViewState extends State<ClozePracticeView> {
                 Expanded(
                   child: AdaptiveText.body(
                     _isCorrect
-                        ? l10n.clozeCorrect
+                        ? (_usedHint
+                              ? l10n.clozeCorrectWithHint
+                              : l10n.clozeCorrect)
                         : l10n.clozeRecall(
                             widget.word.term,
                             widget.word.translation,
@@ -235,6 +327,8 @@ class _ClozePracticeViewState extends State<ClozePracticeView> {
         ],
       ],
     );
+
+    final isFreeText = widget.inputMode == ClozeInputMode.freeText;
 
     final optionTiles = _choiceOptions.map((option) {
       Color tileBg = b.cardSurface;
@@ -307,7 +401,7 @@ class _ClozePracticeViewState extends State<ClozePracticeView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AdaptiveText.label(
-          l10n.clozeChooseExact,
+          isFreeText ? l10n.clozeTypeMissingWord : l10n.clozeChooseExact,
           maxLines: 2,
           softWrap: true,
           minFontSize: 10.0,
@@ -319,15 +413,128 @@ class _ClozePracticeViewState extends State<ClozePracticeView> {
           ),
         ),
         const SizedBox(height: 10),
-        AdaptiveResponsiveGrid(
-          key: const ValueKey('cloze-options-grid'),
-          minItemWidth: useSingleColumnOptions ? 320.0 : 155.0,
-          minColumns: useSingleColumnOptions ? 1 : 2,
-          maxColumns: useSingleColumnOptions ? 1 : 2,
-          spacing: optionSpacing,
-          runSpacing: math.min(layout.gutter, 12.0),
-          children: optionTiles,
-        ),
+        if (isFreeText) ...[
+          TextField(
+            key: const ValueKey('cloze-freetext-input'),
+            controller: _textController,
+            enabled: !_isAnswered,
+            textInputAction: TextInputAction.done,
+            autocorrect: false,
+            enableSuggestions: false,
+            onSubmitted: _isAnswered
+                ? null
+                : (value) {
+                    if (value.trim().isNotEmpty) _validateSelection(value);
+                  },
+            decoration: InputDecoration(
+              hintText: l10n.clozeAnswerHint,
+              filled: true,
+              fillColor: b.cardSurface,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: b.slate, width: 1.5),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: b.slate, width: 1.5),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: b.slate, width: 2.0),
+              ),
+            ),
+          ),
+          if (_usedHint) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: b.pastelYellow.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: b.slate, width: 1.2),
+              ),
+              child: AdaptiveText.body(
+                l10n.clozeHintPattern(_buildHintMask(widget.word.term)),
+                minFontSize: 12.0,
+                maxFontSize: 15.0,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                  color: b.slate,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          AdaptiveActionButtons(
+            stretchOnWide: true,
+            minWideWidth: 220.0,
+            children: [
+              OutlinedButton.icon(
+                key: const ValueKey('cloze-hint-btn'),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: b.slate, width: 1.2),
+                  foregroundColor: b.slate,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                ),
+                onPressed: (_isAnswered || _usedHint)
+                    ? null
+                    : () => setState(() => _usedHint = true),
+                icon: const Icon(Icons.lightbulb_outline, size: 18),
+                label: AdaptiveText.label(
+                  l10n.clozeShowHint,
+                  minFontSize: 11.0,
+                  maxFontSize: 14.0,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: b.slate,
+                  ),
+                ),
+              ),
+              FilledButton.icon(
+                key: const ValueKey('cloze-submit-btn'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: b.slate,
+                  foregroundColor: b.cardSurface,
+                  shape: bauhausBorder(radius: 8, color: b.slate),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                ),
+                onPressed: _isAnswered
+                    ? null
+                    : () {
+                        if (_textController.text.trim().isNotEmpty) {
+                          _validateSelection(_textController.text);
+                        }
+                      },
+                icon: const Icon(Icons.check, size: 18),
+                label: AdaptiveText.label(
+                  l10n.clozeSubmit,
+                  minFontSize: 11.0,
+                  maxFontSize: 14.0,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: b.cardSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ] else
+          AdaptiveResponsiveGrid(
+            key: const ValueKey('cloze-options-grid'),
+            minItemWidth: useSingleColumnOptions ? 320.0 : 155.0,
+            minColumns: useSingleColumnOptions ? 1 : 2,
+            maxColumns: useSingleColumnOptions ? 1 : 2,
+            spacing: optionSpacing,
+            runSpacing: math.min(layout.gutter, 12.0),
+            children: optionTiles,
+          ),
       ],
     );
 

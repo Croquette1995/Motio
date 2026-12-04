@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:motio/l10n/generated/app_localizations.dart';
 import 'package:motio/src/core/responsive/responsive.dart';
 import 'package:motio/src/core/theme/app_theme.dart';
+import 'package:motio/src/features/learning_engine/domain/practice_mode.dart';
 import 'package:motio/src/features/practice_cloze/presentation/cloze_view.dart';
 import 'package:motio/src/features/vocabulary/domain/word.dart';
 
@@ -171,6 +172,80 @@ void main() {
           );
           expect(optionsTopLeft.dx, greaterThan(promptTopLeft.dx));
           expect(optionsTopLeft.dy, closeTo(promptTopLeft.dy, 2.0));
+        }
+      },
+    );
+
+    testWidgets(
+      'freeText mode renders without overflow across 4 viewports + TextScaler 1.35 and tracks hint usage',
+      (tester) async {
+        for (final (label, size) in referenceViewports) {
+          for (final scaler in const [
+            TextScaler.noScaling,
+            TextScaler.linear(1.35),
+          ]) {
+            bool? submittedSuccess;
+            bool? submittedHint;
+
+            tester.view.physicalSize = size;
+            tester.view.devicePixelRatio = 1.0;
+            addTearDown(tester.view.reset);
+
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: AppTheme.lightTheme,
+                locale: const Locale('fr'),
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(textScaler: scaler),
+                  child: Builder(
+                    builder: (scopedContext) => ResponsiveScope.fromContext(
+                      context: scopedContext,
+                      child: child ?? const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+                home: Scaffold(
+                  body: ClozePracticeView(
+                    key: UniqueKey(),
+                    word: targetWord,
+                    availableWords: [targetWord, ...distractors],
+                    inputMode: ClozeInputMode.freeText,
+                    onAnswerSubmittedWithMeta: (ok, {usedHint = false}) {
+                      submittedSuccess = ok;
+                      submittedHint = usedHint;
+                    },
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: 'FreeText initial overflow on $label with $scaler',
+            );
+
+            await tester.tap(find.byKey(const ValueKey('cloze-hint-btn')));
+            await tester.pumpAndSettle();
+
+            await tester.enterText(
+              find.byKey(const ValueKey('cloze-freetext-input')),
+              'journey',
+            );
+            await tester.tap(find.byKey(const ValueKey('cloze-submit-btn')));
+            await tester.pumpAndSettle();
+
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: 'FreeText answered overflow on $label with $scaler',
+            );
+            expect(submittedSuccess, isTrue);
+            expect(submittedHint, isTrue);
+          }
         }
       },
     );

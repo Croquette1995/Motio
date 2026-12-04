@@ -1548,4 +1548,55 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get studioImportReportEmpty =>
       'Aucun import lancé pour le moment. Collez un bundle JSON ou exportez les données de la langue active pour consulter le rapport de validation ici.';
+
+  @override
+  String get practiceModeAdaptive => 'Adaptatif · Lingvist';
+
+  @override
+  String get dashboardModeAdaptiveDesc =>
+      'Parcours progressif : guidé puis rappel actif selon votre maîtrise';
+
+  @override
+  String get sessionModeAdaptiveShort => 'ADAPTATIF';
+
+  @override
+  String get sessionCardStatusRelearning => 'À CONSOLIDER';
+
+  @override
+  String get sessionCardStatusNew => 'NOUVEAU';
+
+  @override
+  String sessionToConsolidateNext(int count) {
+    return '$count mot(s) à consolider dès la prochaine séance.';
+  }
+
+  @override
+  String get clozeTypeMissingWord => 'SAISIR LE MOT MANQUANT :';
+
+  @override
+  String get clozeAnswerHint => 'Votre réponse...';
+
+  @override
+  String get clozeSubmit => 'VALIDER';
+
+  @override
+  String get clozeShowHint => 'INDICE';
+
+  @override
+  String clozeHintPattern(String hint) {
+    return 'Indice : $hint';
+  }
+
+  @override
+  String get clozeCorrectWithHint =>
+      'Trouvé avec indice : à consolider sans aide.';
+
+  @override
+  String get canvasUsedTracingHint =>
+      'Rappel avec tracé : le mot reviendra sans aide.';
+
+  @override
+  String matchingMistakeWarning(int count) {
+    return '$count erreur(s) sur la cible : ce mot reviendra en réapprentissage.';
+  }
 }

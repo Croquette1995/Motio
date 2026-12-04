@@ -46,7 +46,7 @@ void main() {
     );
 
     final db = AppDatabase(executor);
-    expect(db.schemaVersion, 5);
+    expect(db.schemaVersion, 6);
 
     final words = await db.select(db.wordsTable).get();
     expect(words.map((w) => w.term), contains('legacy'));

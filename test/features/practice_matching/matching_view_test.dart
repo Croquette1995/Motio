@@ -174,5 +174,59 @@ void main() {
       expect(find.text('PAIRES ASSOCIÉES : 2 / 2'), findsOneWidget);
       expect(completed, isTrue);
     });
+
+    testWidgets('onCompleteWithResult records mistakes per wordId on mismatch', (
+      tester,
+    ) async {
+      MatchingResult? result;
+      final twoWords = words.take(2).toList();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          locale: const Locale('fr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => ResponsiveScope.fromContext(
+            context: context,
+            child: child ?? const SizedBox.shrink(),
+          ),
+          home: Scaffold(
+            body: MatchingPracticeView(
+              words: twoWords,
+              pairCount: 2,
+              sourceLanguageLabel: 'ALLEMAND',
+              targetLanguageLabel: 'FRANÇAIS',
+              onCompleteWithResult: (r) => result = r,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('ALLEMAND'), findsOneWidget);
+      expect(find.text('FRANÇAIS'), findsOneWidget);
+
+      // Mismatch term_1 with traduction_2
+      await tester.tap(find.text('term_1'));
+      await tester.pump();
+      await tester.tap(find.text('traduction_2'));
+      await tester.pump(const Duration(milliseconds: 600));
+
+      // Now match both correctly
+      await tester.tap(find.text('term_1'));
+      await tester.pump();
+      await tester.tap(find.text('traduction_1'));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.tap(find.text('term_2'));
+      await tester.pump();
+      await tester.tap(find.text('traduction_2'));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(result, isNotNull);
+      expect(result!.hasErrorFor(1), isTrue);
+      expect(result!.hasErrorFor(2), isTrue);
+    });
   });
 }

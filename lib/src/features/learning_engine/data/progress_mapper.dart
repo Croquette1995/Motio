@@ -14,6 +14,9 @@ extension WordProgressEntryMapper on WordProgressEntry {
       lastReviewedAt: lastReviewedAt,
       nextReviewAt: nextReviewAt,
       consecutiveSuccesses: consecutiveSuccesses,
+      lapses: lapses,
+      relearningRemaining: relearningRemaining,
+      lastMode: lastMode,
     );
   }
 }
@@ -30,6 +33,9 @@ extension WordProgressDomainMapper on WordProgress {
       lastReviewedAt: Value(lastReviewedAt),
       nextReviewAt: Value(nextReviewAt),
       consecutiveSuccesses: Value(consecutiveSuccesses),
+      lapses: Value(lapses),
+      relearningRemaining: Value(relearningRemaining),
+      lastMode: Value(lastMode),
     );
   }
 }

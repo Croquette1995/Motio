@@ -838,6 +838,38 @@ class $WordProgressTableTable extends WordProgressTable
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _lapsesMeta = const VerificationMeta('lapses');
+  @override
+  late final GeneratedColumn<int> lapses = GeneratedColumn<int>(
+    'lapses',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _relearningRemainingMeta =
+      const VerificationMeta('relearningRemaining');
+  @override
+  late final GeneratedColumn<int> relearningRemaining = GeneratedColumn<int>(
+    'relearning_remaining',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastModeMeta = const VerificationMeta(
+    'lastMode',
+  );
+  @override
+  late final GeneratedColumn<String> lastMode = GeneratedColumn<String>(
+    'last_mode',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -849,6 +881,9 @@ class $WordProgressTableTable extends WordProgressTable
     lastReviewedAt,
     nextReviewAt,
     consecutiveSuccesses,
+    lapses,
+    relearningRemaining,
+    lastMode,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -929,6 +964,27 @@ class $WordProgressTableTable extends WordProgressTable
         ),
       );
     }
+    if (data.containsKey('lapses')) {
+      context.handle(
+        _lapsesMeta,
+        lapses.isAcceptableOrUnknown(data['lapses']!, _lapsesMeta),
+      );
+    }
+    if (data.containsKey('relearning_remaining')) {
+      context.handle(
+        _relearningRemainingMeta,
+        relearningRemaining.isAcceptableOrUnknown(
+          data['relearning_remaining']!,
+          _relearningRemainingMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_mode')) {
+      context.handle(
+        _lastModeMeta,
+        lastMode.isAcceptableOrUnknown(data['last_mode']!, _lastModeMeta),
+      );
+    }
     return context;
   }
 
@@ -974,6 +1030,18 @@ class $WordProgressTableTable extends WordProgressTable
         DriftSqlType.int,
         data['${effectivePrefix}consecutive_successes'],
       )!,
+      lapses: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}lapses'],
+      )!,
+      relearningRemaining: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}relearning_remaining'],
+      )!,
+      lastMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_mode'],
+      ),
     );
   }
 
@@ -994,6 +1062,9 @@ class WordProgressEntry extends DataClass
   final DateTime? lastReviewedAt;
   final DateTime? nextReviewAt;
   final int consecutiveSuccesses;
+  final int lapses;
+  final int relearningRemaining;
+  final String? lastMode;
   const WordProgressEntry({
     required this.id,
     required this.wordId,
@@ -1004,6 +1075,9 @@ class WordProgressEntry extends DataClass
     this.lastReviewedAt,
     this.nextReviewAt,
     required this.consecutiveSuccesses,
+    required this.lapses,
+    required this.relearningRemaining,
+    this.lastMode,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1021,6 +1095,11 @@ class WordProgressEntry extends DataClass
       map['next_review_at'] = Variable<DateTime>(nextReviewAt);
     }
     map['consecutive_successes'] = Variable<int>(consecutiveSuccesses);
+    map['lapses'] = Variable<int>(lapses);
+    map['relearning_remaining'] = Variable<int>(relearningRemaining);
+    if (!nullToAbsent || lastMode != null) {
+      map['last_mode'] = Variable<String>(lastMode);
+    }
     return map;
   }
 
@@ -1039,6 +1118,11 @@ class WordProgressEntry extends DataClass
           ? const Value.absent()
           : Value(nextReviewAt),
       consecutiveSuccesses: Value(consecutiveSuccesses),
+      lapses: Value(lapses),
+      relearningRemaining: Value(relearningRemaining),
+      lastMode: lastMode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastMode),
     );
   }
 
@@ -1059,6 +1143,11 @@ class WordProgressEntry extends DataClass
       consecutiveSuccesses: serializer.fromJson<int>(
         json['consecutiveSuccesses'],
       ),
+      lapses: serializer.fromJson<int>(json['lapses']),
+      relearningRemaining: serializer.fromJson<int>(
+        json['relearningRemaining'],
+      ),
+      lastMode: serializer.fromJson<String?>(json['lastMode']),
     );
   }
   @override
@@ -1074,6 +1163,9 @@ class WordProgressEntry extends DataClass
       'lastReviewedAt': serializer.toJson<DateTime?>(lastReviewedAt),
       'nextReviewAt': serializer.toJson<DateTime?>(nextReviewAt),
       'consecutiveSuccesses': serializer.toJson<int>(consecutiveSuccesses),
+      'lapses': serializer.toJson<int>(lapses),
+      'relearningRemaining': serializer.toJson<int>(relearningRemaining),
+      'lastMode': serializer.toJson<String?>(lastMode),
     };
   }
 
@@ -1087,6 +1179,9 @@ class WordProgressEntry extends DataClass
     Value<DateTime?> lastReviewedAt = const Value.absent(),
     Value<DateTime?> nextReviewAt = const Value.absent(),
     int? consecutiveSuccesses,
+    int? lapses,
+    int? relearningRemaining,
+    Value<String?> lastMode = const Value.absent(),
   }) => WordProgressEntry(
     id: id ?? this.id,
     wordId: wordId ?? this.wordId,
@@ -1099,6 +1194,9 @@ class WordProgressEntry extends DataClass
         : this.lastReviewedAt,
     nextReviewAt: nextReviewAt.present ? nextReviewAt.value : this.nextReviewAt,
     consecutiveSuccesses: consecutiveSuccesses ?? this.consecutiveSuccesses,
+    lapses: lapses ?? this.lapses,
+    relearningRemaining: relearningRemaining ?? this.relearningRemaining,
+    lastMode: lastMode.present ? lastMode.value : this.lastMode,
   );
   WordProgressEntry copyWithCompanion(WordProgressTableCompanion data) {
     return WordProgressEntry(
@@ -1121,6 +1219,11 @@ class WordProgressEntry extends DataClass
       consecutiveSuccesses: data.consecutiveSuccesses.present
           ? data.consecutiveSuccesses.value
           : this.consecutiveSuccesses,
+      lapses: data.lapses.present ? data.lapses.value : this.lapses,
+      relearningRemaining: data.relearningRemaining.present
+          ? data.relearningRemaining.value
+          : this.relearningRemaining,
+      lastMode: data.lastMode.present ? data.lastMode.value : this.lastMode,
     );
   }
 
@@ -1135,7 +1238,10 @@ class WordProgressEntry extends DataClass
           ..write('intervalDays: $intervalDays, ')
           ..write('lastReviewedAt: $lastReviewedAt, ')
           ..write('nextReviewAt: $nextReviewAt, ')
-          ..write('consecutiveSuccesses: $consecutiveSuccesses')
+          ..write('consecutiveSuccesses: $consecutiveSuccesses, ')
+          ..write('lapses: $lapses, ')
+          ..write('relearningRemaining: $relearningRemaining, ')
+          ..write('lastMode: $lastMode')
           ..write(')'))
         .toString();
   }
@@ -1151,6 +1257,9 @@ class WordProgressEntry extends DataClass
     lastReviewedAt,
     nextReviewAt,
     consecutiveSuccesses,
+    lapses,
+    relearningRemaining,
+    lastMode,
   );
   @override
   bool operator ==(Object other) =>
@@ -1164,7 +1273,10 @@ class WordProgressEntry extends DataClass
           other.intervalDays == this.intervalDays &&
           other.lastReviewedAt == this.lastReviewedAt &&
           other.nextReviewAt == this.nextReviewAt &&
-          other.consecutiveSuccesses == this.consecutiveSuccesses);
+          other.consecutiveSuccesses == this.consecutiveSuccesses &&
+          other.lapses == this.lapses &&
+          other.relearningRemaining == this.relearningRemaining &&
+          other.lastMode == this.lastMode);
 }
 
 class WordProgressTableCompanion extends UpdateCompanion<WordProgressEntry> {
@@ -1177,6 +1289,9 @@ class WordProgressTableCompanion extends UpdateCompanion<WordProgressEntry> {
   final Value<DateTime?> lastReviewedAt;
   final Value<DateTime?> nextReviewAt;
   final Value<int> consecutiveSuccesses;
+  final Value<int> lapses;
+  final Value<int> relearningRemaining;
+  final Value<String?> lastMode;
   const WordProgressTableCompanion({
     this.id = const Value.absent(),
     this.wordId = const Value.absent(),
@@ -1187,6 +1302,9 @@ class WordProgressTableCompanion extends UpdateCompanion<WordProgressEntry> {
     this.lastReviewedAt = const Value.absent(),
     this.nextReviewAt = const Value.absent(),
     this.consecutiveSuccesses = const Value.absent(),
+    this.lapses = const Value.absent(),
+    this.relearningRemaining = const Value.absent(),
+    this.lastMode = const Value.absent(),
   });
   WordProgressTableCompanion.insert({
     this.id = const Value.absent(),
@@ -1198,6 +1316,9 @@ class WordProgressTableCompanion extends UpdateCompanion<WordProgressEntry> {
     this.lastReviewedAt = const Value.absent(),
     this.nextReviewAt = const Value.absent(),
     this.consecutiveSuccesses = const Value.absent(),
+    this.lapses = const Value.absent(),
+    this.relearningRemaining = const Value.absent(),
+    this.lastMode = const Value.absent(),
   }) : wordId = Value(wordId),
        status = Value(status);
   static Insertable<WordProgressEntry> custom({
@@ -1210,6 +1331,9 @@ class WordProgressTableCompanion extends UpdateCompanion<WordProgressEntry> {
     Expression<DateTime>? lastReviewedAt,
     Expression<DateTime>? nextReviewAt,
     Expression<int>? consecutiveSuccesses,
+    Expression<int>? lapses,
+    Expression<int>? relearningRemaining,
+    Expression<String>? lastMode,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1222,6 +1346,10 @@ class WordProgressTableCompanion extends UpdateCompanion<WordProgressEntry> {
       if (nextReviewAt != null) 'next_review_at': nextReviewAt,
       if (consecutiveSuccesses != null)
         'consecutive_successes': consecutiveSuccesses,
+      if (lapses != null) 'lapses': lapses,
+      if (relearningRemaining != null)
+        'relearning_remaining': relearningRemaining,
+      if (lastMode != null) 'last_mode': lastMode,
     });
   }
 
@@ -1235,6 +1363,9 @@ class WordProgressTableCompanion extends UpdateCompanion<WordProgressEntry> {
     Value<DateTime?>? lastReviewedAt,
     Value<DateTime?>? nextReviewAt,
     Value<int>? consecutiveSuccesses,
+    Value<int>? lapses,
+    Value<int>? relearningRemaining,
+    Value<String?>? lastMode,
   }) {
     return WordProgressTableCompanion(
       id: id ?? this.id,
@@ -1246,6 +1377,9 @@ class WordProgressTableCompanion extends UpdateCompanion<WordProgressEntry> {
       lastReviewedAt: lastReviewedAt ?? this.lastReviewedAt,
       nextReviewAt: nextReviewAt ?? this.nextReviewAt,
       consecutiveSuccesses: consecutiveSuccesses ?? this.consecutiveSuccesses,
+      lapses: lapses ?? this.lapses,
+      relearningRemaining: relearningRemaining ?? this.relearningRemaining,
+      lastMode: lastMode ?? this.lastMode,
     );
   }
 
@@ -1279,6 +1413,15 @@ class WordProgressTableCompanion extends UpdateCompanion<WordProgressEntry> {
     if (consecutiveSuccesses.present) {
       map['consecutive_successes'] = Variable<int>(consecutiveSuccesses.value);
     }
+    if (lapses.present) {
+      map['lapses'] = Variable<int>(lapses.value);
+    }
+    if (relearningRemaining.present) {
+      map['relearning_remaining'] = Variable<int>(relearningRemaining.value);
+    }
+    if (lastMode.present) {
+      map['last_mode'] = Variable<String>(lastMode.value);
+    }
     return map;
   }
 
@@ -1293,7 +1436,10 @@ class WordProgressTableCompanion extends UpdateCompanion<WordProgressEntry> {
           ..write('intervalDays: $intervalDays, ')
           ..write('lastReviewedAt: $lastReviewedAt, ')
           ..write('nextReviewAt: $nextReviewAt, ')
-          ..write('consecutiveSuccesses: $consecutiveSuccesses')
+          ..write('consecutiveSuccesses: $consecutiveSuccesses, ')
+          ..write('lapses: $lapses, ')
+          ..write('relearningRemaining: $relearningRemaining, ')
+          ..write('lastMode: $lastMode')
           ..write(')'))
         .toString();
   }
@@ -6126,6 +6272,9 @@ typedef $$WordProgressTableTableCreateCompanionBuilder =
       Value<DateTime?> lastReviewedAt,
       Value<DateTime?> nextReviewAt,
       Value<int> consecutiveSuccesses,
+      Value<int> lapses,
+      Value<int> relearningRemaining,
+      Value<String?> lastMode,
     });
 typedef $$WordProgressTableTableUpdateCompanionBuilder =
     WordProgressTableCompanion Function({
@@ -6138,6 +6287,9 @@ typedef $$WordProgressTableTableUpdateCompanionBuilder =
       Value<DateTime?> lastReviewedAt,
       Value<DateTime?> nextReviewAt,
       Value<int> consecutiveSuccesses,
+      Value<int> lapses,
+      Value<int> relearningRemaining,
+      Value<String?> lastMode,
     });
 
 class $$WordProgressTableTableFilterComposer
@@ -6191,6 +6343,21 @@ class $$WordProgressTableTableFilterComposer
 
   ColumnFilters<int> get consecutiveSuccesses => $composableBuilder(
     column: $table.consecutiveSuccesses,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lapses => $composableBuilder(
+    column: $table.lapses,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get relearningRemaining => $composableBuilder(
+    column: $table.relearningRemaining,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastMode => $composableBuilder(
+    column: $table.lastMode,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6248,6 +6415,21 @@ class $$WordProgressTableTableOrderingComposer
     column: $table.consecutiveSuccesses,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get lapses => $composableBuilder(
+    column: $table.lapses,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get relearningRemaining => $composableBuilder(
+    column: $table.relearningRemaining,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastMode => $composableBuilder(
+    column: $table.lastMode,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$WordProgressTableTableAnnotationComposer
@@ -6295,6 +6477,17 @@ class $$WordProgressTableTableAnnotationComposer
     column: $table.consecutiveSuccesses,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get lapses =>
+      $composableBuilder(column: $table.lapses, builder: (column) => column);
+
+  GeneratedColumn<int> get relearningRemaining => $composableBuilder(
+    column: $table.relearningRemaining,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastMode =>
+      $composableBuilder(column: $table.lastMode, builder: (column) => column);
 }
 
 class $$WordProgressTableTableTableManager
@@ -6346,6 +6539,9 @@ class $$WordProgressTableTableTableManager
                 Value<DateTime?> lastReviewedAt = const Value.absent(),
                 Value<DateTime?> nextReviewAt = const Value.absent(),
                 Value<int> consecutiveSuccesses = const Value.absent(),
+                Value<int> lapses = const Value.absent(),
+                Value<int> relearningRemaining = const Value.absent(),
+                Value<String?> lastMode = const Value.absent(),
               }) => WordProgressTableCompanion(
                 id: id,
                 wordId: wordId,
@@ -6356,6 +6552,9 @@ class $$WordProgressTableTableTableManager
                 lastReviewedAt: lastReviewedAt,
                 nextReviewAt: nextReviewAt,
                 consecutiveSuccesses: consecutiveSuccesses,
+                lapses: lapses,
+                relearningRemaining: relearningRemaining,
+                lastMode: lastMode,
               ),
           createCompanionCallback:
               ({
@@ -6368,6 +6567,9 @@ class $$WordProgressTableTableTableManager
                 Value<DateTime?> lastReviewedAt = const Value.absent(),
                 Value<DateTime?> nextReviewAt = const Value.absent(),
                 Value<int> consecutiveSuccesses = const Value.absent(),
+                Value<int> lapses = const Value.absent(),
+                Value<int> relearningRemaining = const Value.absent(),
+                Value<String?> lastMode = const Value.absent(),
               }) => WordProgressTableCompanion.insert(
                 id: id,
                 wordId: wordId,
@@ -6378,6 +6580,9 @@ class $$WordProgressTableTableTableManager
                 lastReviewedAt: lastReviewedAt,
                 nextReviewAt: nextReviewAt,
                 consecutiveSuccesses: consecutiveSuccesses,
+                lapses: lapses,
+                relearningRemaining: relearningRemaining,
+                lastMode: lastMode,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

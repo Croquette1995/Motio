@@ -46,7 +46,7 @@ void main() {
     );
 
     final db = AppDatabase(executor);
-    expect(db.schemaVersion, 5);
+    expect(db.schemaVersion, 6);
 
     // Issue 74 : la migration v4 -> v5 seede les langues fr/de/ro sans perdre
     // le vocabulaire existant (anglais + données utilisateur).

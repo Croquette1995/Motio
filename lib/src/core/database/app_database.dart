@@ -34,7 +34,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   static QueryExecutor _openConnection() {
     return driftDatabase(
@@ -78,6 +78,15 @@ class AppDatabase extends _$AppDatabase {
             // Issue 74 : ouverture de l'apprentissage au-delà de l'anglais —
             // seeds vocabulaire (fr, de, ro) + états SRS manquants.
             await seedVocabularyData();
+          }
+          if (from < 6) {
+            // Issue 105 : colonnes SRS Lingvist (réapprentissage & historique mode).
+            await m.addColumn(wordProgressTable, wordProgressTable.lapses);
+            await m.addColumn(
+              wordProgressTable,
+              wordProgressTable.relearningRemaining,
+            );
+            await m.addColumn(wordProgressTable, wordProgressTable.lastMode);
           }
         },
       );

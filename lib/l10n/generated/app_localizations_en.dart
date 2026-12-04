@@ -1540,4 +1540,54 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get studioImportReportEmpty =>
       'No import run yet. Paste a JSON bundle or export the active language data to inspect the validation report here.';
+
+  @override
+  String get practiceModeAdaptive => 'Adaptive · Lingvist';
+
+  @override
+  String get dashboardModeAdaptiveDesc =>
+      'Progressive path: guided to active recall based on mastery';
+
+  @override
+  String get sessionModeAdaptiveShort => 'ADAPTIVE';
+
+  @override
+  String get sessionCardStatusRelearning => 'RELEARNING';
+
+  @override
+  String get sessionCardStatusNew => 'NEW';
+
+  @override
+  String sessionToConsolidateNext(int count) {
+    return '$count word(s) scheduled for next session consolidation.';
+  }
+
+  @override
+  String get clozeTypeMissingWord => 'TYPE THE MISSING WORD:';
+
+  @override
+  String get clozeAnswerHint => 'Your answer...';
+
+  @override
+  String get clozeSubmit => 'SUBMIT';
+
+  @override
+  String get clozeShowHint => 'HINT';
+
+  @override
+  String clozeHintPattern(String hint) {
+    return 'Hint: $hint';
+  }
+
+  @override
+  String get clozeCorrectWithHint => 'Found with hint: will return unassisted.';
+
+  @override
+  String get canvasUsedTracingHint =>
+      'Tracing aid used: this word will return unassisted.';
+
+  @override
+  String matchingMistakeWarning(int count) {
+    return '$count mistake(s) on target: this word will return for relearning.';
+  }
 }

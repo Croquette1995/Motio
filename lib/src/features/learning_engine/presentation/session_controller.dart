@@ -3,9 +3,11 @@ import '../../../core/database/database_providers.dart';
 import '../../settings/application/learned_language_controller.dart';
 import '../../settings/application/user_level_controller.dart';
 import '../../vocabulary/presentation/vocabulary_controller.dart';
+import '../domain/practice_mode.dart';
+import '../domain/srs_calculator.dart';
 import '../domain/study_session.dart';
 
-enum PracticeMode { canvas, cloze, matching }
+export '../domain/practice_mode.dart';
 
 class SessionState {
   final StudySession? studySession;
@@ -18,7 +20,7 @@ class SessionState {
   const SessionState({
     this.studySession,
     this.isLoading = false,
-    this.currentMode = PracticeMode.canvas,
+    this.currentMode = PracticeMode.adaptive,
     this.isFinished = false,
     this.correctAnswers = 0,
     this.failedAnswers = 0,
@@ -75,12 +77,23 @@ class SessionNotifier extends Notifier<SessionState> {
     );
   }
 
-  Future<void> submitAnswer(bool isSuccess) async {
+  Future<void> submitAnswer(
+    bool isSuccess, {
+    bool usedHint = false,
+    RecallEffort effort = RecallEffort.active,
+    ConcretePracticeMode? concreteMode,
+  }) async {
     final session = state.studySession;
     if (session == null || session.isCompleted) return;
 
     final srs = ref.read(srsServiceProvider);
-    await srs.submitAnswer(session: session, isSuccess: isSuccess);
+    await srs.submitAnswer(
+      session: session,
+      isSuccess: isSuccess,
+      usedHint: usedHint,
+      effort: effort,
+      mode: concreteMode,
+    );
 
     ref.invalidate(wordProgressMapProvider);
 

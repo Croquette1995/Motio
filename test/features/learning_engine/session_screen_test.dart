@@ -175,5 +175,65 @@ void main() {
         }
       },
     );
+
+    testWidgets(
+      'displays relearning badge for failed/relearning card and consolidation summary count',
+      (tester) async {
+        final relearningCard = SessionCard(
+          word: sampleWords.first,
+          progress: WordProgress(
+            wordId: sampleWords.first.id,
+            status: WordStatus.learning,
+            step: 0,
+            relearningRemaining: 1,
+            lapses: 1,
+            lastReviewedAt: DateTime(2026),
+          ),
+          hasFailedOnce: true,
+        );
+        final activeSession = StudySession(initialCards: [relearningCard]);
+
+        await tester.pumpWidget(
+          buildHarness(
+            tester: tester,
+            sessionState: SessionState(
+              studySession: activeSession,
+              currentMode: PracticeMode.adaptive,
+            ),
+            size: const Size(390, 844),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('À CONSOLIDER'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        // Finished session with 1 card still in relearning
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+        final finishedSession = StudySession(initialCards: [relearningCard]);
+        finishedSession.completedCards.add(
+          finishedSession.remainingQueue.removeFirst(),
+        );
+        await tester.pumpWidget(
+          buildHarness(
+            tester: tester,
+            sessionState: SessionState(
+              studySession: finishedSession,
+              isFinished: true,
+              correctAnswers: 1,
+              failedAnswers: 1,
+            ),
+            size: const Size(390, 844),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('1 mot(s) à consolider dès la prochaine séance.'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

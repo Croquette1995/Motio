@@ -12,4 +12,7 @@ class WordProgressTable extends Table {
   DateTimeColumn get lastReviewedAt => dateTime().nullable()();
   DateTimeColumn get nextReviewAt => dateTime().nullable()();
   IntColumn get consecutiveSuccesses => integer().withDefault(const Constant(0))();
+  IntColumn get lapses => integer().withDefault(const Constant(0))();
+  IntColumn get relearningRemaining => integer().withDefault(const Constant(0))();
+  TextColumn get lastMode => text().nullable()();
 }
