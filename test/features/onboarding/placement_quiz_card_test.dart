@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/l10n/generated/app_localizations.dart';
-import 'package:lexiflow/src/core/responsive/responsive.dart';
-import 'package:lexiflow/src/core/theme/app_theme.dart';
-import 'package:lexiflow/src/features/onboarding/presentation/onboarding_screen.dart';
-import 'package:lexiflow/src/features/onboarding/presentation/placement_quiz_card.dart';
+import 'package:motio/l10n/generated/app_localizations.dart';
+import 'package:motio/src/core/responsive/responsive.dart';
+import 'package:motio/src/core/theme/app_theme.dart';
+import 'package:motio/src/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:motio/src/features/onboarding/presentation/placement_quiz_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

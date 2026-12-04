@@ -6,8 +6,8 @@ import 'core/responsive/responsive.dart';
 import 'core/theme/app_theme.dart';
 import 'routing/app_router.dart';
 
-class LexiFlowApp extends ConsumerWidget {
-  const LexiFlowApp({super.key});
+class MotioApp extends ConsumerWidget {
+  const MotioApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

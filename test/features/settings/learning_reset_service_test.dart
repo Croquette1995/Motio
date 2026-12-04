@@ -2,10 +2,10 @@ import 'package:drift/drift.dart' hide Column, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/core/database/app_database.dart';
-import 'package:lexiflow/src/core/database/database_providers.dart';
-import 'package:lexiflow/src/features/settings/application/learning_reset_service.dart';
-import 'package:lexiflow/src/features/vocabulary/data/drift_word_repository.dart';
+import 'package:motio/src/core/database/app_database.dart';
+import 'package:motio/src/core/database/database_providers.dart';
+import 'package:motio/src/features/settings/application/learning_reset_service.dart';
+import 'package:motio/src/features/vocabulary/data/drift_word_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

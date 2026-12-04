@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/features/learning_engine/application/session_scheduler_service.dart';
-import 'package:lexiflow/src/features/learning_engine/domain/word_progress.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/word.dart';
+import 'package:motio/src/features/learning_engine/application/session_scheduler_service.dart';
+import 'package:motio/src/features/learning_engine/domain/word_progress.dart';
+import 'package:motio/src/features/vocabulary/domain/word.dart';
 
 void main() {
   Word createMockWord(int id, String term, {String language = 'en'}) {

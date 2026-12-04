@@ -2,14 +2,14 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/l10n/generated/app_localizations.dart';
-import 'package:lexiflow/src/core/database/app_database.dart';
-import 'package:lexiflow/src/core/database/database_providers.dart';
-import 'package:lexiflow/src/core/responsive/responsive.dart';
-import 'package:lexiflow/src/core/theme/app_theme.dart';
-import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
-import 'package:lexiflow/src/features/settings/presentation/level_unlock_dialog.dart';
-import 'package:lexiflow/src/features/vocabulary/application/category_progress_service.dart';
+import 'package:motio/l10n/generated/app_localizations.dart';
+import 'package:motio/src/core/database/app_database.dart';
+import 'package:motio/src/core/database/database_providers.dart';
+import 'package:motio/src/core/responsive/responsive.dart';
+import 'package:motio/src/core/theme/app_theme.dart';
+import 'package:motio/src/features/settings/domain/cefr_level.dart';
+import 'package:motio/src/features/settings/presentation/level_unlock_dialog.dart';
+import 'package:motio/src/features/vocabulary/application/category_progress_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

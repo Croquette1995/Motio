@@ -1,9 +1,9 @@
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/app.dart';
-import 'package:lexiflow/src/core/database/app_database.dart';
-import 'package:lexiflow/src/core/database/database_providers.dart';
+import 'package:motio/src/app.dart';
+import 'package:motio/src/core/database/app_database.dart';
+import 'package:motio/src/core/database/database_providers.dart';
 
 void main() {
   testWidgets(
@@ -25,7 +25,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [appDatabaseProvider.overrideWithValue(testDb)],
-          child: const LexiFlowApp(),
+          child: const MotioApp(),
         ),
       );
       await tester.pumpAndSettle();
@@ -76,7 +76,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [appDatabaseProvider.overrideWithValue(testDb)],
-          child: const LexiFlowApp(),
+          child: const MotioApp(),
         ),
       );
       await tester.pumpAndSettle();

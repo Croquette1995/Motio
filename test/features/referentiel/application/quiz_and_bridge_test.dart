@@ -1,11 +1,11 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/core/database/app_database.dart';
-import 'package:lexiflow/src/features/referentiel/application/quiz_generator_service.dart';
-import 'package:lexiflow/src/features/referentiel/application/vocabulary_bridge_service.dart';
-import 'package:lexiflow/src/features/referentiel/data/drift_referentiel_repository.dart';
-import 'package:lexiflow/src/features/referentiel/domain/grammar_lesson.dart';
-import 'package:lexiflow/src/features/vocabulary/data/drift_word_repository.dart';
+import 'package:motio/src/core/database/app_database.dart';
+import 'package:motio/src/features/referentiel/application/quiz_generator_service.dart';
+import 'package:motio/src/features/referentiel/application/vocabulary_bridge_service.dart';
+import 'package:motio/src/features/referentiel/data/drift_referentiel_repository.dart';
+import 'package:motio/src/features/referentiel/domain/grammar_lesson.dart';
+import 'package:motio/src/features/vocabulary/data/drift_word_repository.dart';
 
 void main() {
   late AppDatabase db;

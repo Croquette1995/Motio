@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/sentence_quality_filter.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/tatoeba_sentence.dart';
+import 'package:motio/src/features/settings/domain/cefr_level.dart';
+import 'package:motio/src/features/vocabulary/domain/sentence_quality_filter.dart';
+import 'package:motio/src/features/vocabulary/domain/tatoeba_sentence.dart';
 
 TatoebaSentence sentenceOf(
   String textSource, {

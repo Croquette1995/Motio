@@ -47,7 +47,7 @@ class TatoebaService {
   final Duration retryBaseDelay;
 
   static const String baseUrl = 'https://api.tatoeba.org/v1';
-  static const String userAgent = 'LexiFlow/1.0 (https://github.com/cchiodo/Motio)';
+  static const String userAgent = 'Motio/1.2 (https://github.com/Croquette1995/Motio)';
   static const int maxPageSize = 50;
   static const int _maxRetries = 2;
 

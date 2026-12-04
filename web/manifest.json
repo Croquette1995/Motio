@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "Application d'apprentissage du vocabulaire anglais.",
+    "description": "Application d'apprentissage de vocabulaire multi-langues (en, fr, de, ro).",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

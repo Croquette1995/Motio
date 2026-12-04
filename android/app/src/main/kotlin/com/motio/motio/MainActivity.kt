@@ -1,4 +1,4 @@
-package com.lexiflow.lexiflow
+package com.motio.motio
 
 import io.flutter.embedding.android.FlutterActivity
 

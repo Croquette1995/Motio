@@ -18,7 +18,7 @@ void main() async {
   runApp(
     UncontrolledProviderScope(
       container: container,
-      child: const LexiFlowApp(),
+      child: const MotioApp(),
     ),
   );
 }
