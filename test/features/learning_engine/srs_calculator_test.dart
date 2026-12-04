@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/features/learning_engine/domain/srs_calculator.dart';
-import 'package:lexiflow/src/features/learning_engine/domain/word_progress.dart';
+import 'package:motio/src/features/learning_engine/domain/srs_calculator.dart';
+import 'package:motio/src/features/learning_engine/domain/word_progress.dart';
 
 void main() {
   group('SrsCalculator - Progression de succès', () {

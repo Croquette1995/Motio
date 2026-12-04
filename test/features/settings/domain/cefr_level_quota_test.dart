@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
+import 'package:motio/src/features/settings/domain/cefr_level.dart';
 
 void main() {
   group('Barème CECRL — quotas de mots par niveau', () {

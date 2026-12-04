@@ -30,7 +30,7 @@ class DigitalInkRecognitionService {
   /// Cache of recognizers per language tag to avoid re-initializing TFLite models on each stroke
   final Map<String, DigitalInkRecognizer> _recognizers = {};
 
-  /// Supported languages for LexiFlow handwriting recognition
+  /// Supported languages for Motio handwriting recognition
   static const List<String> requiredLanguages = ['en', 'fr'];
 
   /// ML Kit expects BCP-47 tags (e.g. 'en-US'); bare 'en' is not a valid model id.

@@ -1,6 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/core/database/app_database.dart';
+import 'package:motio/src/core/database/app_database.dart';
 
 /// Issue 74 : migration v4 -> v5 — le vocabulaire des langues fr/de/ro est
 /// seedé à la première ouverture, sans perdre les données utilisateur.

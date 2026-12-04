@@ -3,12 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mlkit_digital_ink_recognition/google_mlkit_digital_ink_recognition.dart'
     as mlkit;
-import 'package:lexiflow/src/features/practice_canvas/presentation/canvas_controller.dart';
-import 'package:lexiflow/src/features/practice_canvas/presentation/canvas_view.dart';
-import 'package:lexiflow/src/features/practice_canvas/presentation/tracing_painter.dart';
-import 'package:lexiflow/src/features/practice_canvas/services/digital_ink_service.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/word.dart';
-import 'package:lexiflow/l10n/generated/app_localizations.dart';
+import 'package:motio/src/features/practice_canvas/presentation/canvas_controller.dart';
+import 'package:motio/src/features/practice_canvas/presentation/canvas_view.dart';
+import 'package:motio/src/features/practice_canvas/presentation/tracing_painter.dart';
+import 'package:motio/src/features/practice_canvas/services/digital_ink_service.dart';
+import 'package:motio/src/features/vocabulary/domain/word.dart';
+import 'package:motio/l10n/generated/app_localizations.dart';
 
 void main() {
   group('DigitalInkRecognitionService Unit Tests', () {

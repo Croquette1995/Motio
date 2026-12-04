@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/native.dart';
-import 'package:lexiflow/src/app.dart';
-import 'package:lexiflow/src/core/database/app_database.dart';
-import 'package:lexiflow/src/core/database/database_providers.dart';
-import 'package:lexiflow/src/features/settings/application/interface_language_controller.dart';
+import 'package:motio/src/app.dart';
+import 'package:motio/src/core/database/app_database.dart';
+import 'package:motio/src/core/database/database_providers.dart';
+import 'package:motio/src/features/settings/application/interface_language_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -23,7 +23,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const LexiFlowApp(),
+        child: const MotioApp(),
       ),
     );
 
@@ -59,7 +59,7 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(testDb),
         ],
-        child: const LexiFlowApp(),
+        child: const MotioApp(),
       ),
     );
 

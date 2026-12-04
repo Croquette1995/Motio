@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/l10n/generated/app_localizations.dart';
-import 'package:lexiflow/src/core/responsive/responsive.dart';
-import 'package:lexiflow/src/core/theme/app_theme.dart';
-import 'package:lexiflow/src/features/vocabulary/data/wiktionary_provider.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/word_details.dart';
-import 'package:lexiflow/src/features/vocabulary/presentation/wiktionary_enrichment_widget.dart';
+import 'package:motio/l10n/generated/app_localizations.dart';
+import 'package:motio/src/core/responsive/responsive.dart';
+import 'package:motio/src/core/theme/app_theme.dart';
+import 'package:motio/src/features/vocabulary/data/wiktionary_provider.dart';
+import 'package:motio/src/features/vocabulary/domain/word_details.dart';
+import 'package:motio/src/features/vocabulary/presentation/wiktionary_enrichment_widget.dart';
 
 void main() {
   const testDetails = WordDetails(

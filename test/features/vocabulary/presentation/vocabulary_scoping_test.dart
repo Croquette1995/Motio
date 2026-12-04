@@ -2,11 +2,11 @@ import 'package:drift/drift.dart' hide Column;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/core/database/app_database.dart';
-import 'package:lexiflow/src/core/database/database_providers.dart';
-import 'package:lexiflow/src/features/settings/application/voice_settings_controller.dart';
-import 'package:lexiflow/src/features/settings/domain/voice_settings.dart';
-import 'package:lexiflow/src/features/vocabulary/presentation/vocabulary_controller.dart';
+import 'package:motio/src/core/database/app_database.dart';
+import 'package:motio/src/core/database/database_providers.dart';
+import 'package:motio/src/features/settings/application/voice_settings_controller.dart';
+import 'package:motio/src/features/settings/domain/voice_settings.dart';
+import 'package:motio/src/features/vocabulary/presentation/vocabulary_controller.dart';
 
 class FixedVoiceSettingsNotifier extends VoiceSettingsNotifier {
   FixedVoiceSettingsNotifier(this._languageCode);

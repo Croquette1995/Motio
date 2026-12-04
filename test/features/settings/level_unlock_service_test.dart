@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/features/settings/application/level_unlock_controller.dart';
-import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
-import 'package:lexiflow/src/features/vocabulary/application/category_progress_service.dart';
-import 'package:lexiflow/src/features/settings/presentation/settings_l10n.dart';
-import 'package:lexiflow/l10n/generated/app_localizations_fr.dart';
+import 'package:motio/src/features/settings/application/level_unlock_controller.dart';
+import 'package:motio/src/features/settings/domain/cefr_level.dart';
+import 'package:motio/src/features/vocabulary/application/category_progress_service.dart';
+import 'package:motio/src/features/settings/presentation/settings_l10n.dart';
+import 'package:motio/l10n/generated/app_localizations_fr.dart';
 
 LevelProgressData _progress(CefrLevel level, int totalWords, int totalMastered) {
   return LevelProgressData(

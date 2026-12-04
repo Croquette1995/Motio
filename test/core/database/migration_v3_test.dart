@@ -1,7 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/core/database/app_database.dart';
-import 'package:lexiflow/src/features/referentiel/data/drift_referentiel_repository.dart';
+import 'package:motio/src/core/database/app_database.dart';
+import 'package:motio/src/features/referentiel/data/drift_referentiel_repository.dart';
 
 void main() {
   test('Drift migration v2 -> v3 preserves existing words and seeds referentiel v1.3', () async {

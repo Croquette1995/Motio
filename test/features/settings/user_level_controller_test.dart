@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lexiflow/src/features/settings/application/user_level_controller.dart';
-import 'package:lexiflow/src/features/settings/domain/cefr_level.dart';
+import 'package:motio/src/features/settings/application/user_level_controller.dart';
+import 'package:motio/src/features/settings/domain/cefr_level.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/l10n/generated/app_localizations.dart';
-import 'package:lexiflow/src/core/responsive/responsive.dart';
-import 'package:lexiflow/src/core/theme/app_theme.dart';
-import 'package:lexiflow/src/features/learning_engine/domain/study_session.dart';
-import 'package:lexiflow/src/features/learning_engine/domain/word_progress.dart';
-import 'package:lexiflow/src/features/learning_engine/presentation/session_controller.dart';
-import 'package:lexiflow/src/features/learning_engine/presentation/session_screen.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/word.dart';
-import 'package:lexiflow/src/features/vocabulary/presentation/vocabulary_controller.dart';
+import 'package:motio/l10n/generated/app_localizations.dart';
+import 'package:motio/src/core/responsive/responsive.dart';
+import 'package:motio/src/core/theme/app_theme.dart';
+import 'package:motio/src/features/learning_engine/domain/study_session.dart';
+import 'package:motio/src/features/learning_engine/domain/word_progress.dart';
+import 'package:motio/src/features/learning_engine/presentation/session_controller.dart';
+import 'package:motio/src/features/learning_engine/presentation/session_screen.dart';
+import 'package:motio/src/features/vocabulary/domain/word.dart';
+import 'package:motio/src/features/vocabulary/presentation/vocabulary_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FixedSessionNotifier extends SessionNotifier {

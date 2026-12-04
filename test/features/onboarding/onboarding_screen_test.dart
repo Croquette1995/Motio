@@ -3,16 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:drift/native.dart';
-import 'package:lexiflow/src/core/database/app_database.dart';
-import 'package:lexiflow/src/core/database/database_providers.dart';
-import 'package:lexiflow/src/core/responsive/responsive.dart';
-import 'package:lexiflow/src/core/theme/app_theme.dart';
-import 'package:lexiflow/src/features/onboarding/presentation/onboarding_screen.dart';
-import 'package:lexiflow/src/features/settings/application/user_level_controller.dart';
-import 'package:lexiflow/src/features/vocabulary/data/tatoeba_service.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/tatoeba_sentence.dart';
+import 'package:motio/src/core/database/app_database.dart';
+import 'package:motio/src/core/database/database_providers.dart';
+import 'package:motio/src/core/responsive/responsive.dart';
+import 'package:motio/src/core/theme/app_theme.dart';
+import 'package:motio/src/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:motio/src/features/settings/application/user_level_controller.dart';
+import 'package:motio/src/features/vocabulary/data/tatoeba_service.dart';
+import 'package:motio/src/features/vocabulary/domain/tatoeba_sentence.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:lexiflow/l10n/generated/app_localizations.dart';
+import 'package:motio/l10n/generated/app_localizations.dart';
 
 class _TatoebaOfflineStub extends TatoebaService {
   @override

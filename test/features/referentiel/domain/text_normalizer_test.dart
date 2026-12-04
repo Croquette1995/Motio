@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/features/referentiel/domain/text_normalizer.dart';
+import 'package:motio/src/features/referentiel/domain/text_normalizer.dart';
 
 void main() {
   group('TextNormalizer', () {

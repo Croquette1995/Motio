@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lexiflow/src/features/vocabulary/domain/contextual_pos_tagger.dart';
+import 'package:motio/src/features/vocabulary/domain/contextual_pos_tagger.dart';
 
 void main() {
   group('ContextualPosTagger', () {
